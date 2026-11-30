@@ -90,6 +90,20 @@ describe('STUDY TRACKS ROUTES - POST /studytracks', () => {
       expect(response.statusCode).toBe(400);
     });
 
+    it('should return a 400 if two milestones have the same label', async () => {
+      const response = await app.inject({
+        method: 'POST',
+        url: '/studytracks',
+        payload: {
+          ...payload,
+          milestones: [...payload.milestones, { month: 1, label: payload.milestones[0].label, targets: [TUTOR] }],
+        },
+        headers: { Cookie: `${process.env.ALENVI_TOKEN}=${authToken}` },
+      });
+
+      expect(response.statusCode).toBe(400);
+    });
+
     it('should return a 400 if a step target is not allowed', async () => {
       const response = await app.inject({
         method: 'POST',

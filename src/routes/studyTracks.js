@@ -34,6 +34,7 @@ exports.plugin = {
                 label: Joi.string().required(),
                 targets: Joi.array().items(Joi.string().valid(...MILESTONE_TARGETS)).min(1).required(),
               }))
+              .unique('label')
               .min(1),
           }),
         },
