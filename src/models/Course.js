@@ -23,6 +23,7 @@ const CERTIFICATE_GENERATION_MODE = [GLOBAL, MONTHLY];
 const CourseSchema = mongoose.Schema({
   misc: { type: String },
   subProgram: { type: mongoose.Schema.Types.ObjectId, ref: 'SubProgram', required: true },
+  studyTrack: { type: mongoose.Schema.Types.ObjectId, ref: 'StudyTrack' },
   companies: {
     type: [mongoose.Schema.Types.ObjectId],
     default() { return (this.type === INTER_B2C ? undefined : []); },

@@ -2,8 +2,11 @@ const { ObjectId } = require('mongodb');
 const Step = require('../../../src/models/Step');
 const SubProgram = require('../../../src/models/SubProgram');
 const StudyTrack = require('../../../src/models/StudyTrack');
+const Course = require('../../../src/models/Course');
 const { deleteNonAuthenticationSeeds } = require('../helpers/db');
-const { PUBLISHED, DRAFT, ON_SITE, REMOTE, E_LEARNING } = require('../../../src/helpers/constants');
+const { PUBLISHED, DRAFT, ON_SITE, REMOTE, E_LEARNING, INTRA, GLOBAL } = require('../../../src/helpers/constants');
+const { authCompany } = require('../../seed/authCompaniesSeed');
+const { trainer, vendorAdmin } = require('../../seed/authUsersSeed');
 
 const stepsList = [
   { _id: new ObjectId(), name: 'step présentiel', type: ON_SITE, theoreticalDuration: 9000, status: PUBLISHED },
@@ -37,6 +40,72 @@ const studyTracksList = [
     isDefault: true,
     detailsPerStep: [{ step: stepsList[3]._id, durations: [3600, 7200] }],
   },
+  { // 1 - reusable
+    _id: new ObjectId(),
+    name: 'Parcours réutilisable',
+    subProgram: subProgramsList[0]._id,
+    isReusable: true,
+    detailsPerStep: [
+      { step: stepsList[0]._id, durations: [3600, 7200] },
+      { step: stepsList[1]._id, durations: [1800, 1800] },
+    ],
+    eLearningDurations: [1800, 1800],
+  },
+  { // 2 - copy of a course, neither default nor reusable
+    _id: new ObjectId(),
+    subProgram: subProgramsList[0]._id,
+    detailsPerStep: [
+      { step: stepsList[0]._id, durations: [3600, 7200] },
+      { step: stepsList[1]._id, durations: [1800, 1800] },
+    ],
+    eLearningDurations: [1800, 1800],
+  },
+];
+
+const coursesList = [
+  { // 0 - without study track
+    _id: new ObjectId(),
+    type: INTRA,
+    maxTrainees: 8,
+    subProgram: subProgramsList[0]._id,
+    misc: 'group intra',
+    trainers: [trainer._id],
+    operationsRepresentative: vendorAdmin._id,
+    contact: vendorAdmin._id,
+    companies: [authCompany._id],
+    expectedBillsCount: 1,
+    certificateGenerationMode: GLOBAL,
+    tradeName: 'nom',
+  },
+  { // 1 - other sub-program
+    _id: new ObjectId(),
+    type: INTRA,
+    maxTrainees: 8,
+    subProgram: subProgramsList[1]._id,
+    misc: 'group intra',
+    trainers: [trainer._id],
+    operationsRepresentative: vendorAdmin._id,
+    contact: vendorAdmin._id,
+    companies: [authCompany._id],
+    expectedBillsCount: 1,
+    certificateGenerationMode: GLOBAL,
+    tradeName: 'nom',
+  },
+  { // 2 - already has a study track
+    _id: new ObjectId(),
+    type: INTRA,
+    maxTrainees: 8,
+    subProgram: subProgramsList[0]._id,
+    studyTrack: studyTracksList[2]._id,
+    misc: 'group intra',
+    trainers: [trainer._id],
+    operationsRepresentative: vendorAdmin._id,
+    contact: vendorAdmin._id,
+    companies: [authCompany._id],
+    expectedBillsCount: 1,
+    certificateGenerationMode: GLOBAL,
+    tradeName: 'nom',
+  },
 ];
 
 const populateDB = async () => {
@@ -46,7 +115,8 @@ const populateDB = async () => {
     Step.create(stepsList),
     SubProgram.create(subProgramsList),
     StudyTrack.create(studyTracksList),
+    Course.create(coursesList),
   ]);
 };
 
-module.exports = { populateDB, stepsList, subProgramsList, studyTracksList };
+module.exports = { populateDB, stepsList, subProgramsList, coursesList };

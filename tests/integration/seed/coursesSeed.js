@@ -6,6 +6,7 @@ const CompletionCertificate = require('../../../src/models/CompletionCertificate
 const Course = require('../../../src/models/Course');
 const Program = require('../../../src/models/Program');
 const SubProgram = require('../../../src/models/SubProgram');
+const StudyTrack = require('../../../src/models/StudyTrack');
 const CourseSlot = require('../../../src/models/CourseSlot');
 const CourseSmsHistory = require('../../../src/models/CourseSmsHistory');
 const CourseHistory = require('../../../src/models/CourseHistory');
@@ -375,6 +376,16 @@ const subProgramsList = [
     steps: [stepList[1]._id],
     status: PUBLISHED,
     archivedAt: '2021-01-01T00:00:00.000Z',
+  },
+];
+
+const studyTracksList = [
+  {
+    _id: new ObjectId(),
+    name: 'Parcours type',
+    subProgram: subProgramsList[4]._id,
+    isDefault: true,
+    detailsPerStep: [{ step: stepList[0]._id, durations: [3600, 7200] }],
   },
 ];
 
@@ -1602,6 +1613,7 @@ const populateDB = async () => {
     QuestionnaireHistory.create(questionnaireHistory),
     Step.create(stepList),
     SubProgram.create(subProgramsList),
+    StudyTrack.create(studyTracksList),
     TrainerBill.create(trainerBillList),
     TrainerMission.create(trainerMissionList),
     User.create(userList),
@@ -1611,6 +1623,7 @@ const populateDB = async () => {
 
 module.exports = {
   populateDB,
+  studyTracksList,
   activitiesList,
   stepList,
   coursesList,

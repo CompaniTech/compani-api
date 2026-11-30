@@ -28,6 +28,7 @@ const Attendance = require('../models/Attendance');
 const SubProgram = require('../models/SubProgram');
 const TrainingContract = require('../models/TrainingContract');
 const TrainerMission = require('../models/TrainerMission');
+const StudyTrack = require('../models/StudyTrack');
 const CourseRepository = require('../repositories/CourseRepository');
 const UtilsHelper = require('./utils');
 const DatesUtilsHelper = require('./dates/utils');
@@ -42,6 +43,7 @@ const StepsHelper = require('./steps');
 const TrainingContractsHelper = require('./trainingContracts');
 const TrainerMissionsHelper = require('./trainerMissions');
 const UserCompaniesHelper = require('./userCompanies');
+const StudyTracksHelper = require('./studyTracks');
 const drive = require('../models/Google/Drive');
 const {
   INTRA,
@@ -1124,6 +1126,8 @@ exports.updateCourse = async (courseId, payload, credentials) => {
 };
 
 exports.deleteCourse = async (courseId) => {
+  const course = await Course.findOne({ _id: courseId }, { studyTrack: 1 }).lean();
+
   const trainingContractList = await TrainingContract
     .find({ course: courseId }, { _id: 1 })
     .setOptions({ isVendorUser: true })
@@ -1135,6 +1139,7 @@ exports.deleteCourse = async (courseId) => {
 
   return Promise.all([
     Course.deleteOne({ _id: courseId }),
+    ...course.studyTrack ? [StudyTrack.deleteOne({ _id: course.studyTrack, isReusable: { $ne: true } })] : [],
     CourseBill.deleteMany({
       course: courseId,
       $or: [{ billedAt: { $exists: false } }, { billedAt: { $not: { $type: 'date' } } }],
@@ -2186,7 +2191,7 @@ exports.uploadSingleCourseCSV = async (learnerList, credentials) => {
     if (!userId) {
       const newUser = await UsersHelper.createUser(
         {
-          ...omit(learner, ['operationsRepresentative', 'subProgram', 'coach', 'architect', 'tradeName']),
+          ...omit(learner, ['operationsRepresentative', 'subProgram', 'coach', 'architect', 'tradeName', 'studyTrack']),
           company,
           origin: WEBAPP,
         },
@@ -2203,7 +2208,15 @@ exports.uploadSingleCourseCSV = async (learnerList, credentials) => {
       if (!userCompany) await UserCompaniesHelper.create({ user: userId, company });
     }
 
-    const { subProgram, operationsRepresentative, estimatedStartDate, coach, architect, tradeName } = learner;
+    const {
+      subProgram,
+      operationsRepresentative,
+      estimatedStartDate,
+      coach,
+      architect,
+      tradeName,
+      studyTrack,
+    } = learner;
     const identity = { firstname: learner['identity.firstname'], lastname: learner['identity.lastname'] };
     const payload = {
       subProgram,
@@ -2221,6 +2234,7 @@ exports.uploadSingleCourseCSV = async (learnerList, credentials) => {
       tradeName,
     };
     const course = await exports.createCourse(payload, credentials);
+    if (studyTrack) await StudyTracksHelper.createCourseStudyTrack(studyTrack, course._id);
     if (coach) await exports.addTrainer(course._id, { trainer: coach._id, roles: [VAEI_COACH] }, credentials);
     if (architect) await exports.addTrainer(course._id, { trainer: architect._id, roles: [ARCHITECT] }, credentials);
   }

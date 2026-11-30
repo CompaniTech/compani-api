@@ -110,14 +110,14 @@ module.exports = {
     subProgramHourlyPaymentPlanUsed: 'Forbidden: this hourly payment plan is used by a course.',
     /* StudyTracks */
     studyTrackCreated: 'Study track created.',
+    studyTracksFound: 'Study tracks found.',
+    studyTracksNotFound: 'Study tracks not found.',
+    courseAlreadyHasStudyTrack: 'This course already has a study track.',
     studyTrackNameAlreadyExists: 'A study track with this name already exists for this sub-program.',
     defaultStudyTrackAlreadyExists: 'A default study track already exists for this sub-program.',
     studyTrackInconsistentELearning: 'Forbidden: e-learning durations must be provided if and only if the sub-program '
       + 'contains an e-learning step.',
     studyTrackInconsistentSteps: 'Forbidden: steps details are not consistent with sub-program\'s steps.',
-    studyTrackInconsistentDurations: 'Forbidden: all steps must have the same number of months.',
-    studyTrackEmptyDurations: 'Forbidden: each step must have at least one duration greater than 0.',
-    studyTrackMilestoneMonthTooHigh: 'Forbidden: a milestone month cannot exceed the number of months.',
     subProgramHourlyPaymentPlanAlreadyExists: 'Forbidden: an identical hourly payment plan already exists.',
     subProgramHourlyPaymentPlanNameAlreadyUsed: 'Forbidden: this hourly payment plan name is already used.',
     subProgramHourlyPaymentPlanNoELearningStep: 'Forbidden: this sub-program has no e-learning step.',
@@ -351,6 +351,7 @@ module.exports = {
     incorrectPhone: 'phone is incorrect',
     missingSubProgram: 'subProgram is missing',
     unknownSubProgram: 'subProgram doesn\'t exist',
+    unknownStudyTrack: 'studyTrack doesn\'t exist for this subProgram',
     missingOperationsRepresentative: 'operations representative is missing',
     unknownOperationsRepresentative: 'operations representative doesn\'t exist',
     unknownCoach: 'coach doesn\'t exist',
@@ -509,16 +510,15 @@ module.exports = {
     subProgramHourlyPaymentPlanUsed: 'Impossible : cette tarification est utilisée par des factures.',
     /* StudyTracks */
     studyTrackCreated: 'Parcours type créé.',
+    studyTracksFound: 'Parcours types trouvés.',
+    studyTracksNotFound: 'Parcours types non trouvés.',
+    courseAlreadyHasStudyTrack: 'Cette formation a déjà un parcours type.',
     studyTrackNameAlreadyExists: 'Un parcours type avec ce nom existe déjà pour ce sous-programme.',
     defaultStudyTrackAlreadyExists: 'Un parcours type par défaut existe déjà pour ce sous-programme.',
     studyTrackInconsistentELearning: 'Impossible : les durées e-learning doivent être obligatoirement renseignées si '
       + 'le sous-programme contient une étape e-learning.',
     studyTrackInconsistentSteps: 'Impossible : le détail des durées par étape n\'est pas raccord avec les étapes '
       + 'du sous-programme.',
-    studyTrackInconsistentDurations: 'Impossible : toutes les étapes doivent avoir le même nombre de mois.',
-    studyTrackEmptyDurations: 'Impossible : chaque étape doit avoir au moins une durée supérieure à 0.',
-    studyTrackMilestoneMonthTooHigh: 'Impossible : le mois d\'un jalon ne peut pas dépasser le nombre de mois '
-      + 'du parcours.',
     subProgramHourlyPaymentPlanAlreadyExists: 'Impossible : une tarification identique existe déjà.',
     subProgramHourlyPaymentPlanNameAlreadyUsed: 'Impossible : une tarification avec ce nom existe déjà.',
     subProgramHourlyPaymentPlanNoELearningStep: 'Impossible : ce sous-programme n\'a pas d\'étape e-learning.',
@@ -765,6 +765,7 @@ module.exports = {
     incorrectPhone: 'le format du téléphone est incorrect',
     missingSubProgram: 'le sous-programme est manquant',
     unknownSubProgram: 'le sous-programme n\'existe pas',
+    unknownStudyTrack: 'le parcours type n\'existe pas pour ce sous-programme',
     missingOperationsRepresentative: 'le chargé des opérations est manquant',
     unknownOperationsRepresentative: 'le chargé des opérations n\'existe pas',
     unknownCoach: 'le coach n\'existe pas',

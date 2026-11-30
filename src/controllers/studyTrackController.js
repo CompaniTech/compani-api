@@ -15,4 +15,18 @@ const create = async (req) => {
   }
 };
 
-module.exports = { create };
+const list = async (req) => {
+  try {
+    const studyTracks = await StudyTrackHelper.list(req.query);
+
+    return {
+      message: studyTracks.length ? translate[language].studyTracksFound : translate[language].studyTracksNotFound,
+      data: { studyTracks },
+    };
+  } catch (e) {
+    req.log('error', e);
+    return Boom.isBoom(e) ? e : Boom.badImplementation(e);
+  }
+};
+
+module.exports = { create, list };

@@ -3,7 +3,7 @@
 const Joi = require('joi');
 Joi.objectId = require('joi-objectid')(Joi);
 const { studyTracksDurationsValidation } = require('./validations/utils');
-const { create } = require('../controllers/studyTrackController');
+const { create, list } = require('../controllers/studyTrackController');
 const { MILESTONE_TARGETS, STEP_TARGETS } = require('../helpers/constants');
 const { authorizeStudyTrackCreation } = require('./preHandlers/studyTracks');
 
@@ -18,6 +18,8 @@ exports.plugin = {
           payload: Joi.object({
             name: Joi.string(),
             subProgram: Joi.objectId().required(),
+            course: Joi.objectId(),
+            isReusable: Joi.boolean().when('course', { is: Joi.exist(), otherwise: Joi.forbidden() }),
             detailsPerStep: Joi.array()
               .items(Joi.object({
                 step: Joi.objectId().required(),
@@ -39,6 +41,16 @@ exports.plugin = {
         pre: [{ method: authorizeStudyTrackCreation }],
       },
       handler: create,
+    });
+
+    server.route({
+      method: 'GET',
+      path: '/',
+      options: {
+        validate: { query: Joi.object({ subProgram: Joi.objectId().required() }) },
+        auth: { scope: ['courses:create'] },
+      },
+      handler: list,
     });
   },
 };

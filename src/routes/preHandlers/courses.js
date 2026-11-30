@@ -17,6 +17,7 @@ const CourseBillingItem = require('../../models/CourseBillingItem');
 const AttendanceSheet = require('../../models/AttendanceSheet');
 const Role = require('../../models/Role');
 const SubProgram = require('../../models/SubProgram');
+const StudyTrack = require('../../models/StudyTrack');
 const Holding = require('../../models/Holding');
 const TrainerMission = require('../../models/TrainerMission');
 const UserCompany = require('../../models/UserCompany');
@@ -1075,6 +1076,7 @@ exports.authorizeUploadSingleCourseCSV = async (req) => {
     'company',
     'suffix',
     'subProgram',
+    'studyTrack',
     'operationsRepresentative',
     'coach',
     'architect',
@@ -1200,6 +1202,26 @@ exports.authorizeUploadSingleCourseCSV = async (req) => {
         else errorsByTrainee[learnerName] = [translate[language].unknownSubProgram];
       }
     }
+
+    let studyTrackId = null;
+    if (learner.studyTrack && isObjectIdOrHexString(learner.subProgram)) {
+      const studyTrack = await StudyTrack
+        .findOne(
+          {
+            name: learner.studyTrack,
+            subProgram: learner.subProgram,
+            $or: [{ isDefault: true }, { isReusable: true }],
+          },
+          { _id: 1 }
+        )
+        .collation({ locale: 'fr', strength: 1 })
+        .lean();
+      if (!studyTrack) {
+        if (errorsByTrainee[learnerName]) errorsByTrainee[learnerName].push(translate[language].unknownStudyTrack);
+        else errorsByTrainee[learnerName] = [translate[language].unknownStudyTrack];
+      } else studyTrackId = studyTrack._id;
+    }
+
     let operationsRepresentativeId = null;
     if (!learner.operationsRepresentative) {
       if (errorsByTrainee[learnerName]) {
@@ -1321,6 +1343,7 @@ exports.authorizeUploadSingleCourseCSV = async (req) => {
         coach: formattedCoach,
         architect: formattedArchitect,
         subProgram: learner.subProgram,
+        ...studyTrackId && { studyTrack: studyTrackId },
         ...formattedDate && { estimatedStartDate: formattedDate },
         tradeName: learner.tradeName,
       });
