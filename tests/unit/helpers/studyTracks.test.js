@@ -113,18 +113,17 @@ describe('list', () => {
     find.restore();
   });
 
-  it('should return default and reusable study tracks of a sub-program', async () => {
-    const subProgramId = new ObjectId();
+  it('should return default and reusable study tracks', async () => {
     const studyTracks = [{ _id: new ObjectId(), isDefault: true }, { _id: new ObjectId(), isReusable: true }];
     find.returns(SinonMongoose.stubChainedQueries(studyTracks));
 
-    const result = await StudyTrackHelper.list({ subProgram: subProgramId });
+    const result = await StudyTrackHelper.list();
 
     expect(result).toEqual(studyTracks);
     SinonMongoose.calledOnceWithExactly(
       find,
       [
-        { query: 'find', args: [{ subProgram: subProgramId, $or: [{ isDefault: true }, { isReusable: true }] }] },
+        { query: 'find', args: [{ $or: [{ isDefault: true }, { isReusable: true }] }] },
         { query: 'populate', args: [{ path: 'detailsPerStep.step', select: 'name' }] },
         { query: 'lean' },
       ]

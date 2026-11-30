@@ -359,25 +359,15 @@ describe('STUDY TRACKS ROUTES - GET /studytracks', () => {
       authToken = await getToken('training_organisation_manager');
     });
 
-    it('should get default and reusable study tracks of a sub-program', async () => {
-      const response = await app.inject({
-        method: 'GET',
-        url: `/studytracks?subProgram=${subProgramsList[0]._id}`,
-        headers: { Cookie: `${process.env.ALENVI_TOKEN}=${authToken}` },
-      });
-
-      expect(response.statusCode).toBe(200);
-      expect(response.result.data.studyTracks.length).toBe(1);
-    });
-
-    it('should return a 400 if subProgram is missing', async () => {
+    it('should get default and reusable study tracks', async () => {
       const response = await app.inject({
         method: 'GET',
         url: '/studytracks',
         headers: { Cookie: `${process.env.ALENVI_TOKEN}=${authToken}` },
       });
 
-      expect(response.statusCode).toBe(400);
+      expect(response.statusCode).toBe(200);
+      expect(response.result.data.studyTracks.length).toBe(2);
     });
   });
 
@@ -394,7 +384,7 @@ describe('STUDY TRACKS ROUTES - GET /studytracks', () => {
         authToken = await getToken(role.name);
         const response = await app.inject({
           method: 'GET',
-          url: `/studytracks?subProgram=${subProgramsList[0]._id}`,
+          url: '/studytracks',
           headers: { Cookie: `${process.env.ALENVI_TOKEN}=${authToken}` },
         });
 

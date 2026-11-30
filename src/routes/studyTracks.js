@@ -46,10 +46,7 @@ exports.plugin = {
     server.route({
       method: 'GET',
       path: '/',
-      options: {
-        validate: { query: Joi.object({ subProgram: Joi.objectId().required() }) },
-        auth: { scope: ['courses:create'] },
-      },
+      options: { auth: { scope: ['courses:create'] } },
       handler: list,
     });
   },
