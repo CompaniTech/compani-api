@@ -15,6 +15,17 @@ const create = async (req) => {
   }
 };
 
+const update = async (req) => {
+  try {
+    await StudyTrackHelper.update(req.params._id, req.payload);
+
+    return { message: translate[language].studyTrackUpdated };
+  } catch (e) {
+    req.log('error', e);
+    return Boom.isBoom(e) ? e : Boom.badImplementation(e);
+  }
+};
+
 const list = async (req) => {
   try {
     const studyTracks = await StudyTrackHelper.list();
@@ -29,4 +40,4 @@ const list = async (req) => {
   }
 };
 
-module.exports = { create, list };
+module.exports = { create, update, list };

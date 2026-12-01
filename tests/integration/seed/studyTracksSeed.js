@@ -4,7 +4,16 @@ const SubProgram = require('../../../src/models/SubProgram');
 const StudyTrack = require('../../../src/models/StudyTrack');
 const Course = require('../../../src/models/Course');
 const { deleteNonAuthenticationSeeds } = require('../helpers/db');
-const { PUBLISHED, DRAFT, ON_SITE, REMOTE, E_LEARNING, INTRA, GLOBAL } = require('../../../src/helpers/constants');
+const {
+  PUBLISHED,
+  DRAFT,
+  ON_SITE,
+  REMOTE,
+  E_LEARNING,
+  INTRA,
+  GLOBAL,
+  TRAINEE,
+} = require('../../../src/helpers/constants');
 const { authCompany } = require('../../seed/authCompaniesSeed');
 const { trainer, vendorAdmin } = require('../../seed/authUsersSeed');
 
@@ -39,6 +48,7 @@ const studyTracksList = [
     subProgram: subProgramsList[1]._id,
     isDefault: true,
     detailsPerStep: [{ step: stepsList[3]._id, durations: [3600, 7200] }],
+    milestones: [{ month: 0, label: 'Lancement', targets: [TRAINEE] }],
   },
   { // 1 - reusable
     _id: new ObjectId(),
@@ -119,4 +129,4 @@ const populateDB = async () => {
   ]);
 };
 
-module.exports = { populateDB, stepsList, subProgramsList, coursesList };
+module.exports = { populateDB, stepsList, subProgramsList, coursesList, studyTracksList };

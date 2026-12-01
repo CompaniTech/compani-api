@@ -4,7 +4,7 @@ const { ObjectId } = require('mongodb');
 const app = require('../../server');
 const StudyTrack = require('../../src/models/StudyTrack');
 const Course = require('../../src/models/Course');
-const { populateDB, stepsList, subProgramsList, coursesList } = require('./seed/studyTracksSeed');
+const { populateDB, stepsList, subProgramsList, coursesList, studyTracksList } = require('./seed/studyTracksSeed');
 const { getToken } = require('./helpers/authentication');
 const { TRAINEE, VAEI_COACH, TUTOR, ARCHITECT } = require('../../src/helpers/constants');
 
@@ -354,6 +354,104 @@ describe('STUDY TRACKS ROUTES - POST /studytracks', () => {
         const response = await app.inject({
           method: 'POST',
           url: '/studytracks',
+          payload,
+          headers: { Cookie: `${process.env.ALENVI_TOKEN}=${authToken}` },
+        });
+
+        expect(response.statusCode).toBe(role.expectedCode);
+      });
+    });
+  });
+});
+
+describe('STUDY TRACKS ROUTES - PUT /studytracks/{_id}', () => {
+  let authToken;
+  beforeEach(populateDB);
+  const payload = {
+    name: 'Parcours type',
+    detailsPerStep: [{ step: stepsList[3]._id, durations: [1800, 0, 3600] }],
+    milestones: [{ month: 2, label: 'Bilan', targets: [TRAINEE] }],
+  };
+
+  describe('TRAINING_ORGANISATION_MANAGER', () => {
+    beforeEach(async () => {
+      authToken = await getToken('training_organisation_manager');
+    });
+
+    it('should update a study track', async () => {
+      const response = await app.inject({
+        method: 'PUT',
+        url: `/studytracks/${studyTracksList[0]._id}`,
+        payload,
+        headers: { Cookie: `${process.env.ALENVI_TOKEN}=${authToken}` },
+      });
+
+      expect(response.statusCode).toBe(200);
+      const studyTrack = await StudyTrack.countDocuments({ ...payload, _id: studyTracksList[0]._id, isDefault: true });
+      expect(studyTrack).toBe(1);
+    });
+
+    it('should update a study track and remove milestones if not in payload', async () => {
+      const response = await app.inject({
+        method: 'PUT',
+        url: `/studytracks/${studyTracksList[0]._id}`,
+        payload: omit(payload, 'milestones'),
+        headers: { Cookie: `${process.env.ALENVI_TOKEN}=${authToken}` },
+      });
+
+      expect(response.statusCode).toBe(200);
+      const studyTrack = await StudyTrack.findOne({ _id: studyTracksList[0]._id }).lean();
+      expect(studyTrack.milestones).toBeUndefined();
+    });
+
+    it('should return a 404 if study track does not exist', async () => {
+      const response = await app.inject({
+        method: 'PUT',
+        url: `/studytracks/${new ObjectId()}`,
+        payload,
+        headers: { Cookie: `${process.env.ALENVI_TOKEN}=${authToken}` },
+      });
+
+      expect(response.statusCode).toBe(404);
+    });
+
+    it('should return a 400 if name is required but is missing', async () => {
+      const response = await app.inject({
+        method: 'PUT',
+        url: `/studytracks/${studyTracksList[0]._id}`,
+        payload: omit(payload, 'name'),
+        headers: { Cookie: `${process.env.ALENVI_TOKEN}=${authToken}` },
+      });
+
+      expect(response.statusCode).toBe(400);
+    });
+
+    it('should return a 403 if steps are not consistent with sub-program', async () => {
+      const response = await app.inject({
+        method: 'PUT',
+        url: `/studytracks/${studyTracksList[0]._id}`,
+        payload: { ...payload, detailsPerStep: [{ step: stepsList[0]._id, durations: [1800, 0, 3600] }] },
+        headers: { Cookie: `${process.env.ALENVI_TOKEN}=${authToken}` },
+      });
+
+      expect(response.statusCode).toBe(403);
+    });
+  });
+
+  describe('Other roles', () => {
+    const roles = [
+      { name: 'helper', expectedCode: 403 },
+      { name: 'planning_referent', expectedCode: 403 },
+      { name: 'client_admin', expectedCode: 403 },
+      { name: 'trainer', expectedCode: 200 },
+    ];
+
+    roles.forEach((role) => {
+      it(`should return ${role.expectedCode} as user is ${role.name}`, async () => {
+        authToken = await getToken(role.name);
+        const response = await app.inject({
+          method: 'PUT',
+          url: `/studytracks/${studyTracksList[0]._id}`,
           payload,
           headers: { Cookie: `${process.env.ALENVI_TOKEN}=${authToken}` },
         });

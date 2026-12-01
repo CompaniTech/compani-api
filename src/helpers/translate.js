@@ -110,6 +110,7 @@ module.exports = {
     subProgramHourlyPaymentPlanUsed: 'Forbidden: this hourly payment plan is used by a course.',
     /* StudyTracks */
     studyTrackCreated: 'Study track created.',
+    studyTrackUpdated: 'Study track updated.',
     studyTracksFound: 'Study tracks found.',
     studyTracksNotFound: 'Study tracks not found.',
     courseAlreadyHasStudyTrack: 'This course already has a study track.',
@@ -514,6 +515,7 @@ module.exports = {
     subProgramHourlyPaymentPlanUsed: 'Impossible : cette tarification est utilisée par des factures.',
     /* StudyTracks */
     studyTrackCreated: 'Parcours type créé.',
+    studyTrackUpdated: 'Parcours type modifié.',
     studyTracksFound: 'Parcours types trouvés.',
     studyTracksNotFound: 'Parcours types non trouvés.',
     courseAlreadyHasStudyTrack: 'Cette formation a déjà un parcours type.',

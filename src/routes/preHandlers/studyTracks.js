@@ -8,30 +8,14 @@ const translate = require('../../helpers/translate');
 
 const { language } = translate;
 
-exports.authorizeStudyTrackCreation = async (req) => {
-  const { name, subProgram: subProgramId, course: courseId, isReusable } = req.payload;
-  const { detailsPerStep, eLearningDurations, milestones } = req.payload;
+const checkStudyTrackContent = async (subProgram, payload, isNameRequired, studyTrackId) => {
+  const { name, detailsPerStep, eLearningDurations, milestones } = payload;
 
-  const subProgram = await SubProgram.findOne({ _id: subProgramId }).populate({ path: 'steps', select: 'type' }).lean();
-  if (!subProgram) throw Boom.notFound();
-  if (subProgram.status !== PUBLISHED) throw Boom.forbidden();
-
-  if ((!courseId || isReusable) && !name) throw Boom.badRequest();
-
-  if (courseId) {
-    const course = await Course.findOne({ _id: courseId }, { subProgram: 1, studyTrack: 1 }).lean();
-    if (!course) throw Boom.notFound();
-    if (!UtilsHelper.areObjectIdsEquals(course.subProgram, subProgramId)) throw Boom.forbidden();
-    if (course.studyTrack) throw Boom.conflict(translate[language].courseAlreadyHasStudyTrack);
-  } else {
-    const defaultAlreadyExists = await StudyTrack
-      .countDocuments({ subProgram: subProgramId, isDefault: true }, { limit: 1 });
-    if (defaultAlreadyExists) throw Boom.conflict(translate[language].defaultStudyTrackAlreadyExists);
-  }
+  if (!name && isNameRequired) throw Boom.badRequest();
 
   if (name) {
     const nameAlreadyExists = await StudyTrack
-      .countDocuments({ name, subProgram: subProgramId }, { limit: 1 })
+      .countDocuments({ name, subProgram: subProgram._id, _id: { $ne: studyTrackId } }, { limit: 1 })
       .collation({ locale: 'fr', strength: 1 });
     if (nameAlreadyExists) throw Boom.conflict(translate[language].studyTrackNameAlreadyExists);
   }
@@ -58,6 +42,41 @@ exports.authorizeStudyTrackCreation = async (req) => {
   if (hasEmptyDurations) throw Boom.badRequest();
 
   if ((milestones || []).some(milestone => milestone.month >= monthsCounts[0])) throw Boom.badRequest();
+};
+
+exports.authorizeStudyTrackCreation = async (req) => {
+  const { subProgram: subProgramId, course: courseId, isReusable } = req.payload;
+
+  const subProgram = await SubProgram.findOne({ _id: subProgramId }).populate({ path: 'steps', select: 'type' }).lean();
+  if (!subProgram) throw Boom.notFound();
+  if (subProgram.status !== PUBLISHED) throw Boom.forbidden();
+
+  if (courseId) {
+    const course = await Course.findOne({ _id: courseId }, { subProgram: 1, studyTrack: 1 }).lean();
+    if (!course) throw Boom.notFound();
+    if (!UtilsHelper.areObjectIdsEquals(course.subProgram, subProgramId)) throw Boom.forbidden();
+    if (course.studyTrack) throw Boom.conflict(translate[language].courseAlreadyHasStudyTrack);
+  } else {
+    const defaultAlreadyExists = await StudyTrack
+      .countDocuments({ subProgram: subProgramId, isDefault: true }, { limit: 1 });
+    if (defaultAlreadyExists) throw Boom.conflict(translate[language].defaultStudyTrackAlreadyExists);
+  }
+
+  const isNameRequired = !courseId || isReusable;
+  await checkStudyTrackContent(subProgram, req.payload, isNameRequired);
+
+  return null;
+};
+
+exports.authorizeStudyTrackEdition = async (req) => {
+  const studyTrack = await StudyTrack
+    .findOne({ _id: req.params._id }, { subProgram: 1, isDefault: 1, isReusable: 1 })
+    .populate({ path: 'subProgram', populate: { path: 'steps', select: 'type' } })
+    .lean();
+  if (!studyTrack) throw Boom.notFound();
+
+  const isNameRequired = studyTrack.isDefault || studyTrack.isReusable;
+  await checkStudyTrackContent(studyTrack.subProgram, req.payload, isNameRequired, studyTrack._id);
 
   return null;
 };
