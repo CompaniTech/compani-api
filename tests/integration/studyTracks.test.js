@@ -82,7 +82,7 @@ describe('STUDY TRACKS ROUTES - POST /studytracks', () => {
         url: '/studytracks',
         payload: {
           ...payload,
-          milestones: [{ month: 0, label: 'Lancement', targets: ['cible inconnue'] }],
+          milestones: [{ month: 0, label: 'Lancement', targets: ['acteur inconnu'] }],
         },
         headers: { Cookie: `${process.env.ALENVI_TOKEN}=${authToken}` },
       });
