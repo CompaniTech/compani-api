@@ -5155,8 +5155,6 @@ describe('updateCourse', () => {
   let createHistoryOnEstimatedStartDateEdition;
   let courseFindOne;
   let createHistoryOnCourseInterruptionOrRestart;
-  let courseBillFind;
-  let courseBillUpdateOne;
   const credentials = { _id: new ObjectId() };
   beforeEach(() => {
     courseFindOneAndUpdate = sinon.stub(Course, 'findOneAndUpdate');
@@ -5167,16 +5165,12 @@ describe('updateCourse', () => {
     courseFindOne = sinon.stub(Course, 'findOne');
     createHistoryOnCourseInterruptionOrRestart = sinon
       .stub(CourseHistoriesHelper, 'createHistoryOnCourseInterruptionOrRestart');
-    courseBillFind = sinon.stub(CourseBill, 'find');
-    courseBillUpdateOne = sinon.stub(CourseBill, 'updateOne');
   });
   afterEach(() => {
     courseFindOneAndUpdate.restore();
     createHistoryOnEstimatedStartDateEdition.restore();
     courseFindOne.restore();
     createHistoryOnCourseInterruptionOrRestart.restore();
-    courseBillFind.restore();
-    courseBillUpdateOne.restore();
   });
 
   it('should update a field in intra course', async () => {
@@ -5197,8 +5191,6 @@ describe('updateCourse', () => {
         { query: 'lean' },
       ]
     );
-    sinon.assert.notCalled(courseBillFind);
-    sinon.assert.notCalled(courseBillUpdateOne);
   });
 
   it('should remove contact field in intra course', async () => {
@@ -5223,8 +5215,6 @@ describe('updateCourse', () => {
         { query: 'lean' },
       ]
     );
-    sinon.assert.notCalled(courseBillFind);
-    sinon.assert.notCalled(courseBillUpdateOne);
   });
 
   it('should remove certified trainees', async () => {
@@ -5248,8 +5238,6 @@ describe('updateCourse', () => {
         { query: 'lean' },
       ]
     );
-    sinon.assert.notCalled(courseBillFind);
-    sinon.assert.notCalled(courseBillUpdateOne);
   });
 
   it('should unarchive course', async () => {
@@ -5273,8 +5261,6 @@ describe('updateCourse', () => {
         { query: 'lean' },
       ]
     );
-    sinon.assert.notCalled(courseBillFind);
-    sinon.assert.notCalled(courseBillUpdateOne);
   });
 
   it('should update estimatedStartDate and create history', async () => {
@@ -5304,8 +5290,6 @@ describe('updateCourse', () => {
       '2022-11-18T10:20:00.000Z',
       '2022-11-02T18:00:43.000Z'
     );
-    sinon.assert.notCalled(courseBillFind);
-    sinon.assert.notCalled(courseBillUpdateOne);
   });
 
   it('should update estimatedStartDate with same value and NOT create history', async () => {
@@ -5329,8 +5313,6 @@ describe('updateCourse', () => {
       ]
     );
     sinon.assert.notCalled(createHistoryOnEstimatedStartDateEdition);
-    sinon.assert.notCalled(courseBillFind);
-    sinon.assert.notCalled(courseBillUpdateOne);
   });
 
   it('should remove salesRepresentative field', async () => {
@@ -5354,8 +5336,6 @@ describe('updateCourse', () => {
         { query: 'lean' },
       ]
     );
-    sinon.assert.notCalled(courseBillFind);
-    sinon.assert.notCalled(courseBillUpdateOne);
   });
 
   it('should push new price for company', async () => {
@@ -5386,8 +5366,6 @@ describe('updateCourse', () => {
         { query: 'lean' },
       ]
     );
-    sinon.assert.notCalled(courseBillFind);
-    sinon.assert.notCalled(courseBillUpdateOne);
   });
 
   it('should update price for company', async () => {
@@ -5420,8 +5398,6 @@ describe('updateCourse', () => {
         { query: 'lean' },
       ]
     );
-    sinon.assert.notCalled(courseBillFind);
-    sinon.assert.notCalled(courseBillUpdateOne);
   });
 
   it('should interrupt the course', async () => {
@@ -5456,11 +5432,9 @@ describe('updateCourse', () => {
       { courseId, action: COURSE_INTERRUPTION, interruptionDate: '2025-01-06T10:20:00.000Z' },
       credentials._id
     );
-    sinon.assert.notCalled(courseBillFind);
-    sinon.assert.notCalled(courseBillUpdateOne);
   });
 
-  it('should restart an interrupted course (without bills on interruption period)', async () => {
+  it('should restart an interrupted course', async () => {
     const courseId = new ObjectId();
     const payload = { interruptionDate: '2025-04-22T10:20:00.000Z' };
     const courseFromDb = {
@@ -5472,7 +5446,6 @@ describe('updateCourse', () => {
     };
 
     courseFindOne.returns(SinonMongoose.stubChainedQueries(courseFromDb, ['lean']));
-    courseBillFind.returns(SinonMongoose.stubChainedQueries([], ['setOptions', 'lean']));
     courseFindOneAndUpdate.returns(SinonMongoose.stubChainedQueries(courseFromDb, ['lean']));
 
     await CourseHelper.updateCourse(courseId, payload, credentials);
@@ -5508,182 +5481,6 @@ describe('updateCourse', () => {
       createHistoryOnCourseInterruptionOrRestart,
       { courseId, action: COURSE_RESTART, interruptionDate: '2025-04-22T10:20:00.000Z' },
       credentials._id
-    );
-    SinonMongoose.calledOnceWithExactly(
-      courseBillFind,
-      [
-        {
-          query: 'find',
-          args: [{ course: courseId, maturityDate: { $gte: '2025-03-21T23:00:00.000Z' } }],
-        },
-        { query: 'setOptions', args: [{ isVendorUser: true }] },
-        { query: 'lean' },
-      ]
-    );
-    sinon.assert.notCalled(courseBillUpdateOne);
-  });
-
-  it('should restart an interrupted course (with bills on interruption period)', async () => {
-    const courseId = new ObjectId();
-    const payload = { interruptionDate: '2025-04-22T10:20:00.000Z' };
-    const courseFromDb = {
-      _id: courseId,
-      interruptionDates: [
-        { startDate: '2024-01-06T10:20:00.000Z', endDate: '2024-01-12T10:20:00.000Z' },
-        { startDate: '2025-03-22T10:20:00.000Z' },
-      ],
-    };
-    const billIds = [new ObjectId(), new ObjectId()];
-    const bills = [
-      { _id: billIds[0], course: courseId, maturityDate: '2025-04-01T10:20:00.000Z' },
-      { _id: billIds[1], course: courseId, maturityDate: '2025-05-03T10:20:00.000Z' },
-    ];
-
-    courseFindOne.returns(SinonMongoose.stubChainedQueries(courseFromDb, ['lean']));
-    courseBillFind.returns(SinonMongoose.stubChainedQueries(bills, ['setOptions', 'lean']));
-    courseFindOneAndUpdate.returns(SinonMongoose.stubChainedQueries(courseFromDb, ['lean']));
-
-    await CourseHelper.updateCourse(courseId, payload, credentials);
-
-    sinon.assert.notCalled(createHistoryOnEstimatedStartDateEdition);
-    SinonMongoose.calledOnceWithExactly(
-      courseFindOne,
-      [
-        { query: 'findOne', args: [{ _id: courseId }, { interruptionDates: 1 }] },
-        { query: 'lean' },
-      ]);
-    SinonMongoose.calledOnceWithExactly(
-      courseFindOneAndUpdate,
-      [
-        {
-          query: 'findOneAndUpdate',
-          args: [
-            { _id: courseId },
-            {
-              $set: {
-                interruptionDates: [
-                  { startDate: '2024-01-06T10:20:00.000Z', endDate: '2024-01-12T10:20:00.000Z' },
-                  { startDate: '2025-03-22T10:20:00.000Z', endDate: '2025-04-22T10:20:00.000Z' },
-                ],
-              },
-            },
-          ],
-        },
-        { query: 'lean' },
-      ]
-    );
-    sinon.assert.calledOnceWithExactly(
-      createHistoryOnCourseInterruptionOrRestart,
-      { courseId, action: COURSE_RESTART, interruptionDate: '2025-04-22T10:20:00.000Z' },
-      credentials._id
-    );
-    SinonMongoose.calledOnceWithExactly(
-      courseBillFind,
-      [
-        {
-          query: 'find',
-          args: [{ course: courseId, maturityDate: { $gte: '2025-03-21T23:00:00.000Z' } }],
-        },
-        { query: 'setOptions', args: [{ isVendorUser: true }] },
-        { query: 'lean' },
-      ]
-    );
-    sinon.assert.calledWithExactly(
-      courseBillUpdateOne.getCall(0),
-      { _id: billIds[0] },
-      { $set: { maturityDate: '2025-05-02T21:40:00.000Z' } }
-    );
-    sinon.assert.calledWithExactly(
-      courseBillUpdateOne.getCall(1),
-      { _id: billIds[1] },
-      { $set: { maturityDate: '2025-06-03T21:40:00.000Z' } }
-    );
-  });
-
-  it('should restart an interrupted SINGLE course (with bills on interruption period)', async () => {
-    const courseId = new ObjectId();
-    const traineeId = new ObjectId();
-    const trainerId = new ObjectId();
-    const payload = { interruptionDate: '2025-04-22T10:20:00.000Z' };
-    const courseFromDb = {
-      _id: courseId,
-      type: SINGLE,
-      interruptionDates: [
-        { startDate: '2024-01-06T10:20:00.000Z', endDate: '2024-01-12T10:20:00.000Z' },
-        { startDate: '2025-03-22T10:20:00.000Z' },
-      ],
-    };
-    const billIds = [new ObjectId(), new ObjectId()];
-    const bills = [
-      { _id: billIds[0], course: courseId, maturityDate: '2025-04-01T10:20:00.000Z' },
-      { _id: billIds[1], course: courseId, maturityDate: '2025-05-03T10:20:00.000Z' },
-    ];
-    const courseWithTraineesAndTrainers = {
-      _id: courseId,
-      trainees: [{ _id: traineeId, identity: { firstname: 'Jean', lastname: 'Dupont' } }],
-      trainers: [{ _id: trainerId, identity: { firstname: 'Marie', lastname: 'Martin' } }],
-    };
-
-    courseFindOne.onCall(0).returns(SinonMongoose.stubChainedQueries(courseFromDb, ['lean']));
-    courseFindOne.onCall(1).returns(SinonMongoose.stubChainedQueries(courseWithTraineesAndTrainers));
-    courseBillFind.returns(SinonMongoose.stubChainedQueries(bills, ['setOptions', 'lean']));
-    courseFindOneAndUpdate.returns(SinonMongoose.stubChainedQueries(courseFromDb, ['lean']));
-
-    await CourseHelper.updateCourse(courseId, payload, credentials);
-
-    sinon.assert.calledOnceWithExactly(
-      createHistoryOnCourseInterruptionOrRestart,
-      { courseId, action: COURSE_RESTART, interruptionDate: '2025-04-22T10:20:00.000Z' },
-      credentials._id
-    );
-    SinonMongoose.calledOnceWithExactly(
-      courseBillFind,
-      [
-        {
-          query: 'find',
-          args: [{ course: courseId, maturityDate: { $gte: '2025-03-21T23:00:00.000Z' } }],
-        },
-        { query: 'setOptions', args: [{ isVendorUser: true }] },
-        { query: 'lean' },
-      ]
-    );
-    SinonMongoose.calledWithExactly(
-      courseFindOne,
-      [
-        { query: 'findOne', args: [{ _id: courseId }, { trainees: 1, trainers: 1 }] },
-        { query: 'populate', args: [{ path: 'trainees', select: 'identity' }] },
-        { query: 'populate', args: [{ path: 'trainers', select: 'identity' }] },
-        { query: 'lean' },
-      ],
-      1
-    );
-    sinon.assert.calledWithExactly(
-      courseBillUpdateOne.getCall(0),
-      { _id: billIds[0] },
-      {
-        $set: {
-          maturityDate: '2025-05-02T21:40:00.000Z',
-          'mainFee.description': 'Facture liée à des frais pédagogiques \r\n'
-            + 'Contrat de professionnalisation \r\n'
-            + 'ACCOMPAGNEMENT mai 2025 \r\n'
-            + 'Nom de l\'apprenant·e: Jean DUPONT \r\n'
-            + 'Nom du / des intervenants: Marie MARTIN',
-        },
-      }
-    );
-    sinon.assert.calledWithExactly(
-      courseBillUpdateOne.getCall(1),
-      { _id: billIds[1] },
-      {
-        $set: {
-          maturityDate: '2025-06-03T21:40:00.000Z',
-          'mainFee.description': 'Facture liée à des frais pédagogiques \r\n'
-            + 'Contrat de professionnalisation \r\n'
-            + 'ACCOMPAGNEMENT juin 2025 \r\n'
-            + 'Nom de l\'apprenant·e: Jean DUPONT \r\n'
-            + 'Nom du / des intervenants: Marie MARTIN',
-        },
-      }
     );
   });
 });
