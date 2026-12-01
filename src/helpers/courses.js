@@ -88,7 +88,6 @@ const {
   MONTHLY,
   PRESENT,
   MISSING,
-  SECOND,
   MONTH,
   TRAINER_SALARY,
   PARTIALLY_INVOICED,
@@ -1040,14 +1039,13 @@ exports.updateCourse = async (courseId, payload, credentials) => {
   }
 
   let historyAction;
-  let hasOngoingInterruption = false;
   if (payload.interruptionDate) {
     setFields = omit(setFields, 'interruptionDate');
 
     const course = await Course.findOne({ _id: courseId }, { interruptionDates: 1 }).lean();
     const courseInterruptionDates = course.interruptionDates || [];
 
-    hasOngoingInterruption = courseInterruptionDates.some(d => !d.endDate);
+    const hasOngoingInterruption = courseInterruptionDates.some(d => !d.endDate);
 
     const updatedInterruptionDates = hasOngoingInterruption
       ? courseInterruptionDates.map(d => (!d.endDate ? { ...d, endDate: payload.interruptionDate } : d))
@@ -1082,45 +1080,6 @@ exports.updateCourse = async (courseId, payload, credentials) => {
         { courseId, action: historyAction, interruptionDate: payload.interruptionDate },
         credentials._id
       );
-
-    if (hasOngoingInterruption) {
-      const interruptionStartDate = CompaniDate(courseFromDb.interruptionDates.find(d => !d.endDate).startDate)
-        .startOf(DAY)
-        .toISO();
-      const interruptionEndDate = payload.interruptionDate;
-
-      const courseBillsAfterLastInterruptionStartDate = await CourseBill
-        .find({ course: courseId, maturityDate: { $gte: interruptionStartDate } })
-        .setOptions({ isVendorUser: true })
-        .lean();
-      if (courseBillsAfterLastInterruptionStartDate.length) {
-        const interruptionDuration = CompaniDate(interruptionEndDate).diff(interruptionStartDate, SECOND);
-
-        let singleCourseTrainees = [];
-        let singleCourseTrainers = [];
-        if (courseFromDb.type === SINGLE) {
-          const course = await Course.findOne({ _id: courseId }, { trainees: 1, trainers: 1 })
-            .populate({ path: 'trainees', select: 'identity' })
-            .populate({ path: 'trainers', select: 'identity' })
-            .lean();
-          singleCourseTrainees = course.trainees;
-          singleCourseTrainers = course.trainers || [];
-        }
-
-        const promises = [];
-        for (const bill of courseBillsAfterLastInterruptionStartDate) {
-          const maturityDate = CompaniDate(bill.maturityDate).add(interruptionDuration);
-          const billPayload = { maturityDate: maturityDate.toISO() };
-          if (courseFromDb.type === SINGLE) {
-            billPayload['mainFee.description'] = UtilsHelper
-              .formatSingleCourseBillDescription(maturityDate, singleCourseTrainees, singleCourseTrainers);
-          }
-          promises.push(CourseBill.updateOne({ _id: bill._id }, { $set: billPayload }));
-        }
-
-        await Promise.all(promises);
-      }
-    }
   }
 
   return courseFromDb;
