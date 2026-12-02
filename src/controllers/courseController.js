@@ -249,7 +249,7 @@ const generateConvocationPdf = async (req, h) => {
     const { pdf, courseName } = await CoursesHelper.generateConvocationPdf(req.params._id);
 
     return h.response(pdf)
-      .header('content-disposition', `inline; filename=${courseName}.pdf`)
+      .header('content-disposition', `inline; filename=${encodeURIComponent(courseName)}.pdf`)
       .type('application/pdf');
   } catch (e) {
     req.log('error', e);
@@ -329,7 +329,7 @@ const generateTrainingContract = async (req, h) => {
   try {
     const { pdf, fileName } = await CoursesHelper.generateTrainingContract(req.params._id, req.payload);
     return h.response(pdf)
-      .header('content-disposition', `inline; filename=${fileName}.pdf`)
+      .header('content-disposition', `inline; filename=${encodeURIComponent(fileName)}.pdf`)
       .type('application/pdf');
   } catch (e) {
     req.log('error', e);
