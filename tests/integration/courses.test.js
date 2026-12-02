@@ -7644,7 +7644,7 @@ describe('COURSES ROUTES - POST /courses/single-courses-csv', () => {
           architect: 'trainercoach@alenvi.io',
           estimatedStartDate: '2025-11-01',
           tradeName: 'nom',
-          studyTrack: '',
+          studyTrack: 'Parcours type',
         },
         {
           firstname: 'Auxiliary',
@@ -7660,7 +7660,7 @@ describe('COURSES ROUTES - POST /courses/single-courses-csv', () => {
           architect: '',
           estimatedStartDate: '2025-11-01',
           tradeName: 'nom',
-          studyTrack: '',
+          studyTrack: 'Parcours type',
         },
         {
           firstname: 'trainee',
@@ -7676,7 +7676,7 @@ describe('COURSES ROUTES - POST /courses/single-courses-csv', () => {
           architect: '',
           estimatedStartDate: '2025-11-01',
           tradeName: 'nom',
-          studyTrack: '',
+          studyTrack: 'Parcours type',
         },
       ]);
 
@@ -7697,9 +7697,9 @@ describe('COURSES ROUTES - POST /courses/single-courses-csv', () => {
       const courseAfter = await Course.countDocuments();
       expect(courseAfter).toEqual(courseBefore + 3);
       const studyTracksAfter = await StudyTrack.countDocuments();
-      expect(studyTracksAfter).toEqual(studyTracksBefore + 1);
+      expect(studyTracksAfter).toEqual(studyTracksBefore + 3);
       const courseWithStudyTrack = await Course.countDocuments({ studyTrack: { $exists: true } });
-      expect(courseWithStudyTrack).toEqual(1);
+      expect(courseWithStudyTrack).toEqual(3);
       sinon.assert.calledOnce(sendNotificationToUser);
       sinon.assert.callCount(sendinBlueTransporter, 3);
       sinon.assert.calledOnce(smsSend);
@@ -7727,7 +7727,7 @@ describe('COURSES ROUTES - POST /courses/single-courses-csv', () => {
           architect: 'trainercoach@alenvi.io',
           estimatedStartDate: '2025-11-01',
           tradeName: 'nom',
-          studyTrack: '',
+          studyTrack: 'Parcours type',
         },
         {
           firstname: 'Auxiliary',
@@ -7742,7 +7742,7 @@ describe('COURSES ROUTES - POST /courses/single-courses-csv', () => {
           architect: 'trainercoach@alenvi.io',
           estimatedStartDate: '2025-11-01',
           tradeName: 'nom',
-          studyTrack: '',
+          studyTrack: 'Parcours type',
         },
         {
           firstname: 'Trainee',
@@ -7757,7 +7757,7 @@ describe('COURSES ROUTES - POST /courses/single-courses-csv', () => {
           architect: 'trainercoach@alenvi.io',
           estimatedStartDate: '2025-11-01',
           tradeName: 'nom',
-          studyTrack: '',
+          studyTrack: 'Parcours type',
         },
       ]);
 
@@ -7791,7 +7791,7 @@ describe('COURSES ROUTES - POST /courses/single-courses-csv', () => {
           estimatedStartDate: '2025-11-01',
           other: '',
           tradeName: 'nom',
-          studyTrack: '',
+          studyTrack: 'Parcours type',
         },
         {
           firstname: 'Auxiliary',
@@ -7808,7 +7808,7 @@ describe('COURSES ROUTES - POST /courses/single-courses-csv', () => {
           estimatedStartDate: '2025-11-01',
           other: '',
           tradeName: 'nom',
-          studyTrack: '',
+          studyTrack: 'Parcours type',
         },
         {
           firstname: 'Trainee',
@@ -7825,7 +7825,7 @@ describe('COURSES ROUTES - POST /courses/single-courses-csv', () => {
           estimatedStartDate: '2025-11-01',
           other: '',
           tradeName: 'nom',
-          studyTrack: '',
+          studyTrack: 'Parcours type',
         },
       ]);
 
@@ -7866,7 +7866,7 @@ describe('COURSES ROUTES - POST /courses/single-courses-csv', () => {
           architect: 'trainercoach@alenvi.io',
           estimatedStartDate: '2025-11-01',
           tradeName: 'nom',
-          studyTrack: '',
+          studyTrack: 'Parcours type',
         };
 
         parseCSV.returns([
@@ -7886,7 +7886,7 @@ describe('COURSES ROUTES - POST /courses/single-courses-csv', () => {
             architect: 'trainercoach@alenvi.io',
             estimatedStartDate: '2025-11-01',
             tradeName: 'nom',
-            studyTrack: '',
+            studyTrack: 'Parcours type',
           },
           {
             firstname: 'Trainee',
@@ -7902,7 +7902,7 @@ describe('COURSES ROUTES - POST /courses/single-courses-csv', () => {
             architect: 'trainercoach@alenvi.io',
             estimatedStartDate: '2025-11-01',
             tradeName: 'nom',
-            studyTrack: '',
+            studyTrack: 'Parcours type',
           },
         ]);
 
@@ -7937,7 +7937,7 @@ describe('COURSES ROUTES - POST /courses/single-courses-csv', () => {
           architect: 'trainercoach@alenvi.io',
           estimatedStartDate: '2025-11-01',
           tradeName: 'nom',
-          studyTrack: '',
+          studyTrack: 'Parcours type',
         },
         {
           firstname: 'Auxiliary',
@@ -7953,7 +7953,7 @@ describe('COURSES ROUTES - POST /courses/single-courses-csv', () => {
           architect: 'trainercoach@alenvi.io',
           estimatedStartDate: '2025-11-01',
           tradeName: 'nom',
-          studyTrack: '',
+          studyTrack: 'Parcours type',
         },
         {
           firstname: 'Trainee',
@@ -7969,7 +7969,7 @@ describe('COURSES ROUTES - POST /courses/single-courses-csv', () => {
           architect: 'trainercoach@alenvi.io',
           estimatedStartDate: '2025-11-01',
           tradeName: 'nom',
-          studyTrack: '',
+          studyTrack: 'Parcours type',
         },
       ]);
 
@@ -8003,7 +8003,7 @@ describe('COURSES ROUTES - POST /courses/single-courses-csv', () => {
           architect: 'trainercoach@alenvi.io',
           estimatedStartDate: '2025-11-01',
           tradeName: 'nom',
-          studyTrack: '',
+          studyTrack: 'Parcours type',
         },
         {
           firstname: 'Tom',
@@ -8019,7 +8019,7 @@ describe('COURSES ROUTES - POST /courses/single-courses-csv', () => {
           architect: 'trainercoach@alenvi.io',
           estimatedStartDate: '2025-11-01',
           tradeName: 'nom',
-          studyTrack: '',
+          studyTrack: 'Parcours type',
         },
         {
           firstname: 'Auxiliary',
@@ -8035,7 +8035,7 @@ describe('COURSES ROUTES - POST /courses/single-courses-csv', () => {
           architect: 'trainercoach@alenvi.io',
           estimatedStartDate: '2025-11-01',
           tradeName: 'nom',
-          studyTrack: '',
+          studyTrack: 'Parcours type',
         },
         {
           firstname: 'Coach',
@@ -8051,7 +8051,7 @@ describe('COURSES ROUTES - POST /courses/single-courses-csv', () => {
           architect: 'trainercoach@alenvi.io',
           estimatedStartDate: '2025-11-01',
           tradeName: 'nom',
-          studyTrack: '',
+          studyTrack: 'Parcours type',
         },
       ]);
 
@@ -8085,7 +8085,7 @@ describe('COURSES ROUTES - POST /courses/single-courses-csv', () => {
           architect: 'trainercoach@alenvi.io',
           estimatedStartDate: '2025-11-01',
           tradeName: 'nom',
-          studyTrack: '',
+          studyTrack: 'Parcours type',
         },
       ]);
 
@@ -8120,7 +8120,7 @@ describe('COURSES ROUTES - POST /courses/single-courses-csv', () => {
           architect: 'trainercoach@alenvi.io',
           estimatedStartDate: '2025-11-01',
           tradeName: 'nom',
-          studyTrack: '',
+          studyTrack: 'Parcours type',
         },
       ]);
 
@@ -8155,7 +8155,7 @@ describe('COURSES ROUTES - POST /courses/single-courses-csv', () => {
           architect: 'trainercoach@alenvi.io',
           estimatedStartDate: '2025-11-01',
           tradeName: 'nom',
-          studyTrack: '',
+          studyTrack: 'Parcours type',
         },
       ]);
 
@@ -8189,7 +8189,7 @@ describe('COURSES ROUTES - POST /courses/single-courses-csv', () => {
           architect: 'trainercoach@alenvi.io',
           estimatedStartDate: '2025-11-01',
           tradeName: 'nom',
-          studyTrack: '',
+          studyTrack: 'Parcours type',
         },
       ]);
 
@@ -8223,7 +8223,7 @@ describe('COURSES ROUTES - POST /courses/single-courses-csv', () => {
           architect: 'trainercoach@alenvi.io',
           estimatedStartDate: '2025-11-01',
           tradeName: 'nom',
-          studyTrack: '',
+          studyTrack: 'Parcours type',
         },
       ]);
 
@@ -8257,7 +8257,7 @@ describe('COURSES ROUTES - POST /courses/single-courses-csv', () => {
           architect: 'trainercoach@alenvi.io',
           estimatedStartDate: '2025-11-01',
           tradeName: 'nom',
-          studyTrack: '',
+          studyTrack: 'Parcours type',
         },
       ]);
 
@@ -8292,7 +8292,7 @@ describe('COURSES ROUTES - POST /courses/single-courses-csv', () => {
           architect: 'trainercoach@alenvi.io',
           estimatedStartDate: '2025-11-01',
           tradeName: 'nom',
-          studyTrack: '',
+          studyTrack: 'Parcours type',
         },
       ]);
 
@@ -8327,7 +8327,7 @@ describe('COURSES ROUTES - POST /courses/single-courses-csv', () => {
           architect: 'trainercoach@alenvi.io',
           estimatedStartDate: '2025-11-01',
           tradeName: 'nom',
-          studyTrack: '',
+          studyTrack: 'Parcours type',
         },
       ]);
 
@@ -8362,7 +8362,7 @@ describe('COURSES ROUTES - POST /courses/single-courses-csv', () => {
           architect: 'trainercoach@alenvi.io',
           estimatedStartDate: '2025-11-01',
           tradeName: 'nom',
-          studyTrack: '',
+          studyTrack: 'Parcours type',
         },
       ]);
 
@@ -8397,7 +8397,7 @@ describe('COURSES ROUTES - POST /courses/single-courses-csv', () => {
           architect: 'trainercoach@alenvi.io',
           estimatedStartDate: '2025-11-01',
           tradeName: 'nom',
-          studyTrack: '',
+          studyTrack: 'Parcours type',
         },
       ]);
 
@@ -8481,6 +8481,40 @@ describe('COURSES ROUTES - POST /courses/single-courses-csv', () => {
         .toEqual(['le parcours type n\'existe pas pour ce sous-programme']);
     });
 
+    it('should return 422 if studyTrack is missing but the subProgram has study tracks', async () => {
+      const formData = { file: 'test' };
+      const form = generateFormData(formData);
+
+      parseCSV.returns([
+        {
+          firstname: 'Tom',
+          lastname: 'Sawyer',
+          email: '',
+          countryCode: '',
+          phone: '0687654321',
+          company: 'Nouvelle Structure',
+          suffix: '@test.fr',
+          subProgram: subProgramsList[4]._id,
+          operationsRepresentative: 'training-organisation-manager@alenvi.io',
+          coach: 'trainer@alenvi.io',
+          architect: 'trainercoach@alenvi.io',
+          estimatedStartDate: '2025-11-01',
+          tradeName: 'nom',
+          studyTrack: '',
+        },
+      ]);
+
+      const response = await app.inject({
+        method: 'POST',
+        url: '/courses/single-courses-csv',
+        headers: { ...form.getHeaders(), Cookie: `${process.env.ALENVI_TOKEN}=${authToken}` },
+        payload: getStream(form),
+      });
+
+      expect(response.statusCode).toBe(422);
+      expect(Object.values(response.result.errorsByTrainee)[0]).toEqual(['le parcours type est manquant']);
+    });
+
     it('should return 422 if operations representative is not training_organisation_manager', async () => {
       const formData = { file: 'test' };
       const form = generateFormData(formData);
@@ -8500,7 +8534,7 @@ describe('COURSES ROUTES - POST /courses/single-courses-csv', () => {
           architect: 'trainercoach@alenvi.io',
           estimatedStartDate: '2025-11-01',
           tradeName: 'nom',
-          studyTrack: '',
+          studyTrack: 'Parcours type',
         },
       ]);
 
@@ -8534,7 +8568,7 @@ describe('COURSES ROUTES - POST /courses/single-courses-csv', () => {
           architect: 'trainercoach@alenvi.io',
           estimatedStartDate: '2025-11-01',
           tradeName: 'nom',
-          studyTrack: '',
+          studyTrack: 'Parcours type',
         },
       ]);
 
@@ -8569,7 +8603,7 @@ describe('COURSES ROUTES - POST /courses/single-courses-csv', () => {
           architect: 'trainercoach@alenvi.io',
           estimatedStartDate: '2025-11-01',
           tradeName: 'nom',
-          studyTrack: '',
+          studyTrack: 'Parcours type',
         },
       ]);
 
@@ -8603,7 +8637,7 @@ describe('COURSES ROUTES - POST /courses/single-courses-csv', () => {
           architect: 'trainercoach@alenvi.io',
           estimatedStartDate: '2025-11-01',
           tradeName: 'nom',
-          studyTrack: '',
+          studyTrack: 'Parcours type',
         },
       ]);
 
@@ -8638,7 +8672,7 @@ describe('COURSES ROUTES - POST /courses/single-courses-csv', () => {
           architect: 'vendor-admin@alenvi.io',
           estimatedStartDate: '2025-11-01',
           tradeName: 'nom',
-          studyTrack: '',
+          studyTrack: 'Parcours type',
         },
       ]);
 
@@ -8672,7 +8706,7 @@ describe('COURSES ROUTES - POST /courses/single-courses-csv', () => {
           architect: 'training-organisation-manageralenvi.io',
           estimatedStartDate: '2025-11-01',
           tradeName: 'nom',
-          studyTrack: '',
+          studyTrack: 'Parcours type',
         },
       ]);
 
@@ -8707,7 +8741,7 @@ describe('COURSES ROUTES - POST /courses/single-courses-csv', () => {
           architect: 'trainer@alenvi.io',
           estimatedStartDate: '2025-11-01',
           tradeName: 'nom',
-          studyTrack: '',
+          studyTrack: 'Parcours type',
         },
       ]);
 
@@ -8742,7 +8776,7 @@ describe('COURSES ROUTES - POST /courses/single-courses-csv', () => {
           architect: 'trainercoach@alenvi.io',
           estimatedStartDate: '2025-15-01',
           tradeName: 'nom',
-          studyTrack: '',
+          studyTrack: 'Parcours type',
         },
       ]);
 
@@ -8777,7 +8811,7 @@ describe('COURSES ROUTES - POST /courses/single-courses-csv', () => {
           architect: 'trainercoach@alenvi.io',
           estimatedStartDate: '2025-12-01',
           tradeName: 'nom',
-          studyTrack: '',
+          studyTrack: 'Parcours type',
         });
       }
 

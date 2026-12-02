@@ -1204,22 +1204,22 @@ exports.authorizeUploadSingleCourseCSV = async (req) => {
     }
 
     let studyTrackId = null;
-    if (learner.studyTrack && isObjectIdOrHexString(learner.subProgram)) {
-      const studyTrack = await StudyTrack
-        .findOne(
-          {
-            name: learner.studyTrack,
-            subProgram: learner.subProgram,
-            $or: [{ isDefault: true }, { isReusable: true }],
-          },
-          { _id: 1 }
-        )
-        .collation({ locale: 'fr', strength: 1 })
+    if (isObjectIdOrHexString(learner.subProgram)) {
+      const studyTracks = await StudyTrack
+        .find({ subProgram: learner.subProgram, $or: [{ isDefault: true }, { isReusable: true }] }, { _id: 1, name: 1 })
         .lean();
-      if (!studyTrack) {
-        if (errorsByTrainee[learnerName]) errorsByTrainee[learnerName].push(translate[language].unknownStudyTrack);
-        else errorsByTrainee[learnerName] = [translate[language].unknownStudyTrack];
-      } else studyTrackId = studyTrack._id;
+
+      if (learner.studyTrack) {
+        const name = UtilsHelper.removeDiacritics(learner.studyTrack).toLowerCase();
+        const studyTrack = studyTracks.find(st => UtilsHelper.removeDiacritics(st.name).toLowerCase() === name);
+        if (!studyTrack) {
+          if (errorsByTrainee[learnerName]) errorsByTrainee[learnerName].push(translate[language].unknownStudyTrack);
+          else errorsByTrainee[learnerName] = [translate[language].unknownStudyTrack];
+        } else studyTrackId = studyTrack._id;
+      } else if (studyTracks.length) {
+        if (errorsByTrainee[learnerName]) errorsByTrainee[learnerName].push(translate[language].missingStudyTrack);
+        else errorsByTrainee[learnerName] = [translate[language].missingStudyTrack];
+      }
     }
 
     let operationsRepresentativeId = null;
