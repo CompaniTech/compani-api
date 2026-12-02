@@ -310,7 +310,7 @@ module.exports = {
   get MILESTONE_TARGETS() {
     return [this.TRAINEE, this.VAEI_COACH, this.TUTOR, this.ARCHITECT, this.CODEV_REPRESENTATIVE];
   },
-  // le stagiaire participe à toutes les étapes : il n'est pas une cible d'étape
+  // le stagiaire participe à toutes les étapes : il n'est pas un acteur d'étape
   get STEP_TARGETS() { return this.MILESTONE_TARGETS.filter(target => target !== this.TRAINEE); },
   // APP NAMES
   FORMATION: 'formation',

@@ -103,6 +103,8 @@ const CompletionCertificate = require('../../../src/models/CompletionCertificate
 const TrainingContractPdf = require('../../../src/data/pdf/trainingContract');
 const QuestionnaireHistory = require('../../../src/models/QuestionnaireHistory');
 const TrainerMission = require('../../../src/models/TrainerMission');
+const StudyTrack = require('../../../src/models/StudyTrack');
+const StudyTracksHelper = require('../../../src/helpers/studyTracks');
 const UserCompany = require('../../../src/models/UserCompany');
 const CourseBillingItem = require('../../../src/models/CourseBillingItem');
 
@@ -5486,6 +5488,8 @@ describe('updateCourse', () => {
 });
 
 describe('deleteCourse', () => {
+  let courseFindOne;
+  let deleteStudyTrack;
   let deleteCourse;
   let deleteCourseBill;
   let deleteCourseSmsHistory;
@@ -5499,6 +5503,8 @@ describe('deleteCourse', () => {
   let deleteCourseFile;
 
   beforeEach(() => {
+    courseFindOne = sinon.stub(Course, 'findOne');
+    deleteStudyTrack = sinon.stub(StudyTrack, 'deleteOne');
     deleteCourse = sinon.stub(Course, 'deleteOne');
     deleteCourseBill = sinon.stub(CourseBill, 'deleteMany');
     deleteCourseSmsHistory = sinon.stub(CourseSmsHistory, 'deleteMany');
@@ -5512,6 +5518,8 @@ describe('deleteCourse', () => {
     deleteCourseFile = sinon.stub(GCloudStorageHelper, 'deleteCourseFile');
   });
   afterEach(() => {
+    courseFindOne.restore();
+    deleteStudyTrack.restore();
     deleteCourse.restore();
     deleteCourseBill.restore();
     deleteCourseSmsHistory.restore();
@@ -5527,6 +5535,7 @@ describe('deleteCourse', () => {
 
   it('should delete course and sms history', async () => {
     const courseId = new ObjectId();
+    const studyTrackId = new ObjectId();
     const trainingContractList = [{ _id: new ObjectId() }, { _id: new ObjectId() }];
     const trainerMissionIds = [new ObjectId(), new ObjectId()];
     const trainerMissions = [
@@ -5534,11 +5543,17 @@ describe('deleteCourse', () => {
       { _id: trainerMissionIds[1], file: { publicId: '5678' } },
     ];
 
+    courseFindOne.returns(SinonMongoose.stubChainedQueries({ _id: courseId, studyTrack: studyTrackId }, ['lean']));
     findTrainingContract.returns(SinonMongoose.stubChainedQueries(trainingContractList, ['setOptions', 'lean']));
     findTrainerMission.returns(SinonMongoose.stubChainedQueries(trainerMissions, ['lean']));
 
     await CourseHelper.deleteCourse(courseId);
 
+    SinonMongoose.calledOnceWithExactly(
+      courseFindOne,
+      [{ query: 'findOne', args: [{ _id: courseId }, { studyTrack: 1 }] }, { query: 'lean' }]
+    );
+    sinon.assert.calledOnceWithExactly(deleteStudyTrack, { _id: studyTrackId, isReusable: { $ne: true } });
     sinon.assert.calledOnceWithExactly(deleteCourse, { _id: courseId });
     sinon.assert.calledOnceWithExactly(
       deleteCourseBill,
@@ -10486,8 +10501,10 @@ describe('uploadSingleCourseCSV', () => {
   let createUser;
   let createCourse;
   let addTrainer;
+  let createCourseStudyTrack;
 
   beforeEach(() => {
+    createCourseStudyTrack = sinon.stub(StudyTracksHelper, 'createCourseStudyTrack');
     companyFindOne = sinon.stub(Company, 'findOne');
     courseCountDocuments = sinon.stub(Course, 'countDocuments');
     userCompanyCountDocuments = sinon.stub(UserCompany, 'countDocuments');
@@ -10507,6 +10524,7 @@ describe('uploadSingleCourseCSV', () => {
     createUserCompany.restore();
     createCourse.restore();
     addTrainer.restore();
+    createCourseStudyTrack.restore();
   });
 
   it('should create course with new trainee and new company', async () => {
@@ -10514,6 +10532,7 @@ describe('uploadSingleCourseCSV', () => {
     const userId = new ObjectId();
     const companyId = new ObjectId();
     const subProgramId = new ObjectId();
+    const studyTrackId = new ObjectId();
     const operationsRepresentativeId = new ObjectId();
     const courseId = new ObjectId();
     const coach = { _id: new ObjectId(), name: 'Jean COACH', email: 'coach@compani.fr', phone: '+33123456789' };
@@ -10525,6 +10544,7 @@ describe('uploadSingleCourseCSV', () => {
         'local.email': 'jean.todt@suffix.fr',
         company: 'Company',
         subProgram: subProgramId,
+        studyTrack: studyTrackId,
         operationsRepresentative: operationsRepresentativeId,
         coach,
         architect,
@@ -10574,6 +10594,7 @@ describe('uploadSingleCourseCSV', () => {
 
     sinon.assert.calledOnceWithExactly(createCompany, { name: 'Company' });
     sinon.assert.calledOnceWithExactly(createCourse, payload, credentials);
+    sinon.assert.calledOnceWithExactly(createCourseStudyTrack, studyTrackId, courseId);
     sinon.assert.calledWithExactly(
       addTrainer.getCall(0),
       courseId,
@@ -10651,6 +10672,7 @@ describe('uploadSingleCourseCSV', () => {
     sinon.assert.calledOnceWithExactly(createUserCompany, { user: userId, company: companyId });
     sinon.assert.notCalled(createUser);
     sinon.assert.notCalled(addTrainer);
+    sinon.assert.notCalled(createCourseStudyTrack);
   });
 
   it('should create course with existing company', async () => {
@@ -10714,6 +10736,7 @@ describe('uploadSingleCourseCSV', () => {
     sinon.assert.notCalled(addTrainer);
     sinon.assert.notCalled(userCompanyCountDocuments);
     sinon.assert.notCalled(createUserCompany);
+    sinon.assert.notCalled(createCourseStudyTrack);
   });
 
   it('should not create course', async () => {
@@ -10757,6 +10780,7 @@ describe('uploadSingleCourseCSV', () => {
       courseCountDocuments,
       { trainees: userId, type: SINGLE, subProgram: subProgramId }
     );
+    sinon.assert.notCalled(createCourseStudyTrack);
   });
 });
 
