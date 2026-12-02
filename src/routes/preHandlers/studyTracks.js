@@ -23,6 +23,10 @@ exports.authorizeStudyTrackCreation = async (req) => {
     if (!course) throw Boom.notFound();
     if (!UtilsHelper.areObjectIdsEquals(course.subProgram, subProgramId)) throw Boom.forbidden();
     if (course.studyTrack) throw Boom.conflict(translate[language].courseAlreadyHasStudyTrack);
+  } else {
+    const defaultAlreadyExists = await StudyTrack
+      .countDocuments({ subProgram: subProgramId, isDefault: true }, { limit: 1 });
+    if (defaultAlreadyExists) throw Boom.conflict(translate[language].defaultStudyTrackAlreadyExists);
   }
 
   if (name) {
@@ -30,12 +34,6 @@ exports.authorizeStudyTrackCreation = async (req) => {
       .countDocuments({ name, subProgram: subProgramId }, { limit: 1 })
       .collation({ locale: 'fr', strength: 1 });
     if (nameAlreadyExists) throw Boom.conflict(translate[language].studyTrackNameAlreadyExists);
-  }
-
-  if (!courseId) {
-    const defaultAlreadyExists = await StudyTrack
-      .countDocuments({ subProgram: subProgramId, isDefault: true }, { limit: 1 });
-    if (defaultAlreadyExists) throw Boom.conflict(translate[language].defaultStudyTrackAlreadyExists);
   }
 
   const stepIds = (detailsPerStep || []).map(detail => detail.step);
