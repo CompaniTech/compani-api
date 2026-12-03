@@ -192,6 +192,22 @@ describe('STUDY TRACKS ROUTES - POST /studytracks', () => {
       expect(response.statusCode).toBe(403);
     });
 
+    it('should return a 403 if sub-program is archived', async () => {
+      const response = await app.inject({
+        method: 'POST',
+        url: '/studytracks',
+        payload: {
+          ...payload,
+          subProgram: subProgramsList[4]._id,
+          detailsPerStep: [{ step: stepsList[3]._id, durations: [3600, 16200] }],
+          eLearningDurations: undefined,
+        },
+        headers: { Cookie: `${process.env.ALENVI_TOKEN}=${authToken}` },
+      });
+
+      expect(response.statusCode).toBe(403);
+    });
+
     it('should return a 409 if name already exists for this sub-program', async () => {
       const response = await app.inject({
         method: 'POST',
@@ -426,6 +442,17 @@ describe('STUDY TRACKS ROUTES - PUT /studytracks/{_id}', () => {
       expect(response.statusCode).toBe(400);
     });
 
+    it('should return a 403 if the default study track belongs to an archived sub-program', async () => {
+      const response = await app.inject({
+        method: 'PUT',
+        url: `/studytracks/${studyTracksList[3]._id}`,
+        payload,
+        headers: { Cookie: `${process.env.ALENVI_TOKEN}=${authToken}` },
+      });
+
+      expect(response.statusCode).toBe(403);
+    });
+
     it('should return a 403 if steps are not consistent with sub-program', async () => {
       const response = await app.inject({
         method: 'PUT',
@@ -479,7 +506,7 @@ describe('STUDY TRACKS ROUTES - GET /studytracks', () => {
       });
 
       expect(response.statusCode).toBe(200);
-      expect(response.result.data.studyTracks.length).toBe(2);
+      expect(response.result.data.studyTracks.length).toBe(3);
     });
   });
 

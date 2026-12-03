@@ -49,7 +49,7 @@ exports.authorizeStudyTrackCreation = async (req) => {
 
   const subProgram = await SubProgram.findOne({ _id: subProgramId }).populate({ path: 'steps', select: 'type' }).lean();
   if (!subProgram) throw Boom.notFound();
-  if (subProgram.status !== PUBLISHED) throw Boom.forbidden();
+  if (subProgram.status !== PUBLISHED || subProgram.archivedAt) throw Boom.forbidden();
 
   if (courseId) {
     const course = await Course.findOne({ _id: courseId }, { subProgram: 1, studyTrack: 1 }).lean();
@@ -74,6 +74,7 @@ exports.authorizeStudyTrackEdition = async (req) => {
     .populate({ path: 'subProgram', populate: { path: 'steps', select: 'type' } })
     .lean();
   if (!studyTrack) throw Boom.notFound();
+  if (studyTrack.isDefault && studyTrack.subProgram.archivedAt) throw Boom.forbidden();
 
   const isNameRequired = studyTrack.isDefault || studyTrack.isReusable;
   await checkStudyTrackContent(studyTrack.subProgram, req.payload, isNameRequired, studyTrack._id);

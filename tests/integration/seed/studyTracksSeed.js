@@ -39,6 +39,13 @@ const subProgramsList = [
   },
   { _id: new ObjectId(), name: 'subProgram 2', status: DRAFT, steps: [stepsList[0]._id] },
   { _id: new ObjectId(), name: 'subProgram 3', status: PUBLISHED, steps: [stepsList[0]._id] },
+  { // 4 - published and archived, with a default study track
+    _id: new ObjectId(),
+    name: 'subProgram 4',
+    status: PUBLISHED,
+    archivedAt: '2021-01-01T00:00:00.000Z',
+    steps: [stepsList[3]._id],
+  },
 ];
 
 const studyTracksList = [
@@ -69,6 +76,13 @@ const studyTracksList = [
       { step: stepsList[1]._id, durations: [1800, 1800] },
     ],
     eLearningDurations: [1800, 1800],
+  },
+  { // 3 - default study track of an archived sub-program
+    _id: new ObjectId(),
+    name: 'Parcours type archivé',
+    subProgram: subProgramsList[4]._id,
+    isDefault: true,
+    detailsPerStep: [{ step: stepsList[3]._id, durations: [3600, 7200] }],
   },
 ];
 
