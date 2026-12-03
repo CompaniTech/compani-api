@@ -660,6 +660,7 @@ const getCourseForOperations = async (courseId, credentials, origin) => {
           ...get(credentials, 'role.vendor.name') ? [{ path: 'questionnaires' }] : [],
           ...(isRofOrAdmin
             ? [
+              { path: 'studyTrack', populate: { path: 'detailsPerStep.step', select: 'name' } },
               { path: 'trainerMissions', select: '_id trainer', options: { isVendorUser: true } },
               {
                 path: 'bills',
