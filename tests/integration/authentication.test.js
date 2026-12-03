@@ -159,7 +159,17 @@ describe('AUTHENTICATION ROUTES - PUT /users/:id/password', () => {
       const response = await app.inject({
         method: 'PUT',
         url: `/users/${noRoleNoCompany._id}/password`,
-        payload: { local: { password: '12345' } },
+        payload: { local: { password: '1234567' } },
+        headers: { 'x-access-token': authToken },
+      });
+      expect(response.statusCode).toBe(400);
+    });
+
+    it('should return a 400 error if password too long', async () => {
+      const response = await app.inject({
+        method: 'PUT',
+        url: `/users/${noRoleNoCompany._id}/password`,
+        payload: { local: { password: 'a'.repeat(73) } },
         headers: { 'x-access-token': authToken },
       });
       expect(response.statusCode).toBe(400);

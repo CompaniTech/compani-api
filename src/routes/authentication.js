@@ -19,6 +19,8 @@ const {
   ORIGIN_OPTIONS,
   MOBILE_CONNECTION_MODE,
   UNKNOWN,
+  MIN_PASSWORD_LENGTH,
+  MAX_PASSWORD_LENGTH,
 } = require('../helpers/constants');
 const {
   checkPasswordToken,
@@ -60,7 +62,9 @@ exports.plugin = {
         validate: {
           params: Joi.object({ _id: Joi.objectId().required() }),
           payload: Joi.object().keys({
-            local: Joi.object().keys({ password: Joi.string().min(6).required() }),
+            local: Joi.object().keys({
+              password: Joi.string().min(MIN_PASSWORD_LENGTH).max(MAX_PASSWORD_LENGTH).required(),
+            }),
             isConfirmed: Joi.boolean(),
           }),
         },
