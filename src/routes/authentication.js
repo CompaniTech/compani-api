@@ -20,7 +20,12 @@ const {
   MOBILE_CONNECTION_MODE,
   UNKNOWN,
 } = require('../helpers/constants');
-const { checkPasswordToken, authorizeRefreshToken, authorizeForgotPassword } = require('./preHandlers/authentication');
+const {
+  checkPasswordToken,
+  authorizeRefreshToken,
+  authorizeForgotPassword,
+  checkPasswordAttempts,
+} = require('./preHandlers/authentication');
 
 exports.plugin = {
   name: 'routes-authentication',
@@ -42,6 +47,7 @@ exports.plugin = {
           }).required(),
         },
         auth: false,
+        pre: [{ method: checkPasswordAttempts }],
       },
       handler: authenticate,
     });

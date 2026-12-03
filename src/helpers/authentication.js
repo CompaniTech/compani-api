@@ -30,6 +30,8 @@ exports.authenticate = async (payload) => {
   const isCorrect = await bcrypt.compare(password, correctPassword);
   if (!user || !user.refreshToken || !correctPassword || !isCorrect) throw Boom.unauthorized();
 
+  await User.updateOne({ _id: user._id }, { $unset: { passwordLock: '' } }, { timestamps: false });
+
   const tokenPayload = { _id: user._id.toHexString() };
   const token = exports.encode(tokenPayload);
 
@@ -70,7 +72,7 @@ exports.refreshToken = async (refreshToken) => {
 
 exports.updatePassword = async (userId, userPayload) => User.findOneAndUpdate(
   { _id: userId },
-  { $set: flat(userPayload), $unset: { passwordToken: '' } },
+  { $set: flat(userPayload), $unset: { passwordToken: '', passwordLock: '' } },
   { new: true }
 ).lean();
 

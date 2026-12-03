@@ -8,6 +8,8 @@ const {
   PHONE,
   MAX_VERIFICATION_ATTEMPTS,
   LOGIN_CODE_LOCK_DELAYS,
+  MAX_PASSWORD_ATTEMPTS,
+  PASSWORD_LOCK_DELAYS,
 } = require('../../helpers/constants');
 const UtilsHelper = require('../../helpers/utils');
 const translate = require('../../helpers/translate');
@@ -37,6 +39,57 @@ const lockLoginCode = async (user) => {
     { $set: { loginCode: UtilsHelper.generateVerificationCode(), loginCodeLock: { count: lockCount, lockedUntil } } },
     { timestamps: false }
   );
+};
+
+// Lock the user after too many wrong passwords: the lock gets longer each time (1 min, 5 min, 15 min, then 1 h)
+const lockPassword = async (user) => {
+  const now = CompaniDate();
+
+  // The previous lock count is kept only if the last lock ended less than 48 h ago, otherwise we start again at 1 min
+  const lockEndDate = get(user, 'passwordLock.lockedUntil');
+  const hasRecentLock = lockEndDate && now.isBefore(CompaniDate(lockEndDate).add('PT48H'));
+  const previousLockCount = hasRecentLock ? user.passwordLock.count : 0;
+
+  // The count is capped to the number of delays: after the last one, every lock lasts 1 h
+  const lockCount = Math.min(previousLockCount + 1, PASSWORD_LOCK_DELAYS.length);
+  const lockedUntil = now.add(PASSWORD_LOCK_DELAYS[lockCount - 1]).toDate();
+
+  // passwordLock is replaced as a whole: attempts is dropped, so the user has new attempts when the lock ends
+  await User.updateOne(
+    { _id: user._id },
+    { $set: { passwordLock: { count: lockCount, lockedUntil } } },
+    { timestamps: false }
+  );
+};
+
+// An attempt is counted before the password is checked, so that parallel requests can't exceed the limit.
+// The lock is removed in the helper if the password is right. The attempt that reaches the limit is still checked.
+exports.checkPasswordAttempts = async (req) => {
+  const email = req.payload.email.toLowerCase();
+
+  const user = await User
+    .findOneAndUpdate(
+      {
+        'local.email': email,
+        'passwordLock.attempts': { $not: { $gte: MAX_PASSWORD_ATTEMPTS } },
+        'passwordLock.lockedUntil': { $not: { $gt: CompaniDate().toDate() } },
+      },
+      { $inc: { 'passwordLock.attempts': 1 } },
+      { new: true, timestamps: false, projection: { passwordLock: 1 } }
+    )
+    .lean();
+
+  if (!user) {
+    // No attempt could be counted: the user is locked, or does not exist (answered by a 401 in the helper)
+    const userExists = await User.countDocuments({ 'local.email': email });
+    if (userExists) throw Boom.tooManyRequests(translate[language].tooManyAttempts);
+
+    return null;
+  }
+
+  if (user.passwordLock.attempts >= MAX_PASSWORD_ATTEMPTS) await lockPassword(user);
+
+  return null;
 };
 
 exports.checkPasswordToken = async (req) => {

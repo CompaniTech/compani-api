@@ -162,6 +162,10 @@ const UserSchema = mongoose.Schema({
     type: mongoose.Schema({ attempts: Number, count: Number, lockedUntil: Date }, { _id: false, id: false }),
     select: false,
   },
+  passwordLock: {
+    type: mongoose.Schema({ attempts: Number, count: Number, lockedUntil: Date }, { _id: false, id: false }),
+    select: false,
+  },
   isProgramEditor: { type: Boolean, default: false },
 }, {
   timestamps: true,
@@ -215,8 +219,9 @@ async function save() {
 
 async function findOneAndUpdate() {
   try {
-    const password = this.getUpdate().$set['local.password'];
-    const email = this.getUpdate().$set['local.email'];
+    const { $set = {} } = this.getUpdate() || {};
+    const password = $set['local.password'];
+    const email = $set['local.email'];
     if (!password && !email) return;
 
     if (email) {

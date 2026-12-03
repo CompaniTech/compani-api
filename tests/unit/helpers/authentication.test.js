@@ -68,8 +68,14 @@ describe('authenticate', () => {
         { query: 'lean' },
       ]
     );
-    sinon.assert.calledOnceWithExactly(
-      updateOne,
+    sinon.assert.calledWithExactly(
+      updateOne.getCall(0),
+      { _id: user._id },
+      { $unset: { passwordLock: '' } },
+      { timestamps: false }
+    );
+    sinon.assert.calledWithExactly(
+      updateOne.getCall(1),
       { _id: user._id, firstMobileConnectionDate: { $exists: false } },
       {
         $set: { firstMobileConnectionDate: '2022-09-18T10:00:00.000Z', firstMobileConnectionMode: AUTHENTICATION },
@@ -107,7 +113,12 @@ describe('authenticate', () => {
         { query: 'lean' },
       ]
     );
-    sinon.assert.notCalled(updateOne);
+    sinon.assert.calledOnceWithExactly(
+      updateOne,
+      { _id: user._id },
+      { $unset: { passwordLock: '' } },
+      { timestamps: false }
+    );
     sinon.assert.calledOnceWithExactly(compare, payload.password, 'toto');
     sinon.assert.calledOnceWithExactly(encode, { _id: user._id.toHexString() });
     sinon.assert.calledOnceWithExactly(formatMiscToCompaniDate);
@@ -148,7 +159,12 @@ describe('authenticate', () => {
         { query: 'lean' },
       ]
     );
-    sinon.assert.notCalled(updateOne);
+    sinon.assert.calledOnceWithExactly(
+      updateOne,
+      { _id: user._id },
+      { $unset: { passwordLock: '' } },
+      { timestamps: false }
+    );
     sinon.assert.calledOnceWithExactly(compare, payload.password, 'toto');
     sinon.assert.calledOnceWithExactly(encode, { _id: user._id.toHexString() });
     sinon.assert.calledOnceWithExactly(formatMiscToCompaniDate);
@@ -301,7 +317,7 @@ describe('updatePassword', () => {
           query: 'findOneAndUpdate',
           args: [
             { _id: userId },
-            { $set: { 'local.password': '123456!eR' }, $unset: { passwordToken: '' } },
+            { $set: { 'local.password': '123456!eR' }, $unset: { passwordToken: '', passwordLock: '' } },
             { new: true },
           ],
         },
