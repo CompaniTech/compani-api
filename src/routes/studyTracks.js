@@ -5,7 +5,11 @@ Joi.objectId = require('joi-objectid')(Joi);
 const { studyTracksDurationsValidation } = require('./validations/utils');
 const { create, update, list } = require('../controllers/studyTrackController');
 const { MILESTONE_TARGETS, STEP_TARGETS } = require('../helpers/constants');
-const { authorizeStudyTrackCreation, authorizeStudyTrackEdition } = require('./preHandlers/studyTracks');
+const {
+  authorizeStudyTrackCreation,
+  authorizeStudyTrackEdition,
+  authorizeStudyTrackList,
+} = require('./preHandlers/studyTracks');
 
 exports.plugin = {
   name: 'routes-study-tracks',
@@ -79,7 +83,11 @@ exports.plugin = {
     server.route({
       method: 'GET',
       path: '/',
-      options: { auth: { scope: ['courses:create'] } },
+      options: {
+        auth: { scope: ['courses:create'] },
+        validate: { query: Joi.object({ subProgram: Joi.objectId() }) },
+        pre: [{ method: authorizeStudyTrackList }],
+      },
       handler: list,
     });
   },

@@ -154,13 +154,32 @@ describe('list', () => {
     const studyTracks = [{ _id: new ObjectId(), isDefault: true }, { _id: new ObjectId(), isReusable: true }];
     find.returns(SinonMongoose.stubChainedQueries(studyTracks));
 
-    const result = await StudyTrackHelper.list();
+    const result = await StudyTrackHelper.list({});
 
     expect(result).toEqual(studyTracks);
     SinonMongoose.calledOnceWithExactly(
       find,
       [
         { query: 'find', args: [{ $or: [{ isDefault: true }, { isReusable: true }] }] },
+        { query: 'populate', args: [{ path: 'detailsPerStep.step', select: 'name' }] },
+        { query: 'lean' },
+      ]
+    );
+  });
+
+  it('should return default and reusable study tracks for a subprogram', async () => {
+    const studyTracks = [{ _id: new ObjectId(), isDefault: true }, { _id: new ObjectId(), isReusable: true }];
+    find.returns(SinonMongoose.stubChainedQueries(studyTracks));
+
+    const subProgramId = new ObjectId();
+
+    const result = await StudyTrackHelper.list({ subProgram: subProgramId });
+
+    expect(result).toEqual(studyTracks);
+    SinonMongoose.calledOnceWithExactly(
+      find,
+      [
+        { query: 'find', args: [{ $or: [{ isDefault: true }, { isReusable: true }], subProgram: subProgramId }] },
         { query: 'populate', args: [{ path: 'detailsPerStep.step', select: 'name' }] },
         { query: 'lean' },
       ]

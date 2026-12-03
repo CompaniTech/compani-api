@@ -35,7 +35,7 @@ exports.createCourseStudyTrack = async (studyTrackId, courseId) => {
   return createAndLinkToCourse(courseId, omit(studyTrack, '_id'));
 };
 
-exports.list = async () => StudyTrack
-  .find({ $or: [{ isDefault: true }, { isReusable: true }] })
+exports.list = async query => StudyTrack
+  .find({ $or: [{ isDefault: true }, { isReusable: true }], ...query.subProgram && { subProgram: query.subProgram } })
   .populate({ path: 'detailsPerStep.step', select: 'name' })
   .lean();
