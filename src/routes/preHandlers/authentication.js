@@ -18,66 +18,62 @@ const { CompaniDate } = require('../../helpers/dates/companiDates');
 
 const { language } = translate;
 
-// Lock the user after too many wrong attempts: the lock gets longer each time (5 min, 15 min, 1 h, then 24 h)
-// and a new loginCode is generated, so that the code which was being guessed is not valid anymore
-const lockLoginCode = async (user) => {
+// The lock gets longer each time. The previous lock count is kept only if the last lock ended less than 48 h ago,
+// otherwise we start again with the shortest delay. After the last delay, every lock lasts as long as the last one.
+// The lock is replaced as a whole when it is saved: attempts is dropped, so the user has new attempts when it ends
+const getNextLock = (lock, delays) => {
   const now = CompaniDate();
+  const hasRecentLock = lock && lock.lockedUntil && now.isBefore(CompaniDate(lock.lockedUntil).add('PT48H'));
+  const count = Math.min((hasRecentLock ? lock.count : 0) + 1, delays.length);
 
-  // The previous lock count is kept only if the last lock ended less than 48 h ago, otherwise we start again at 5 min
-  const lockEndDate = get(user, 'loginCodeLock.lockedUntil');
-  const hasRecentLock = lockEndDate && now.isBefore(CompaniDate(lockEndDate).add('PT48H'));
-  const previousLockCount = hasRecentLock ? user.loginCodeLock.count : 0;
-
-  // The count is capped to the number of delays: after the last one, every lock lasts 24 h
-  const lockCount = Math.min(previousLockCount + 1, LOGIN_CODE_LOCK_DELAYS.length);
-
-  const lockedUntil = now.add(LOGIN_CODE_LOCK_DELAYS[lockCount - 1]).toDate();
-
-  // loginCodeLock is replaced as a whole: attempts is dropped, so the user has 3 new attempts when the lock ends
-  await User.updateOne(
-    { _id: user._id },
-    { $set: { loginCode: UtilsHelper.generateVerificationCode(), loginCodeLock: { count: lockCount, lockedUntil } } },
-    { timestamps: false }
-  );
+  return { count, lockedUntil: now.add(delays[count - 1]).toDate() };
 };
 
-// Lock the user after too many wrong passwords: the lock gets longer each time (1 min, 5 min, 15 min, then 1 h)
-const lockPassword = async (user) => {
-  const now = CompaniDate();
+// An attempt is counted only if the user is not locked and has not reached the limit.
+// It is atomic, so parallel requests can't exceed the limit
+const incrementAttempts = (filter, lockField, maxAttempts, projection) => User
+  .findOneAndUpdate(
+    {
+      ...filter,
+      [`${lockField}.attempts`]: { $not: { $gte: maxAttempts } },
+      [`${lockField}.lockedUntil`]: { $not: { $gt: CompaniDate().toDate() } },
+    },
+    { $inc: { [`${lockField}.attempts`]: 1 } },
+    { new: true, timestamps: false, projection }
+  )
+  .lean();
 
-  // The previous lock count is kept only if the last lock ended less than 48 h ago, otherwise we start again at 1 min
-  const lockEndDate = get(user, 'passwordLock.lockedUntil');
-  const hasRecentLock = lockEndDate && now.isBefore(CompaniDate(lockEndDate).add('PT48H'));
-  const previousLockCount = hasRecentLock ? user.passwordLock.count : 0;
+// Lock the user after too many wrong codes (5 min, 15 min, 1 h, then 24 h)
+// and generate a new loginCode, so that the code which was being guessed is not valid anymore
+const lockLoginCode = async user => User.updateOne(
+  { _id: user._id },
+  {
+    $set: {
+      loginCode: UtilsHelper.generateVerificationCode(),
+      loginCodeLock: getNextLock(user.loginCodeLock, LOGIN_CODE_LOCK_DELAYS),
+    },
+  },
+  { timestamps: false }
+);
 
-  // The count is capped to the number of delays: after the last one, every lock lasts 1 h
-  const lockCount = Math.min(previousLockCount + 1, PASSWORD_LOCK_DELAYS.length);
-  const lockedUntil = now.add(PASSWORD_LOCK_DELAYS[lockCount - 1]).toDate();
-
-  // passwordLock is replaced as a whole: attempts is dropped, so the user has new attempts when the lock ends
-  await User.updateOne(
-    { _id: user._id },
-    { $set: { passwordLock: { count: lockCount, lockedUntil } } },
-    { timestamps: false }
-  );
-};
+// Lock the user after too many wrong passwords (1 min, 5 min, 15 min, then 1 h)
+const lockPassword = async user => User.updateOne(
+  { _id: user._id },
+  { $set: { passwordLock: getNextLock(user.passwordLock, PASSWORD_LOCK_DELAYS) } },
+  { timestamps: false }
+);
 
 // An attempt is counted before the password is checked, so that parallel requests can't exceed the limit.
 // The lock is removed in the helper if the password is right. The attempt that reaches the limit is still checked.
-exports.checkPasswordAttempts = async (req) => {
+exports.authorizeAuthenticate = async (req) => {
   const email = req.payload.email.toLowerCase();
 
-  const user = await User
-    .findOneAndUpdate(
-      {
-        'local.email': email,
-        'passwordLock.attempts': { $not: { $gte: MAX_PASSWORD_ATTEMPTS } },
-        'passwordLock.lockedUntil': { $not: { $gt: CompaniDate().toDate() } },
-      },
-      { $inc: { 'passwordLock.attempts': 1 } },
-      { new: true, timestamps: false, projection: { passwordLock: 1 } }
-    )
-    .lean();
+  const user = await incrementAttempts(
+    { 'local.email': email },
+    'passwordLock',
+    MAX_PASSWORD_ATTEMPTS,
+    { passwordLock: 1 }
+  );
 
   if (!user) {
     // No attempt could be counted: the user is locked, or does not exist (answered by a 401 in the helper)
@@ -160,16 +156,12 @@ exports.checkPasswordToken = async (req) => {
     const usersWithUpdatedAttempts = (
       await Promise.all(
         companyUsers
-          .map(u => User.findOneAndUpdate(
-            {
-              _id: u._id,
-              'loginCodeLock.attempts': { $not: { $gte: MAX_VERIFICATION_ATTEMPTS } },
-              'loginCodeLock.lockedUntil': { $not: { $gt: CompaniDate().toDate() } },
-            },
-            { $inc: { 'loginCodeLock.attempts': 1 } },
-            { new: true, timestamps: false, projection: { 'local.email': 1, loginCode: 1, loginCodeLock: 1 } }
-          )
-            .lean()))
+          .map(u => incrementAttempts(
+            { _id: u._id },
+            'loginCodeLock',
+            MAX_VERIFICATION_ATTEMPTS,
+            { 'local.email': 1, loginCode: 1, loginCodeLock: 1 }
+          )))
     ).filter(Boolean);
 
     // Users who just reached the max attempts are locked and get a new login code

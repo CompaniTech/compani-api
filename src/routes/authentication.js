@@ -24,7 +24,7 @@ const {
   checkPasswordToken,
   authorizeRefreshToken,
   authorizeForgotPassword,
-  checkPasswordAttempts,
+  authorizeAuthenticate,
 } = require('./preHandlers/authentication');
 
 exports.plugin = {
@@ -47,7 +47,7 @@ exports.plugin = {
           }).required(),
         },
         auth: false,
-        pre: [{ method: checkPasswordAttempts }],
+        pre: [{ method: authorizeAuthenticate }],
       },
       handler: authenticate,
     });
