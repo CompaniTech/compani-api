@@ -317,7 +317,10 @@ describe('updatePassword', () => {
           query: 'findOneAndUpdate',
           args: [
             { _id: userId },
-            { $set: { 'local.password': '123456!eR' }, $unset: { passwordToken: '', passwordLock: '' } },
+            {
+              $set: { 'local.password': '123456!eR', refreshToken: sinon.match.string },
+              $unset: { passwordToken: '', passwordLock: '' },
+            },
             { new: true },
           ],
         },

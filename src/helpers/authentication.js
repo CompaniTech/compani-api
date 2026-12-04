@@ -72,7 +72,7 @@ exports.refreshToken = async (refreshToken) => {
 
 exports.updatePassword = async (userId, userPayload) => User.findOneAndUpdate(
   { _id: userId },
-  { $set: flat(userPayload), $unset: { passwordToken: '', passwordLock: '' } },
+  { $set: { ...flat(userPayload), refreshToken: uuidv4() }, $unset: { passwordToken: '', passwordLock: '' } },
   { new: true }
 ).lean();
 

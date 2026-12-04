@@ -153,6 +153,9 @@ describe('AUTHENTICATION ROUTES - PUT /users/:id/password', () => {
         headers: { 'x-access-token': authToken },
       });
       expect(response.statusCode).toBe(200);
+
+      const user = await User.findOne({ _id: noRoleNoCompany._id }, { refreshToken: 1 }).lean();
+      expect(user.refreshToken).not.toEqual(noRoleNoCompany.refreshToken);
     });
 
     it('should return a 400 error if password too short', async () => {
