@@ -123,7 +123,15 @@ const contractNotStartedId = new ObjectId();
 const endedContractId = new ObjectId();
 
 const hashToken = token => crypto.createHash('sha256').update(token).digest('hex');
-const refreshTokens = { valid: uuidv4(), current: uuidv4(), previous: uuidv4(), expired: uuidv4() };
+const sessionIds = { valid: uuidv4(), current: uuidv4(), otherDevice: uuidv4(), expired: uuidv4() };
+const refreshTokens = {
+  valid: `${sessionIds.valid}.${uuidv4()}`,
+  current: `${sessionIds.current}.${uuidv4()}`,
+  previous: `${sessionIds.current}.${uuidv4()}`,
+  twoGenerationsOld: `${sessionIds.current}.${uuidv4()}`,
+  otherDevice: `${sessionIds.otherDevice}.${uuidv4()}`,
+  expired: `${sessionIds.expired}.${uuidv4()}`,
+};
 
 const usersSeedList = [
   { // 0
@@ -154,7 +162,12 @@ const usersSeedList = [
     identity: { firstname: 'Auxiliary', lastname: 'White' },
     local: { email: 'white@alenvi.io' },
     role: { client: auxiliaryRoleId },
-    refreshSessions: [{ tokenHash: hashToken(refreshTokens.valid), createdAt: new Date(), rotatedAt: new Date() }],
+    refreshSessions: [{
+      sessionId: sessionIds.valid,
+      tokenHash: hashToken(refreshTokens.valid),
+      createdAt: new Date(),
+      rotatedAt: new Date(),
+    }],
     administrative: { certificates: [{ driveId: '1234567890' }], driveFolder: { driveId: '0987654321' } },
     origin: WEBAPP,
     formationExpoTokenList: ['ExponentPushToken[jeSuisUnAutreIdExpo]'],
@@ -165,12 +178,21 @@ const usersSeedList = [
     _id: new ObjectId(),
     identity: { firstname: 'Coach3', lastname: 'Kitty' },
     local: { email: 'kitty@alenvi.io' },
-    refreshSessions: [{
-      tokenHash: hashToken(refreshTokens.current),
-      previousTokenHash: hashToken(refreshTokens.previous),
-      createdAt: new Date('2021-01-25T09:00:00.000Z'),
-      rotatedAt: new Date('2021-01-25T10:00:00.000Z'),
-    }],
+    refreshSessions: [
+      {
+        sessionId: sessionIds.current,
+        tokenHash: hashToken(refreshTokens.current),
+        previousTokenHash: hashToken(refreshTokens.previous),
+        createdAt: new Date('2021-01-25T09:00:00.000Z'),
+        rotatedAt: new Date('2021-01-25T10:00:00.000Z'),
+      },
+      {
+        sessionId: sessionIds.otherDevice,
+        tokenHash: hashToken(refreshTokens.otherDevice),
+        createdAt: new Date('2021-01-25T08:00:00.000Z'),
+        rotatedAt: new Date('2021-01-25T10:00:00.000Z'),
+      },
+    ],
     role: { client: coachRoleId },
     inactivityDate: '2018-11-01T12:52:27.461Z',
     origin: WEBAPP,
@@ -192,6 +214,7 @@ const usersSeedList = [
     local: { email: 'aux@alenvi.io' },
     role: { client: planningReferentRoleId },
     refreshSessions: [{
+      sessionId: sessionIds.expired,
       tokenHash: hashToken(refreshTokens.expired),
       createdAt: new Date('2021-01-01T09:00:00.000Z'),
       rotatedAt: new Date('2021-01-25T10:00:00.000Z'),
@@ -496,6 +519,7 @@ const populateDB = async () => {
 module.exports = {
   usersSeedList,
   refreshTokens,
+  sessionIds,
   usersFromDifferentCompanyList,
   populateDB,
   isInList,
