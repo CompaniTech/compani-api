@@ -16,7 +16,13 @@ const {
   addExpoToken,
   removeExpoToken,
 } = require('../controllers/userController');
-const { COURSE, DIRECTORY, ORIGIN_OPTIONS } = require('../helpers/constants');
+const {
+  COURSE,
+  DIRECTORY,
+  ORIGIN_OPTIONS,
+  MIN_PASSWORD_LENGTH,
+  MAX_PASSWORD_LENGTH,
+} = require('../helpers/constants');
 const { USER_ROLE_LIST } = require('../models/User');
 const { CIVILITY_OPTIONS } = require('../models/schemaDefinitions/identity');
 const {
@@ -61,7 +67,7 @@ exports.plugin = {
             ),
             local: Joi.object().keys({
               email: Joi.string().email().required(),
-              password: Joi.string().min(6),
+              password: Joi.string().min(MIN_PASSWORD_LENGTH).max(MAX_PASSWORD_LENGTH),
             }).required(),
             role: Joi.objectId(),
             identity: Joi.object().keys({

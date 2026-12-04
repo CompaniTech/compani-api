@@ -93,7 +93,7 @@ describe('USERS ROUTES - POST /users', () => {
     it('should not create user if password too short', async () => {
       const payload = {
         identity: { firstname: 'Test', lastname: 'Kirk' },
-        local: { email: 'newuser@alenvi.io', password: 'test' },
+        local: { email: 'newuser@alenvi.io', password: '1234567' },
         contact: { phone: '0606060606', countryCode: '+33' },
         origin: MOBILE,
       };

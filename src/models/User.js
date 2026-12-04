@@ -29,6 +29,8 @@ const {
   HOLDING_ADMIN,
   MOBILE_CONNECTION_MODE,
   SINGLE,
+  MIN_PASSWORD_LENGTH,
+  MAX_PASSWORD_LENGTH,
 } = require('../helpers/constants');
 const { formatQuery, queryMiddlewareList } = require('./preHooks/validate');
 const { CompaniDate } = require('../helpers/dates/companiDates');
@@ -77,7 +79,7 @@ const UserSchema = mongoose.Schema({
       required: true,
       dropDups: true,
     },
-    password: { type: String, minLength: 6, select: false },
+    password: { type: String, minLength: MIN_PASSWORD_LENGTH, maxLength: MAX_PASSWORD_LENGTH, select: false },
   },
   role: {
     client: roleSchemaDefinition,
@@ -162,6 +164,10 @@ const UserSchema = mongoose.Schema({
     type: mongoose.Schema({ attempts: Number, count: Number, lockedUntil: Date }, { _id: false, id: false }),
     select: false,
   },
+  passwordLock: {
+    type: mongoose.Schema({ attempts: Number, count: Number, lockedUntil: Date }, { _id: false, id: false }),
+    select: false,
+  },
   isProgramEditor: { type: Boolean, default: false },
 }, {
   timestamps: true,
@@ -215,8 +221,9 @@ async function save() {
 
 async function findOneAndUpdate() {
   try {
-    const password = this.getUpdate().$set['local.password'];
-    const email = this.getUpdate().$set['local.email'];
+    const { $set = {} } = this.getUpdate() || {};
+    const password = $set['local.password'];
+    const email = $set['local.email'];
     if (!password && !email) return;
 
     if (email) {

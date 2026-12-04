@@ -21,6 +21,7 @@ describe('NODE ENV', () => {
 
 describe('AUTHENTICATION ROUTES - POST /users/authenticate', () => {
   beforeEach(populateDB);
+  afterEach(UtilsMock.unmockCurrentDate);
 
   it('should authenticate a user', async () => {
     const response = await app.inject({
@@ -31,6 +32,7 @@ describe('AUTHENTICATION ROUTES - POST /users/authenticate', () => {
 
     expect(response.statusCode).toBe(200);
     expect(response.result.data).toBeDefined();
+    expect(await User.countDocuments({ 'local.email': 'carolyn@alenvi.io', passwordLock: { $exists: true } })).toBe(0);
   });
 
   it('should authenticate a user and set firstMobileConnection info', async () => {
@@ -93,6 +95,35 @@ describe('AUTHENTICATION ROUTES - POST /users/authenticate', () => {
     expect(res.statusCode).toBe(401);
   });
 
+  it('should lock user for a longer time if password is wrong and user has already 4 attempts', async () => {
+    UtilsMock.mockCurrentDate('2021-01-25T10:06:00.000Z');
+
+    const response = await app.inject({
+      method: 'POST',
+      url: '/users/authenticate',
+      payload: { email: 'carolyn@alenvi.io', password: '7890' },
+    });
+
+    expect(response.statusCode).toBe(401);
+
+    const user = await User.findOne({ 'local.email': 'carolyn@alenvi.io' }, { passwordLock: 1 }).lean();
+    expect(user.passwordLock.count).toBe(2);
+    expect(user.passwordLock.lockedUntil).toEqual(new Date('2021-01-25T10:11:00.000Z'));
+    expect(user.passwordLock.attempts).toBeUndefined();
+  });
+
+  it('should return 429 if password is right but user is locked', async () => {
+    UtilsMock.mockCurrentDate('2021-01-25T10:04:00.000Z');
+
+    const response = await app.inject({
+      method: 'POST',
+      url: '/users/authenticate',
+      payload: { email: 'carolyn@alenvi.io', password: '123456!eR' },
+    });
+
+    expect(response.statusCode).toBe(429);
+  });
+
   it('should not authenticate a user if refreshToken is missing', async () => {
     await User.findOneAndUpdate({ 'local.email': 'white@alenvi.io' }, { $unset: { refreshToken: '' } });
     const res = await app.inject({
@@ -122,13 +153,26 @@ describe('AUTHENTICATION ROUTES - PUT /users/:id/password', () => {
         headers: { 'x-access-token': authToken },
       });
       expect(response.statusCode).toBe(200);
+
+      const user = await User.findOne({ _id: noRoleNoCompany._id }, { refreshToken: 1 }).lean();
+      expect(user.refreshToken).not.toEqual(noRoleNoCompany.refreshToken);
     });
 
     it('should return a 400 error if password too short', async () => {
       const response = await app.inject({
         method: 'PUT',
         url: `/users/${noRoleNoCompany._id}/password`,
-        payload: { local: { password: '12345' } },
+        payload: { local: { password: '1234567' } },
+        headers: { 'x-access-token': authToken },
+      });
+      expect(response.statusCode).toBe(400);
+    });
+
+    it('should return a 400 error if password too long', async () => {
+      const response = await app.inject({
+        method: 'PUT',
+        url: `/users/${noRoleNoCompany._id}/password`,
+        payload: { local: { password: 'a'.repeat(73) } },
         headers: { 'x-access-token': authToken },
       });
       expect(response.statusCode).toBe(400);
