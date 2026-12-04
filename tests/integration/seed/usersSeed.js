@@ -84,7 +84,6 @@ const helperFromOtherCompany = {
   identity: { firstname: 'Guigui', lastname: 'toto' },
   local: { email: 'othercompany@alenvi.io' },
   role: { client: helperRoleId },
-  refreshToken: uuidv4(),
   origin: WEBAPP,
 };
 
@@ -93,7 +92,6 @@ const coachFromOtherCompany = {
   identity: { firstname: 'Arnaud', lastname: 'toto' },
   local: { email: 'othercompanycoach@alenvi.io' },
   role: { client: coachRoleId },
-  refreshToken: uuidv4(),
   origin: WEBAPP,
 };
 
@@ -102,7 +100,6 @@ const auxiliaryFromOtherCompany = {
   identity: { firstname: 'Philou', lastname: 'toto' },
   local: { email: 'othercompanyauxiliary@alenvi.io' },
   role: { client: auxiliaryRoleId },
-  refreshToken: uuidv4(),
   origin: WEBAPP,
 };
 
@@ -110,7 +107,6 @@ const traineeWhoLeftCompanyWithoutSubscription = {
   _id: new ObjectId(),
   identity: { firstname: 'trainee_changed_company', lastname: 'test' },
   local: { email: 'trainee_changed_company@alenvi.io' },
-  refreshToken: uuidv4(),
   origin: WEBAPP,
 };
 
@@ -135,7 +131,6 @@ const usersSeedList = [
     identity: { firstname: 'Auxiliary', lastname: 'Black' },
     local: { email: 'black@alenvi.io', password: '123456!eR' },
     role: { client: auxiliaryRoleId },
-    refreshToken: uuidv4(),
     administrative: { certificates: [{ driveId: '1234567890' }], driveFolder: { driveId: '0987654321' } },
     contact: {
       phone: '0987654321',
@@ -184,7 +179,6 @@ const usersSeedList = [
     _id: new ObjectId(),
     identity: { firstname: 'Helper1', lastname: 'Carolyn' },
     local: { email: 'carolyn@alenvi.io', password: '123456!eR' },
-    refreshToken: uuidv4(),
     role: { client: helperRoleId },
     contracts: [new ObjectId()],
     passwordToken: { token: uuidv4(), expiresIn: new Date('2020-01-20').getTime() + 3600000 },
@@ -211,7 +205,6 @@ const usersSeedList = [
     identity: { firstname: 'AuxiliaryWithoutCompany', lastname: 'Green' },
     local: { email: 'withouCompany@alenvi.io' },
     role: { client: auxiliaryWithoutCompanyRoleId },
-    refreshToken: uuidv4(),
     administrative: { certificates: [{ driveId: '1234567890' }], driveFolder: { driveId: '0987654321' } },
     origin: WEBAPP,
   },
@@ -219,7 +212,6 @@ const usersSeedList = [
     _id: new ObjectId(),
     identity: { firstname: 'adminion', lastname: 'Mitty' },
     local: { email: 'cae@alenvi.io' },
-    refreshToken: uuidv4(),
     role: { client: clientAdminRoleId },
     origin: WEBAPP,
   },
@@ -227,21 +219,18 @@ const usersSeedList = [
     _id: new ObjectId(),
     identity: { firstname: 'no_role_trainee', lastname: 'test' },
     local: { email: 'no_role_trainee@alenvi.io' },
-    refreshToken: uuidv4(),
     origin: WEBAPP,
   },
   { // 8
     _id: new ObjectId(),
     identity: { firstname: 'trainee_to_auxiliary', lastname: 'etst' },
     local: { email: 'trainee_to_auxiliary@alenvi.io' },
-    refreshToken: uuidv4(),
     origin: WEBAPP,
   },
   { // 9
     _id: new ObjectId(),
     identity: { firstname: 'user_without_company', lastname: 'test' },
     local: { email: 'user_without_company@alenvi.io' },
-    refreshToken: uuidv4(),
     origin: WEBAPP,
   },
   { // 10
@@ -249,7 +238,6 @@ const usersSeedList = [
     identity: { firstname: 'vendor', lastname: 'test' },
     local: { email: 'vendor@alenvi.io' },
     role: { vendor: vendorAdminRoleId },
-    refreshToken: uuidv4(),
     origin: WEBAPP,
   },
   { // 11
@@ -257,7 +245,6 @@ const usersSeedList = [
     identity: { firstname: 'trainer', lastname: 'no_company' },
     local: { email: 'traisner_no_company@compani.io' },
     role: { vendor: trainerRoleId },
-    refreshToken: uuidv4(),
     origin: WEBAPP,
     iban: 'FR9210096000302523177152Q14',
     bic: 'BPCEFRPP',
@@ -265,7 +252,6 @@ const usersSeedList = [
   { // 12
     _id: new ObjectId(),
     identity: { firstname: 'norole', lastname: 'no_company' },
-    refreshToken: uuidv4(),
     local: { email: 'norole.nocompany@userseed.fr', password: 'fdsf5P56D' },
     contact: { phone: '0798640728', countryCode: '+33' },
     picture: { link: 'qwertyuio', pictureId: 'poiuytrew' },
@@ -276,14 +262,12 @@ const usersSeedList = [
     _id: new ObjectId(),
     identity: { firstname: 'future_traine', lastname: 'test' },
     local: { email: 'future_trainee@alenvi.io' },
-    refreshToken: uuidv4(),
     origin: WEBAPP,
   },
   { // 14 trainee twice in same company and detach from both
     _id: new ObjectId(),
     identity: { firstname: 'twice in same', lastname: 'company' },
     local: { email: 'twice@alenvi.io' },
-    refreshToken: uuidv4(),
     origin: WEBAPP,
   },
 ];

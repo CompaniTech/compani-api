@@ -1,5 +1,4 @@
 const { ObjectId } = require('mongodb');
-const { v4: uuidv4 } = require('uuid');
 const moment = require('moment');
 const {
   HOURLY,
@@ -241,7 +240,6 @@ const billUserList = [
     _id: new ObjectId(),
     identity: { firstname: 'HelperForCustomer', lastname: 'Test' },
     local: { email: 'helper_for_customer_bill@alenvi.io', password: '123456!eR' },
-    refreshToken: uuidv4(),
     role: { client: helperRoleId },
     origin: WEBAPP,
   },
@@ -249,7 +247,6 @@ const billUserList = [
     _id: new ObjectId(),
     identity: { firstname: 'Youpi', lastname: 'Toto' },
     local: { email: 'toto@alenvi.io' },
-    refreshToken: uuidv4(),
     role: { client: auxiliaryRoleId },
     contracts: [new ObjectId()],
     origin: WEBAPP,
@@ -258,7 +255,6 @@ const billUserList = [
     _id: new ObjectId(),
     identity: { firstname: 'Bravo', lastname: 'Toto' },
     local: { email: 'tutu@alenvi.io' },
-    refreshToken: uuidv4(),
     role: { client: auxiliaryRoleId },
     contracts: [new ObjectId()],
     origin: WEBAPP,
@@ -267,7 +263,6 @@ const billUserList = [
     _id: new ObjectId(),
     identity: { firstname: 'Tata', lastname: 'Toto' },
     local: { email: 'toto2@alenvi.io' },
-    refreshToken: uuidv4(),
     role: { client: auxiliaryRoleId },
     contracts: [new ObjectId()],
     origin: WEBAPP,

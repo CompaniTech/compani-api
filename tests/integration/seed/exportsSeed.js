@@ -1,5 +1,4 @@
 const { ObjectId } = require('mongodb');
-const { v4: uuidv4 } = require('uuid');
 const moment = require('../../../src/extensions/moment');
 const Activity = require('../../../src/models/Activity');
 const ActivityHistory = require('../../../src/models/ActivityHistory');
@@ -220,7 +219,6 @@ const auxiliaryList = [
     },
     role: { client: auxiliaryRoleId },
     local: { email: 'export_auxiliary_1@alenvi.io' },
-    refreshToken: uuidv4(),
     contracts: [contract1Id, contract2Id],
     origin: WEBAPP,
   },
@@ -251,7 +249,6 @@ const auxiliaryList = [
     },
     role: { client: auxiliaryRoleId },
     local: { email: 'export_auxiliary_2@alenvi.io' },
-    refreshToken: uuidv4(),
     contracts: [contract3Id],
     origin: WEBAPP,
     administrative: { transportInvoice: { transportType: 'private' } },
@@ -1070,7 +1067,6 @@ const user = {
   contact: { phone: '0123456789', countryCode: '+33' },
   identity: { firstname: 'test', lastname: 'Toto' },
   local: { email: 'toto@alenvi.io' },
-  refreshToken: uuidv4(),
   role: { client: helperRoleId },
   origin: WEBAPP,
 };

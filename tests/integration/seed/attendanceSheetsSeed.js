@@ -1,5 +1,4 @@
 const { ObjectId } = require('mongodb');
-const { v4: uuidv4 } = require('uuid');
 const Attendance = require('../../../src/models/Attendance');
 const AttendanceSheet = require('../../../src/models/AttendanceSheet');
 const CompletionCertificate = require('../../../src/models/CompletionCertificate');
@@ -37,7 +36,6 @@ const userList = [
   { // 0
     _id: new ObjectId(),
     identity: { firstname: 'operations', lastname: 'representative' },
-    refreshToken: uuidv4(),
     local: { email: 'operationsrep@compani.fr', password: '123456!eR' },
     role: { vendor: vendorAdminRoleId },
     origin: WEBAPP,
@@ -45,7 +43,6 @@ const userList = [
   { // 1
     _id: new ObjectId(),
     identity: { firstname: 'learner', lastname: 'from AuthCompany' },
-    refreshToken: uuidv4(),
     local: { email: 'learnerfromauthcompany@compani.fr', password: '123456!eR' },
     origin: WEBAPP,
     formationExpoTokenList: ['ExponentPushToken[jeSuisUnTokenExpo]', 'ExponentPushToken[jeSuisUnAutreTokenExpo]'],

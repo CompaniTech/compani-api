@@ -1,5 +1,4 @@
 const { ObjectId } = require('mongodb');
-const { v4: uuidv4 } = require('uuid');
 const {
   clientAdminRoleId,
   coachRoleId,
@@ -25,7 +24,6 @@ const userList = [
   { // 0
     _id: new ObjectId(),
     identity: { firstname: 'client_admin', lastname: 'Boss' },
-    refreshToken: uuidv4(),
     local: { email: 'client-admin@alenvi.io', password: '123456!eR' },
     role: { client: clientAdminRoleId },
     origin: WEBAPP,
@@ -35,7 +33,6 @@ const userList = [
     identity: { firstname: 'Coach', lastname: 'Calif' },
     local: { email: 'coach@alenvi.io', password: '123456!eR' },
     contact: { phone: '0987654321', countryCode: '+33' },
-    refreshToken: uuidv4(),
     role: { client: coachRoleId },
     origin: WEBAPP,
   },
@@ -43,7 +40,6 @@ const userList = [
     _id: new ObjectId(),
     identity: { firstname: 'Auxiliary', lastname: 'Olait', title: 'mr' },
     local: { email: 'auxiliary@alenvi.io', password: '123456!eR' },
-    refreshToken: uuidv4(),
     role: { client: auxiliaryRoleId },
     origin: WEBAPP,
     contracts: [new ObjectId()],
@@ -54,7 +50,6 @@ const userList = [
     _id: new ObjectId(),
     identity: { firstname: 'Auxiliary without company', lastname: 'créole' },
     local: { email: 'auxiliary-without-company@alenvi.io', password: '123456!eR' },
-    refreshToken: uuidv4(),
     role: { client: auxiliaryWithoutCompanyRoleId },
     origin: WEBAPP,
   },
@@ -62,7 +57,6 @@ const userList = [
     _id: new ObjectId(),
     identity: { firstname: 'PlanningReferent', lastname: 'Test', title: 'mrs' },
     local: { email: 'planning-referent@alenvi.io', password: '123456!eR' },
-    refreshToken: uuidv4(),
     role: { client: planningReferentRoleId },
     origin: WEBAPP,
   },
@@ -70,14 +64,12 @@ const userList = [
     _id: new ObjectId(),
     identity: { title: 'mr', firstname: 'Helper', lastname: 'Test' },
     local: { email: 'helper@alenvi.io', password: '123456!eR' },
-    refreshToken: uuidv4(),
     role: { client: helperRoleId },
     origin: WEBAPP,
   },
   { // 6
     _id: new ObjectId(),
     identity: { firstname: 'vendor_admin', lastname: 'SuperChef' },
-    refreshToken: uuidv4(),
     local: { email: 'vendor-admin@alenvi.io', password: '123456!eR' },
     role: { vendor: vendorAdminRoleId },
     origin: WEBAPP,
@@ -85,7 +77,6 @@ const userList = [
   { // 7
     _id: new ObjectId(),
     identity: { firstname: 'training_organisation_manager', lastname: 'ROP' },
-    refreshToken: uuidv4(),
     local: { email: 'training-organisation-manager@alenvi.io', password: '123456!eR' },
     role: { vendor: trainingOrganisationManagerRoleId },
     origin: WEBAPP,
@@ -93,7 +84,6 @@ const userList = [
   { // 8
     _id: new ObjectId(),
     identity: { firstname: 'trainer', lastname: 'trainer' },
-    refreshToken: uuidv4(),
     local: { email: 'trainer@alenvi.io', password: '123456!eR' },
     role: { vendor: trainerRoleId },
     origin: WEBAPP,
@@ -104,7 +94,6 @@ const userList = [
   { // 9
     _id: new ObjectId(),
     identity: { firstname: 'client_admin_company_without_subscription', lastname: 'Chef' },
-    refreshToken: uuidv4(),
     local: { email: 'client-admin-company-without-erp@alenvi.io', password: '123456!eR' },
     role: { client: clientAdminRoleId },
     origin: WEBAPP,
@@ -112,7 +101,6 @@ const userList = [
   { // 10
     _id: new ObjectId(),
     identity: { firstname: 'norole', lastname: 'test' },
-    refreshToken: uuidv4(),
     local: { email: 'norole@alenvi.io', password: 'fdsf5P56D' },
     contact: { phone: '0798640728', countryCode: '+33' },
     origin: MOBILE,
@@ -130,7 +118,6 @@ const userList = [
   { // 12
     _id: new ObjectId(),
     identity: { firstname: 'Simon', lastname: 'TrainerAndCoach' },
-    refreshToken: uuidv4(),
     local: { email: 'trainercoach@alenvi.io', password: '123456!eR' },
     role: { client: coachRoleId, vendor: trainerRoleId },
     origin: WEBAPP,
@@ -138,7 +125,6 @@ const userList = [
   { // 13
     _id: new ObjectId(),
     identity: { firstname: 'Simon', lastname: 'Holding' },
-    refreshToken: uuidv4(),
     local: { email: 'holding@alenvi.io', password: '123456!eR' },
     role: { client: coachRoleId, holding: holdingAdminRoleId },
     origin: WEBAPP,
@@ -146,7 +132,6 @@ const userList = [
   { // 14
     _id: new ObjectId(),
     identity: { firstname: 'Chloe', lastname: 'Holding' },
-    refreshToken: uuidv4(),
     local: { email: 'holding@other.io', password: '123456!eR' },
     role: { client: coachRoleId, holding: holdingAdminRoleId },
     origin: WEBAPP,
