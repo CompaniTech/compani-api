@@ -120,7 +120,7 @@ const userList = [
   { // 11
     _id: new ObjectId(),
     identity: { firstname: 'norole', lastname: 'nocompany' },
-    refreshToken: uuidv4(),
+    refreshSessions: [{ tokenHash: 'tokenHash', createdAt: new Date(), rotatedAt: new Date() }],
     local: { email: 'norole.nocompany@authuserseed.fr', password: 'fdsf5P56D' },
     contact: { phone: '0798640728', countryCode: '+33' },
     picture: { link: 'qwertyuio', pictureId: 'poiuytrew' },

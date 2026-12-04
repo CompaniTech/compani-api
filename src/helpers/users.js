@@ -9,7 +9,6 @@ const pick = require('lodash/pick');
 const omit = require('lodash/omit');
 const uniqBy = require('lodash/uniqBy');
 const flat = require('flat');
-const { v4: uuidv4 } = require('uuid');
 const CompanyLinkRequest = require('../models/CompanyLinkRequest');
 const CompanyHolding = require('../models/CompanyHolding');
 const ActivityHistory = require('../models/ActivityHistory');
@@ -331,7 +330,7 @@ exports.userExists = async (email, credentials) => {
  * 4th case : Vendor role creates trainer => do no set company
  */
 exports.createUser = async (userPayload, credentials) => {
-  const payload = { ...omit(userPayload, ['role']), refreshToken: uuidv4() };
+  const payload = omit(userPayload, ['role']);
 
   const role = userPayload.role ? await Role.findById(userPayload.role, { name: 1, interface: 1 }).lean() : null;
   if (userPayload.role && !role) throw Boom.badRequest(translate[language].unknownRole);
