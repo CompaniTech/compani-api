@@ -14,6 +14,19 @@ exports.create = async (payload) => {
   return createAndLinkToCourse(payload.course, omit(payload, 'course'));
 };
 
+exports.update = async (studyTrackId, payload) => {
+  const { eLearningDurations, milestones } = payload;
+  const fieldsToUnset = {
+    ...!eLearningDurations && { eLearningDurations: '' },
+    ...!milestones && { milestones: '' },
+  };
+
+  return StudyTrack.updateOne(
+    { _id: studyTrackId },
+    { $set: payload, ...Object.keys(fieldsToUnset).length && { $unset: fieldsToUnset } }
+  );
+};
+
 exports.createCourseStudyTrack = async (studyTrackId, courseId) => {
   const studyTrack = await StudyTrack
     .findOne({ _id: studyTrackId }, { subProgram: 1, detailsPerStep: 1, eLearningDurations: 1, milestones: 1 })

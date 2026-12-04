@@ -74,7 +74,7 @@ exports.getProgram = async (programId) => {
           ],
         },
         { path: 'courses', select: 'tradeName format' },
-        { path: 'studyTrack' },
+        { path: 'studyTrack', populate: { path: 'detailsPerStep.step', select: 'name' } },
       ],
     })
     .populate({ path: 'testers', select: 'identity.firstname identity.lastname local.email contact' })

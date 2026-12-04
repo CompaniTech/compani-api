@@ -104,6 +104,43 @@ describe('createCourseStudyTrack', () => {
   });
 });
 
+describe('update', () => {
+  let updateOne;
+  beforeEach(() => {
+    updateOne = sinon.stub(StudyTrack, 'updateOne');
+  });
+  afterEach(() => {
+    updateOne.restore();
+  });
+
+  it('should update the study track', async () => {
+    const studyTrackId = new ObjectId();
+    const payload = {
+      name: 'Parcours type',
+      detailsPerStep: [{ step: new ObjectId(), durations: [7200, 3600] }],
+      eLearningDurations: [1800, 3600],
+      milestones: [{ month: 0, label: 'Jalon 1', targets: [VAEI_COACH] }],
+    };
+
+    await StudyTrackHelper.update(studyTrackId, payload);
+
+    sinon.assert.calledOnceWithExactly(updateOne, { _id: studyTrackId }, { $set: payload });
+  });
+
+  it('should unset e-learning durations and milestones if missing in payload', async () => {
+    const studyTrackId = new ObjectId();
+    const payload = { name: 'Parcours type', detailsPerStep: [{ step: new ObjectId(), durations: [7200, 3600] }] };
+
+    await StudyTrackHelper.update(studyTrackId, payload);
+
+    sinon.assert.calledOnceWithExactly(
+      updateOne,
+      { _id: studyTrackId },
+      { $set: payload, $unset: { eLearningDurations: '', milestones: '' } }
+    );
+  });
+});
+
 describe('list', () => {
   let find;
   beforeEach(() => {
