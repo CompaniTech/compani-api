@@ -1,5 +1,4 @@
 const { ObjectId } = require('mongodb');
-const { v4: uuidv4 } = require('uuid');
 const Activity = require('../../../src/models/Activity');
 const Card = require('../../../src/models/Card');
 const Course = require('../../../src/models/Course');
@@ -49,7 +48,6 @@ const traineeFromOtherCompany = {
   local: { email: 'traineeOtherCompany@alenvi.fr' },
   role: { client: auxiliaryRoleId },
   contact: { phone: '0734856751', countryCode: '+33' },
-  refreshToken: uuidv4(),
   origin: WEBAPP,
 };
 

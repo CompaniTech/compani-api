@@ -1,5 +1,4 @@
 const { ObjectId } = require('mongodb');
-const { v4: uuidv4 } = require('uuid');
 const Attendance = require('../../../src/models/Attendance');
 const AttendanceSheet = require('../../../src/models/AttendanceSheet');
 const CompletionCertificate = require('../../../src/models/CompletionCertificate');
@@ -37,7 +36,6 @@ const userList = [
   {
     _id: new ObjectId(),
     identity: { firstname: 'course', lastname: 'Trainer' },
-    refreshToken: uuidv4(),
     local: { email: 'trainerWithCourse@alenvi.io', password: '123456!eR' },
     role: { vendor: trainerRoleId },
     origin: WEBAPP,
@@ -45,7 +43,6 @@ const userList = [
   {
     _id: new ObjectId(),
     identity: { firstname: 'trainer', lastname: 'noCourse' },
-    refreshToken: uuidv4(),
     local: { email: 'trainerNoCourse@alenvi.io', password: '123456!eR' },
     role: { vendor: trainerRoleId },
     origin: WEBAPP,
@@ -53,7 +50,6 @@ const userList = [
   {
     _id: new ObjectId(),
     identity: { firstname: 'operationsrep', lastname: 'noCourse' },
-    refreshToken: uuidv4(),
     local: { email: 'operationsrep@compani.fr' },
     role: { vendor: vendorAdminRoleId },
     origin: WEBAPP,
@@ -109,35 +105,30 @@ const traineeList = [
   { // 5
     _id: new ObjectId(),
     identity: { firstname: 'authCompanyTrainee', lastname: 'unsubscribed' },
-    refreshToken: uuidv4(),
     local: { email: 'trainee@compani.fr' },
     origin: WEBAPP,
   },
   { // 6
     _id: new ObjectId(),
     identity: { firstname: 'otherCompanyTrainee', lastname: 'unsubscribed' },
-    refreshToken: uuidv4(),
     local: { email: 'trainee2@compani.fr' },
     origin: WEBAPP,
   },
   { // 7
     _id: new ObjectId(),
     identity: { firstname: 'trainee from other company', lastname: 'unsubscribed' },
-    refreshToken: uuidv4(),
     local: { email: 'trainee3@company.fr' },
     origin: WEBAPP,
   },
   { // 8
     _id: new ObjectId(),
     identity: { firstname: 'from auth company', lastname: 'unsubscribed' },
-    refreshToken: uuidv4(),
     local: { email: 'trainee4@company.fr' },
     origin: WEBAPP,
   },
   { // 9
     _id: new ObjectId(),
     identity: { firstname: 'from other company', lastname: 'subscribed for 1, unsubscribed for 2' },
-    refreshToken: uuidv4(),
     local: { email: 'trainee5@company.fr' },
     origin: WEBAPP,
   },
