@@ -1,3 +1,4 @@
+const crypto = require('crypto');
 const { v4: uuidv4 } = require('uuid');
 const { ObjectId } = require('mongodb');
 const Card = require('../../../src/models/Card');
@@ -125,6 +126,9 @@ const contractId = new ObjectId();
 const contractNotStartedId = new ObjectId();
 const endedContractId = new ObjectId();
 
+const hashToken = token => crypto.createHash('sha256').update(token).digest('hex');
+const refreshTokens = { valid: uuidv4(), current: uuidv4(), previous: uuidv4(), expired: uuidv4() };
+
 const usersSeedList = [
   { // 0
     _id: new ObjectId(),
@@ -155,7 +159,7 @@ const usersSeedList = [
     identity: { firstname: 'Auxiliary', lastname: 'White' },
     local: { email: 'white@alenvi.io' },
     role: { client: auxiliaryRoleId },
-    refreshToken: uuidv4(),
+    refreshSessions: [{ tokenHash: hashToken(refreshTokens.valid), createdAt: new Date(), rotatedAt: new Date() }],
     administrative: { certificates: [{ driveId: '1234567890' }], driveFolder: { driveId: '0987654321' } },
     origin: WEBAPP,
     formationExpoTokenList: ['ExponentPushToken[jeSuisUnAutreIdExpo]'],
@@ -166,7 +170,12 @@ const usersSeedList = [
     _id: new ObjectId(),
     identity: { firstname: 'Coach3', lastname: 'Kitty' },
     local: { email: 'kitty@alenvi.io' },
-    refreshToken: uuidv4(),
+    refreshSessions: [{
+      tokenHash: hashToken(refreshTokens.current),
+      previousTokenHash: hashToken(refreshTokens.previous),
+      createdAt: new Date('2021-01-25T09:00:00.000Z'),
+      rotatedAt: new Date('2021-01-25T10:00:00.000Z'),
+    }],
     role: { client: coachRoleId },
     inactivityDate: '2018-11-01T12:52:27.461Z',
     origin: WEBAPP,
@@ -188,7 +197,11 @@ const usersSeedList = [
     identity: { firstname: 'Auxiliary2', lastname: 'Yellow' },
     local: { email: 'aux@alenvi.io' },
     role: { client: planningReferentRoleId },
-    refreshToken: uuidv4(),
+    refreshSessions: [{
+      tokenHash: hashToken(refreshTokens.expired),
+      createdAt: new Date('2021-01-01T09:00:00.000Z'),
+      rotatedAt: new Date('2021-01-25T10:00:00.000Z'),
+    }],
     contracts: [endedContractId, contractNotStartedId],
     administrative: { certificates: [{ driveId: '1234567890' }], driveFolder: { driveId: '0987654321' } },
     origin: WEBAPP,
@@ -498,6 +511,7 @@ const populateDB = async () => {
 
 module.exports = {
   usersSeedList,
+  refreshTokens,
   usersFromDifferentCompanyList,
   populateDB,
   isInList,

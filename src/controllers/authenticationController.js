@@ -28,9 +28,12 @@ const refreshToken = async (req, h) => {
     const userRefreshToken = get(req, 'payload.refreshToken') || get(req, `state.${process.env.REFRESH_TOKEN}`);
     const token = await AuthenticationHelper.refreshToken(userRefreshToken);
 
-    return h.response({ message: translate[language].userAuthentified, data: { ...token } })
-      .state(process.env.ALENVI_TOKEN, token.token)
-      .state(process.env.REFRESH_TOKEN, token.refreshToken);
+    const response = h.response({ message: translate[language].userAuthentified, data: { ...token } })
+      .state(process.env.ALENVI_TOKEN, token.token);
+    // send new refresh_token if defined, don't if it has been changed in the last 30 seconds
+    if (token.refreshToken) response.state(process.env.REFRESH_TOKEN, token.refreshToken);
+
+    return response;
   } catch (e) {
     req.log('error', e);
     return Boom.isBoom(e) ? e : Boom.badImplementation(e);
@@ -39,6 +42,9 @@ const refreshToken = async (req, h) => {
 
 const logout = async (req, h) => {
   try {
+    const userRefreshToken = get(req, 'payload.refreshToken') || get(req, `state.${process.env.REFRESH_TOKEN}`);
+    await AuthenticationHelper.logout(userRefreshToken);
+
     return h.response({ message: translate[language].userLogout })
       .unstate(process.env.ALENVI_TOKEN)
       .unstate(process.env.REFRESH_TOKEN);

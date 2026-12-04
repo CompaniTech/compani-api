@@ -2,12 +2,19 @@ const jwt = require('jsonwebtoken');
 const Boom = require('@hapi/boom');
 const pickBy = require('lodash/pickBy');
 const flat = require('flat');
+const crypto = require('crypto');
 const { v4: uuidv4 } = require('uuid');
 const User = require('../models/User');
 const { TOKEN_EXPIRE_DURATION } = require('../models/User');
 const IdentityVerification = require('../models/IdentityVerification');
 const translate = require('./translate');
-const { MOBILE, EMAIL } = require('./constants');
+const {
+  MOBILE,
+  EMAIL,
+  MAX_REFRESH_SESSIONS,
+  REFRESH_SESSION_DURATION,
+  REFRESH_TOKEN_REUSE_TOLERANCE,
+} = require('./constants');
 const EmailHelper = require('./email');
 const SmsHelper = require('./sms');
 const UtilsHelper = require('./utils');
@@ -19,10 +26,28 @@ const { language } = translate;
 exports.encode = payload => jwt
   .sign(payload, process.env.TOKEN_SECRET, { expiresIn: CompaniDuration(TOKEN_EXPIRE_DURATION).asSeconds() });
 
+exports.hashRefreshToken = token => crypto.createHash('sha256').update(token).digest('hex');
+
 exports.authenticate = async (payload, user) => {
   const { origin } = payload;
 
-  await User.updateOne({ _id: user._id }, { $unset: { passwordLock: '' } }, { timestamps: false });
+  // One session per device. If there are too many sessions, the oldest ones are removed
+  const refreshToken = uuidv4();
+  const now = CompaniDate().toDate();
+  await User.updateOne(
+    { _id: user._id },
+    {
+      $unset: { passwordLock: '' },
+      $push: {
+        refreshSessions: {
+          $each: [{ tokenHash: exports.hashRefreshToken(refreshToken), createdAt: now, rotatedAt: now }],
+          $sort: { rotatedAt: -1 },
+          $slice: MAX_REFRESH_SESSIONS,
+        },
+      },
+    },
+    { timestamps: false }
+  );
 
   const tokenPayload = { _id: user._id.toHexString() };
   const token = exports.encode(tokenPayload);
@@ -43,28 +68,82 @@ exports.authenticate = async (payload, user) => {
   return {
     token,
     tokenExpireDate: CompaniDate().add(TOKEN_EXPIRE_DURATION).toISO(),
-    refreshToken: user.refreshToken,
-    user: tokenPayload,
-  };
-};
-
-exports.refreshToken = async (refreshToken) => {
-  const user = await User.findOne({ refreshToken }, { _id: 1 }).lean();
-
-  const tokenPayload = { _id: user._id.toHexString() };
-  const token = exports.encode(tokenPayload);
-
-  return {
-    token,
-    tokenExpireDate: CompaniDate().add(TOKEN_EXPIRE_DURATION).toISO(),
     refreshToken,
     user: tokenPayload,
   };
 };
 
+// The refresh token is replaced each time it is used. The previous one is still accepted for a short time, because
+// the same token can be sent twice at the same time (two tabs for instance). After that time, using the previous
+// token means that it has been copied: all the sessions of the user are removed
+exports.refreshToken = async (refreshToken) => {
+  const tokenHash = exports.hashRefreshToken(refreshToken);
+  const now = CompaniDate();
+  const newRefreshToken = uuidv4();
+
+  // check if sent refresh_token is known and update it
+  const user = await User
+    .findOneAndUpdate(
+      {
+        refreshSessions: {
+          $elemMatch: { tokenHash, rotatedAt: { $gt: now.subtract(REFRESH_SESSION_DURATION).toDate() } },
+        },
+      },
+      {
+        $set: {
+          'refreshSessions.$.tokenHash': exports.hashRefreshToken(newRefreshToken),
+          'refreshSessions.$.previousTokenHash': tokenHash,
+          'refreshSessions.$.rotatedAt': now.toDate(),
+        },
+      },
+      { projection: { _id: 1 }, timestamps: false }
+    )
+    .lean();
+
+  // return new token and refresh_token to user
+  if (user) return exports.formatRefreshResponse(user._id, newRefreshToken);
+
+  // if user as previous refresh_token
+  const userWithPreviousToken = await User
+    .findOne({ 'refreshSessions.previousTokenHash': tokenHash }, { 'refreshSessions.$': 1 })
+    .lean();
+  if (!userWithPreviousToken) throw Boom.unauthorized();
+
+  // return new token to user if previous refresh_token is obsolete for less than 30 seconds
+  const [session] = userWithPreviousToken.refreshSessions;
+  if (now.isBefore(CompaniDate(session.rotatedAt).add(REFRESH_TOKEN_REUSE_TOLERANCE))) {
+    return exports.formatRefreshResponse(userWithPreviousToken._id);
+  }
+
+  await User.updateOne({ _id: userWithPreviousToken._id }, { $set: { refreshSessions: [] } }, { timestamps: false });
+  throw Boom.unauthorized();
+};
+
+exports.formatRefreshResponse = (userId, refreshToken) => {
+  const tokenPayload = { _id: userId.toHexString() };
+
+  return {
+    token: exports.encode(tokenPayload),
+    tokenExpireDate: CompaniDate().add(TOKEN_EXPIRE_DURATION).toISO(),
+    ...(refreshToken && { refreshToken }),
+    user: tokenPayload,
+  };
+};
+
+exports.logout = async (refreshToken) => {
+  if (!refreshToken) return;
+
+  const tokenHash = exports.hashRefreshToken(refreshToken);
+  await User.updateOne(
+    { 'refreshSessions.tokenHash': tokenHash },
+    { $pull: { refreshSessions: { tokenHash } } },
+    { timestamps: false }
+  );
+};
+
 exports.updatePassword = async (userId, userPayload) => User.findOneAndUpdate(
   { _id: userId },
-  { $set: { ...flat(userPayload), refreshToken: uuidv4() }, $unset: { passwordToken: '', passwordLock: '' } },
+  { $set: { ...flat(userPayload), refreshSessions: [] }, $unset: { passwordToken: '', passwordLock: '' } },
   { new: true }
 ).lean();
 

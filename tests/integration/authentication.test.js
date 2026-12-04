@@ -3,9 +3,10 @@ const sinon = require('sinon');
 const app = require('../../server');
 const User = require('../../src/models/User');
 const IdentityVerification = require('../../src/models/IdentityVerification');
-const { usersSeedList, populateDB } = require('./seed/usersSeed');
+const { usersSeedList, refreshTokens, populateDB } = require('./seed/usersSeed');
 const { getToken, getTokenByCredentials } = require('./helpers/authentication');
 const { noRoleNoCompany } = require('../seed/authUsersSeed');
+const AuthenticationHelper = require('../../src/helpers/authentication');
 const EmailHelper = require('../../src/helpers/email');
 const SmsHelper = require('../../src/helpers/sms');
 const { MOBILE, EMAIL, PHONE, AUTHENTICATION } = require('../../src/helpers/constants');
@@ -33,6 +34,10 @@ describe('AUTHENTICATION ROUTES - POST /users/authenticate', () => {
     expect(response.statusCode).toBe(200);
     expect(response.result.data).toBeDefined();
     expect(await User.countDocuments({ 'local.email': 'carolyn@alenvi.io', passwordLock: { $exists: true } })).toBe(0);
+
+    const user = await User.findOne({ 'local.email': 'carolyn@alenvi.io' }, { refreshSessions: 1 }).lean();
+    expect(user.refreshSessions.map(session => session.tokenHash))
+      .toEqual([AuthenticationHelper.hashRefreshToken(response.result.data.refreshToken)]);
   });
 
   it('should authenticate a user and set firstMobileConnection info', async () => {
@@ -123,16 +128,6 @@ describe('AUTHENTICATION ROUTES - POST /users/authenticate', () => {
 
     expect(response.statusCode).toBe(429);
   });
-
-  it('should not authenticate a user if refreshToken is missing', async () => {
-    await User.findOneAndUpdate({ 'local.email': 'white@alenvi.io' }, { $unset: { refreshToken: '' } });
-    const res = await app.inject({
-      method: 'POST',
-      url: '/users/authenticate',
-      payload: { email: 'white@alenvi.io', password: '123456!eR' },
-    });
-    expect(res.statusCode).toBe(401);
-  });
 });
 
 describe('AUTHENTICATION ROUTES - PUT /users/:id/password', () => {
@@ -154,8 +149,8 @@ describe('AUTHENTICATION ROUTES - PUT /users/:id/password', () => {
       });
       expect(response.statusCode).toBe(200);
 
-      const user = await User.findOne({ _id: noRoleNoCompany._id }, { refreshToken: 1 }).lean();
-      expect(user.refreshToken).not.toEqual(noRoleNoCompany.refreshToken);
+      const user = await User.findOne({ _id: noRoleNoCompany._id }, { refreshSessions: 1 }).lean();
+      expect(user.refreshSessions).toEqual([]);
     });
 
     it('should return a 400 error if password too short', async () => {
@@ -209,12 +204,13 @@ describe('AUTHENTICATION ROUTES - PUT /users/:id/password', () => {
 
 describe('AUTHENTICATION ROUTES - POST /users/refreshToken', () => {
   beforeEach(populateDB);
+  afterEach(UtilsMock.unmockCurrentDate);
 
   it('[WEBAPP] should return refresh token', async () => {
     const res = await app.inject({
       method: 'POST',
       url: '/users/refreshToken',
-      headers: { Cookie: `${process.env.REFRESH_TOKEN}=${usersSeedList[1].refreshToken}` },
+      headers: { Cookie: `${process.env.REFRESH_TOKEN}=${refreshTokens.valid}` },
     });
 
     expect(res.statusCode).toBe(200);
@@ -225,11 +221,53 @@ describe('AUTHENTICATION ROUTES - POST /users/refreshToken', () => {
     const res = await app.inject({
       method: 'POST',
       url: '/users/refreshToken',
-      payload: { refreshToken: usersSeedList[1].refreshToken },
+      payload: { refreshToken: refreshTokens.valid },
     });
 
     expect(res.statusCode).toBe(200);
-    expect(res.result.data).toBeDefined();
+    expect(res.result.data.refreshToken).toEqual(expect.any(String));
+    expect(res.result.data.refreshToken).not.toEqual(refreshTokens.valid);
+  });
+
+  it('should return a new token but no new refresh token if the previous refresh token is used again quickly',
+    async () => {
+      UtilsMock.mockCurrentDate('2021-01-25T10:00:10.000Z');
+
+      const res = await app.inject({
+        method: 'POST',
+        url: '/users/refreshToken',
+        payload: { refreshToken: refreshTokens.previous },
+      });
+
+      expect(res.statusCode).toBe(200);
+      expect(res.result.data.token).toEqual(expect.any(String));
+      expect(res.result.data.refreshToken).toBeUndefined();
+    });
+
+  it('should return a 401 error and remove all sessions if the previous refresh token is used again later',
+    async () => {
+      UtilsMock.mockCurrentDate('2021-01-25T10:01:00.000Z');
+
+      const res = await app.inject({
+        method: 'POST',
+        url: '/users/refreshToken',
+        payload: { refreshToken: refreshTokens.previous },
+      });
+
+      expect(res.statusCode).toBe(401);
+
+      const user = await User.findOne({ _id: usersSeedList[2]._id }, { refreshSessions: 1 }).lean();
+      expect(user.refreshSessions).toEqual([]);
+    });
+
+  it('should return a 401 error if the refresh token has not been used for too long', async () => {
+    const res = await app.inject({
+      method: 'POST',
+      url: '/users/refreshToken',
+      payload: { refreshToken: refreshTokens.expired },
+    });
+
+    expect(res.statusCode).toBe(401);
   });
 
   it('[WEBAPP] should return a 401 error when refresh token isn\'t good', async () => {
@@ -270,6 +308,23 @@ describe('AUTHENTICATION ROUTES - POST /users/refreshToken', () => {
     });
 
     expect(res.statusCode).toBe(401);
+  });
+});
+
+describe('AUTHENTICATION ROUTES - POST /users/logout', () => {
+  beforeEach(populateDB);
+
+  it('should remove the session of the refresh token', async () => {
+    const res = await app.inject({
+      method: 'POST',
+      url: '/users/logout',
+      headers: { Cookie: `${process.env.REFRESH_TOKEN}=${refreshTokens.valid}` },
+    });
+
+    expect(res.statusCode).toBe(200);
+
+    const user = await User.findOne({ _id: usersSeedList[1]._id }, { refreshSessions: 1 }).lean();
+    expect(user.refreshSessions).toEqual([]);
   });
 });
 

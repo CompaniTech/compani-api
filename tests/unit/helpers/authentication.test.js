@@ -9,7 +9,6 @@ const EmailHelper = require('../../../src/helpers/email');
 const SmsHelper = require('../../../src/helpers/sms');
 const translate = require('../../../src/helpers/translate');
 const { MOBILE, EMAIL, PHONE, AUTHENTICATION, LOGIN_CODE } = require('../../../src/helpers/constants');
-const CompaniDatesHelper = require('../../../src/helpers/dates/companiDates');
 const User = require('../../../src/models/User');
 const IdentityVerification = require('../../../src/models/IdentityVerification');
 const UtilsMock = require('../../utilsMock');
@@ -19,28 +18,39 @@ const { language } = translate;
 describe('authenticate', () => {
   let updateOne;
   let encode;
-  let formatMiscToCompaniDate;
+  const sessionUpdate = {
+    $unset: { passwordLock: '' },
+    $push: {
+      refreshSessions: {
+        $each: [{
+          tokenHash: sinon.match.string,
+          createdAt: new Date('2022-09-18T10:00:00.000Z'),
+          rotatedAt: new Date('2022-09-18T10:00:00.000Z'),
+        }],
+        $sort: { rotatedAt: -1 },
+        $slice: 5,
+      },
+    },
+  };
   beforeEach(() => {
     updateOne = sinon.stub(User, 'updateOne');
     encode = sinon.stub(AuthenticationHelper, 'encode');
-    formatMiscToCompaniDate = sinon.spy(CompaniDatesHelper, '_formatMiscToCompaniDate');
     UtilsMock.mockCurrentDate('2022-09-18T10:00:00.000Z');
   });
   afterEach(() => {
     updateOne.restore();
     encode.restore();
-    formatMiscToCompaniDate.restore();
     UtilsMock.unmockCurrentDate();
   });
 
-  it('should authenticate user and set firstMobileConnection info', async () => {
+  it('should authenticate user, create a session and set firstMobileConnection info', async () => {
     const payload = {
       email: 'toto@email.com',
       password: 'toto',
       origin: 'mobile',
       mobileConnectionMode: AUTHENTICATION,
     };
-    const user = { _id: new ObjectId(), refreshToken: 'refreshToken', local: { password: 'toto' } };
+    const user = { _id: new ObjectId(), local: { password: 'toto' } };
     encode.returns('token');
 
     const result = await AuthenticationHelper.authenticate(payload, user);
@@ -48,15 +58,10 @@ describe('authenticate', () => {
     expect(result).toEqual({
       token: 'token',
       tokenExpireDate: '2022-09-19T10:00:00.000Z',
-      refreshToken: 'refreshToken',
+      refreshToken: expect.any(String),
       user: { _id: user._id.toHexString() },
     });
-    sinon.assert.calledWithExactly(
-      updateOne.getCall(0),
-      { _id: user._id },
-      { $unset: { passwordLock: '' } },
-      { timestamps: false }
-    );
+    sinon.assert.calledWithExactly(updateOne.getCall(0), { _id: user._id }, sessionUpdate, { timestamps: false });
     sinon.assert.calledWithExactly(
       updateOne.getCall(1),
       { _id: user._id, firstMobileConnectionDate: { $exists: false } },
@@ -66,14 +71,11 @@ describe('authenticate', () => {
       }
     );
     sinon.assert.calledOnceWithExactly(encode, { _id: user._id.toHexString() });
-    sinon.assert.calledTwice(formatMiscToCompaniDate);
-    sinon.assert.calledWithExactly(formatMiscToCompaniDate.getCall(0));
-    sinon.assert.calledWithExactly(formatMiscToCompaniDate.getCall(1));
   });
 
   it('should authenticate user but not set firstMobileConnection info (authentication from webapp)', async () => {
     const payload = { email: 'toto@email.com', password: 'toto', origin: 'webapp' };
-    const user = { _id: new ObjectId(), refreshToken: 'refreshToken', local: { password: 'toto' } };
+    const user = { _id: new ObjectId(), local: { password: 'toto' } };
     encode.returns('token');
 
     const result = await AuthenticationHelper.authenticate(payload, user);
@@ -81,17 +83,11 @@ describe('authenticate', () => {
     expect(result).toEqual({
       token: 'token',
       tokenExpireDate: '2022-09-19T10:00:00.000Z',
-      refreshToken: 'refreshToken',
+      refreshToken: expect.any(String),
       user: { _id: user._id.toHexString() },
     });
-    sinon.assert.calledOnceWithExactly(
-      updateOne,
-      { _id: user._id },
-      { $unset: { passwordLock: '' } },
-      { timestamps: false }
-    );
+    sinon.assert.calledOnceWithExactly(updateOne, { _id: user._id }, sessionUpdate, { timestamps: false });
     sinon.assert.calledOnceWithExactly(encode, { _id: user._id.toHexString() });
-    sinon.assert.calledOnceWithExactly(formatMiscToCompaniDate);
   });
 
   it('should authenticate user but not set firstMobileConnection info (this info is already set)', async () => {
@@ -103,53 +99,42 @@ describe('authenticate', () => {
     };
     const user = {
       _id: new ObjectId(),
-      refreshToken: 'refreshToken',
       local: { password: 'toto' },
       firstMobileConnectionDate: '2020-12-08T13:45:25.437Z',
       firstMobileConnectionMode: LOGIN_CODE,
     };
     encode.returns('token');
 
-    const result = await AuthenticationHelper.authenticate(payload, user);
+    await AuthenticationHelper.authenticate(payload, user);
 
-    expect(result).toEqual({
-      token: 'token',
-      tokenExpireDate: '2022-09-19T10:00:00.000Z',
-      refreshToken: 'refreshToken',
-      user: { _id: user._id.toHexString() },
-    });
-    sinon.assert.calledOnceWithExactly(
-      updateOne,
-      { _id: user._id },
-      { $unset: { passwordLock: '' } },
-      { timestamps: false }
-    );
-    sinon.assert.calledOnceWithExactly(encode, { _id: user._id.toHexString() });
-    sinon.assert.calledOnceWithExactly(formatMiscToCompaniDate);
+    sinon.assert.calledOnceWithExactly(updateOne, { _id: user._id }, sessionUpdate, { timestamps: false });
   });
 });
 
 describe('refreshToken', () => {
+  let findOneAndUpdate;
   let findOne;
+  let updateOne;
   let encode;
-  let formatMiscToCompaniDate;
+  const userId = new ObjectId();
+  const tokenHash = AuthenticationHelper.hashRefreshToken('refreshToken');
   beforeEach(() => {
+    findOneAndUpdate = sinon.stub(User, 'findOneAndUpdate');
     findOne = sinon.stub(User, 'findOne');
+    updateOne = sinon.stub(User, 'updateOne');
     encode = sinon.stub(AuthenticationHelper, 'encode');
-    formatMiscToCompaniDate = sinon.spy(CompaniDatesHelper, '_formatMiscToCompaniDate');
     UtilsMock.mockCurrentDate('2022-09-18T10:00:00.000Z');
   });
   afterEach(() => {
+    findOneAndUpdate.restore();
     findOne.restore();
+    updateOne.restore();
     encode.restore();
-    formatMiscToCompaniDate.restore();
     UtilsMock.unmockCurrentDate();
   });
 
-  it('should return refresh token', async () => {
-    const user = { _id: new ObjectId(), refreshToken: 'refreshToken', local: { password: 'toto' } };
-
-    findOne.returns(SinonMongoose.stubChainedQueries(user, ['lean']));
+  it('should replace the refresh token and return it', async () => {
+    findOneAndUpdate.returns(SinonMongoose.stubChainedQueries({ _id: userId }, ['lean']));
     encode.returns('token');
 
     const result = await AuthenticationHelper.refreshToken('refreshToken');
@@ -157,15 +142,127 @@ describe('refreshToken', () => {
     expect(result).toEqual({
       token: 'token',
       tokenExpireDate: '2022-09-19T10:00:00.000Z',
-      refreshToken: 'refreshToken',
-      user: { _id: user._id.toHexString() },
+      refreshToken: expect.any(String),
+      user: { _id: userId.toHexString() },
     });
+    expect(result.refreshToken).not.toEqual('refreshToken');
     SinonMongoose.calledOnceWithExactly(
-      findOne,
-      [{ query: 'findOne', args: [{ refreshToken: 'refreshToken' }, { _id: 1 }] }, { query: 'lean' }]
+      findOneAndUpdate,
+      [
+        {
+          query: 'findOneAndUpdate',
+          args: [
+            {
+              refreshSessions: {
+                $elemMatch: { tokenHash, rotatedAt: { $gt: new Date('2022-06-20T10:00:00.000Z') } },
+              },
+            },
+            {
+              $set: {
+                'refreshSessions.$.tokenHash': AuthenticationHelper.hashRefreshToken(result.refreshToken),
+                'refreshSessions.$.previousTokenHash': tokenHash,
+                'refreshSessions.$.rotatedAt': new Date('2022-09-18T10:00:00.000Z'),
+              },
+            },
+            { projection: { _id: 1 }, timestamps: false },
+          ],
+        },
+        { query: 'lean' },
+      ]
     );
-    sinon.assert.calledWithExactly(encode, { _id: user._id.toHexString() });
-    sinon.assert.calledOnceWithExactly(formatMiscToCompaniDate);
+    sinon.assert.notCalled(findOne);
+    sinon.assert.calledOnceWithExactly(encode, { _id: userId.toHexString() });
+  });
+
+  it('should return a new token without new refresh token if previous refresh token is used again quickly',
+    async () => {
+      findOneAndUpdate.returns(SinonMongoose.stubChainedQueries(null, ['lean']));
+      findOne.returns(SinonMongoose.stubChainedQueries(
+        { _id: userId, refreshSessions: [{ rotatedAt: new Date('2022-09-18T09:59:50.000Z') }] },
+        ['lean']
+      ));
+      encode.returns('token');
+
+      const result = await AuthenticationHelper.refreshToken('refreshToken');
+
+      expect(result).toEqual({
+        token: 'token',
+        tokenExpireDate: '2022-09-19T10:00:00.000Z',
+        user: { _id: userId.toHexString() },
+      });
+      SinonMongoose.calledOnceWithExactly(
+        findOne,
+        [
+          { query: 'findOne', args: [{ 'refreshSessions.previousTokenHash': tokenHash }, { 'refreshSessions.$': 1 }] },
+          { query: 'lean' },
+        ]
+      );
+      sinon.assert.notCalled(updateOne);
+    });
+
+  it('should remove all sessions and throw an error if previous refresh token is used again later', async () => {
+    try {
+      findOneAndUpdate.returns(SinonMongoose.stubChainedQueries(null, ['lean']));
+      findOne.returns(SinonMongoose.stubChainedQueries(
+        { _id: userId, refreshSessions: [{ rotatedAt: new Date('2022-09-18T09:00:00.000Z') }] },
+        ['lean']
+      ));
+
+      await AuthenticationHelper.refreshToken('refreshToken');
+    } catch (e) {
+      expect(e.output.statusCode).toEqual(401);
+    } finally {
+      sinon.assert.calledOnceWithExactly(
+        updateOne,
+        { _id: userId },
+        { $set: { refreshSessions: [] } },
+        { timestamps: false }
+      );
+      sinon.assert.notCalled(encode);
+    }
+  });
+
+  it('should throw an error if refresh token is unknown', async () => {
+    try {
+      findOneAndUpdate.returns(SinonMongoose.stubChainedQueries(null, ['lean']));
+      findOne.returns(SinonMongoose.stubChainedQueries(null, ['lean']));
+
+      await AuthenticationHelper.refreshToken('refreshToken');
+    } catch (e) {
+      expect(e.output.statusCode).toEqual(401);
+    } finally {
+      sinon.assert.notCalled(updateOne);
+      sinon.assert.notCalled(encode);
+    }
+  });
+});
+
+describe('logout', () => {
+  let updateOne;
+  beforeEach(() => {
+    updateOne = sinon.stub(User, 'updateOne');
+  });
+  afterEach(() => {
+    updateOne.restore();
+  });
+
+  it('should remove the session of the refresh token', async () => {
+    const tokenHash = AuthenticationHelper.hashRefreshToken('refreshToken');
+
+    await AuthenticationHelper.logout('refreshToken');
+
+    sinon.assert.calledOnceWithExactly(
+      updateOne,
+      { 'refreshSessions.tokenHash': tokenHash },
+      { $pull: { refreshSessions: { tokenHash } } },
+      { timestamps: false }
+    );
+  });
+
+  it('should do nothing if there is no refresh token', async () => {
+    await AuthenticationHelper.logout(undefined);
+
+    sinon.assert.notCalled(updateOne);
   });
 });
 
@@ -198,7 +295,7 @@ describe('updatePassword', () => {
           args: [
             { _id: userId },
             {
-              $set: { 'local.password': '123456!eR', refreshToken: sinon.match.string },
+              $set: { 'local.password': '123456!eR', refreshSessions: [] },
               $unset: { passwordToken: '', passwordLock: '' },
             },
             { new: true },

@@ -78,7 +78,7 @@ const init = async () => {
     process.env.REFRESH_TOKEN,
     {
       isHttpOnly: true,
-      ttl: 365 * 24 * 60 * 60 * 1000,
+      ttl: 90 * 24 * 60 * 60 * 1000,
       isSecure: !['test', 'development'].includes(process.env.NODE_ENV),
       isSameSite: 'Strict',
       path: '/',
