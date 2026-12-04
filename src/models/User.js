@@ -61,7 +61,13 @@ const TRANSPORT_TYPE = [PUBLIC_TRANSPORT, PRIVATE_TRANSPORT, COMPANY_TRANSPORT, 
 
 // User schema
 const UserSchema = mongoose.Schema({
-  refreshToken: { type: String, select: false },
+  refreshSessions: {
+    type: [mongoose.Schema(
+      { sessionId: String, tokenHash: String, previousTokenHash: String, createdAt: Date, rotatedAt: Date },
+      { _id: false, id: false }
+    )],
+    select: false,
+  },
   serialNumber: { type: String, immutable: true, required: true, unique: true },
   passwordToken: {
     type: mongoose.Schema({
@@ -362,7 +368,7 @@ function populateCustomers(doc) {
 async function formatPayload(doc) {
   const payload = doc.toObject();
 
-  if (get(doc, 'refreshToken')) delete payload.refreshToken;
+  if (get(doc, 'refreshSessions')) delete payload.refreshSessions;
   if (get(doc, 'passwordToken')) delete payload.passwordToken;
   if (get(doc, 'local.password')) delete payload.local.password;
 

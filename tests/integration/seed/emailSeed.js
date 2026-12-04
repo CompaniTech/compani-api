@@ -1,5 +1,4 @@
 const { ObjectId } = require('mongodb');
-const { v4: uuidv4 } = require('uuid');
 const {
   WEBAPP,
   INTRA,
@@ -34,7 +33,6 @@ const emailUser = {
   _id: new ObjectId(),
   identity: { firstname: 'emailUser', lastname: 'Test' },
   local: { email: 'email_user@alenvi.io' },
-  refreshToken: uuidv4(),
   role: { client: clientAdminRoleId },
   origin: WEBAPP,
 };
@@ -43,7 +41,6 @@ const emailUserFromOtherCompany = {
   _id: new ObjectId(),
   identity: { firstname: 'otherCompany', lastname: 'Test' },
   local: { email: 'email_user_other_company@alenvi.io' },
-  refreshToken: uuidv4(),
   role: { client: clientAdminRoleId },
   origin: WEBAPP,
 };
@@ -52,7 +49,6 @@ const coachFromOtherCompany = {
   _id: new ObjectId(),
   identity: { firstname: 'coach', lastname: 'Test' },
   local: { email: 'coach_email_user@alenvi.io' },
-  refreshToken: uuidv4(),
   role: { client: coachRoleId },
   origin: WEBAPP,
 };
@@ -61,7 +57,6 @@ const trainerFromOtherCompany = {
   _id: new ObjectId(),
   identity: { firstname: 'trainer', lastname: 'Test' },
   local: { email: 'trainer_email_other_company@alenvi.io' },
-  refreshToken: uuidv4(),
   role: { vendor: trainerRoleId },
   origin: WEBAPP,
 };
@@ -70,7 +65,6 @@ const helperFromOtherCompany = {
   _id: new ObjectId(),
   identity: { firstname: 'helper', lastname: 'Test' },
   local: { email: 'helper_email_user@alenvi.io' },
-  refreshToken: uuidv4(),
   role: { client: helperRoleId },
   origin: WEBAPP,
 };
@@ -79,7 +73,6 @@ const futureTraineeFromAuthCompany = {
   _id: new ObjectId(),
   identity: { firstname: 'future', lastname: 'Trainee' },
   local: { email: 'future_trainee@alenvi.io' },
-  refreshToken: uuidv4(),
   origin: WEBAPP,
 };
 
@@ -87,7 +80,6 @@ const emailUserFromThirdCompany = {
   _id: new ObjectId(),
   identity: { firstname: 'third', lastname: 'company' },
   local: { email: 'third_trainee@alenvi.io' },
-  refreshToken: uuidv4(),
   origin: WEBAPP,
 };
 

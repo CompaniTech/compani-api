@@ -1,5 +1,4 @@
 const { ObjectId } = require('mongodb');
-const { v4: uuidv4 } = require('uuid');
 const Course = require('../../../src/models/Course');
 const CourseHistory = require('../../../src/models/CourseHistory');
 const Step = require('../../../src/models/Step');
@@ -24,7 +23,6 @@ const userList = [
   {
     _id: new ObjectId(),
     identity: { firstname: 'course', lastname: 'Trainer' },
-    refreshToken: uuidv4(),
     local: { email: 'trainerCourseHistories@alenvi.io', password: '123456!eR' },
     role: { vendor: trainerRoleId },
     origin: WEBAPP,
@@ -32,7 +30,6 @@ const userList = [
   {
     _id: new ObjectId(),
     identity: { firstname: 'operationsrep', lastname: 'noCourse' },
-    refreshToken: uuidv4(),
     local: { email: 'operationsrep@compani.fr' },
     role: { vendor: vendorAdminRoleId },
     origin: WEBAPP,
@@ -40,7 +37,6 @@ const userList = [
   {
     _id: new ObjectId(),
     identity: { firstname: 'otherTrainer', lastname: 'otherTrainers' },
-    refreshToken: uuidv4(),
     local: { email: 'otherTrainer@compani.fr', password: '123456!eR' },
     role: { vendor: trainerRoleId },
     origin: WEBAPP,

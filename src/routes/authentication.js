@@ -86,7 +86,11 @@ exports.plugin = {
     server.route({
       method: 'POST',
       path: '/logout',
-      options: { auth: false },
+      options: {
+        validate: { payload: Joi.object({ refreshToken: Joi.string() }).allow(null) },
+        auth: false,
+        state: { parse: true, failAction: 'ignore' },
+      },
       handler: logout,
     });
 

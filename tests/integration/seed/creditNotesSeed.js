@@ -1,5 +1,4 @@
 const { ObjectId } = require('mongodb');
-const { v4: uuidv4 } = require('uuid');
 const BillingItem = require('../../../src/models/BillingItem');
 const CreditNote = require('../../../src/models/CreditNote');
 const Customer = require('../../../src/models/Customer');
@@ -158,7 +157,6 @@ const creditNoteUserList = [
     _id: new ObjectId(),
     identity: { firstname: 'HelperForCustomer', lastname: 'Test' },
     local: { email: 'helper_for_customer_creditnote@alenvi.io', password: '123456!eR' },
-    refreshToken: uuidv4(),
     role: { client: helperRoleId },
     origin: WEBAPP,
   },
@@ -166,7 +164,6 @@ const creditNoteUserList = [
     _id: new ObjectId(),
     identity: { firstname: 'Tata', lastname: 'Toto' },
     local: { email: 'toto@alenvi.io' },
-    refreshToken: uuidv4(),
     role: { client: auxiliaryRoleId },
     origin: WEBAPP,
   },
@@ -388,7 +385,6 @@ const otherCompanyUser = {
   _id: new ObjectId(),
   identity: { firstname: 'Renégat', lastname: 'Toto' },
   local: { email: 'other_user@alenvi.io', password: '123456!eR' },
-  refreshToken: uuidv4(),
   role: { client: clientAdminRoleId },
   origin: WEBAPP,
 };
