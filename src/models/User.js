@@ -63,7 +63,7 @@ const TRANSPORT_TYPE = [PUBLIC_TRANSPORT, PRIVATE_TRANSPORT, COMPANY_TRANSPORT, 
 const UserSchema = mongoose.Schema({
   refreshSessions: {
     type: [mongoose.Schema(
-      { tokenHash: String, previousTokenHash: String, createdAt: Date, rotatedAt: Date },
+      { sessionId: String, tokenHash: String, previousTokenHash: String, createdAt: Date, rotatedAt: Date },
       { _id: false, id: false }
     )],
     select: false,

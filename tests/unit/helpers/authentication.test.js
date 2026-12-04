@@ -23,6 +23,7 @@ describe('authenticate', () => {
     $push: {
       refreshSessions: {
         $each: [{
+          sessionId: sinon.match.string,
           tokenHash: sinon.match.string,
           createdAt: new Date('2022-09-18T10:00:00.000Z'),
           rotatedAt: new Date('2022-09-18T10:00:00.000Z'),
@@ -159,6 +160,7 @@ describe('refreshToken', () => {
             },
             {
               $set: {
+                'refreshSessions.$.sessionId': sinon.match.string,
                 'refreshSessions.$.tokenHash': AuthenticationHelper.hashRefreshToken(result.refreshToken),
                 'refreshSessions.$.previousTokenHash': tokenHash,
                 'refreshSessions.$.rotatedAt': new Date('2022-09-18T10:00:00.000Z'),
@@ -200,7 +202,7 @@ describe('refreshToken', () => {
       sinon.assert.notCalled(updateOne);
     });
 
-  it('should remove all sessions and throw an error if previous refresh token is used again later', async () => {
+  it('should remove the session and throw an error if previous refresh token is used again later', async () => {
     try {
       findOneAndUpdate.returns(SinonMongoose.stubChainedQueries(null, ['lean']));
       findOne.returns(SinonMongoose.stubChainedQueries(
@@ -215,7 +217,7 @@ describe('refreshToken', () => {
       sinon.assert.calledOnceWithExactly(
         updateOne,
         { _id: userId },
-        { $set: { refreshSessions: [] } },
+        { $pull: { refreshSessions: { previousTokenHash: tokenHash } } },
         { timestamps: false }
       );
       sinon.assert.notCalled(encode);
@@ -232,6 +234,62 @@ describe('refreshToken', () => {
       expect(e.output.statusCode).toEqual(401);
     } finally {
       sinon.assert.notCalled(updateOne);
+      sinon.assert.notCalled(encode);
+    }
+  });
+
+  it('should keep the session id of the refresh token when it is replaced', async () => {
+    findOneAndUpdate.returns(SinonMongoose.stubChainedQueries({ _id: userId }, ['lean']));
+    encode.returns('token');
+
+    const result = await AuthenticationHelper.refreshToken('sessionId.secret');
+
+    expect(result.refreshToken.startsWith('sessionId.')).toBe(true);
+    SinonMongoose.calledOnceWithExactly(
+      findOneAndUpdate,
+      [
+        {
+          query: 'findOneAndUpdate',
+          args: [
+            {
+              refreshSessions: {
+                $elemMatch: {
+                  tokenHash: AuthenticationHelper.hashRefreshToken('sessionId.secret'),
+                  rotatedAt: { $gt: new Date('2022-06-20T10:00:00.000Z') },
+                },
+              },
+            },
+            {
+              $set: {
+                'refreshSessions.$.sessionId': 'sessionId',
+                'refreshSessions.$.tokenHash': AuthenticationHelper.hashRefreshToken(result.refreshToken),
+                'refreshSessions.$.previousTokenHash': AuthenticationHelper.hashRefreshToken('sessionId.secret'),
+                'refreshSessions.$.rotatedAt': new Date('2022-09-18T10:00:00.000Z'),
+              },
+            },
+            { projection: { _id: 1 }, timestamps: false },
+          ],
+        },
+        { query: 'lean' },
+      ]
+    );
+  });
+
+  it('should remove the session and throw an error if an old refresh token of a session is used', async () => {
+    try {
+      findOneAndUpdate.returns(SinonMongoose.stubChainedQueries(null, ['lean']));
+      findOne.returns(SinonMongoose.stubChainedQueries(null, ['lean']));
+
+      await AuthenticationHelper.refreshToken('sessionId.oldSecret');
+    } catch (e) {
+      expect(e.output.statusCode).toEqual(401);
+    } finally {
+      sinon.assert.calledOnceWithExactly(
+        updateOne,
+        { 'refreshSessions.sessionId': 'sessionId' },
+        { $pull: { refreshSessions: { sessionId: 'sessionId' } } },
+        { timestamps: false }
+      );
       sinon.assert.notCalled(encode);
     }
   });

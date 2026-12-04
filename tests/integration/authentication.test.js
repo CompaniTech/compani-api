@@ -3,7 +3,7 @@ const sinon = require('sinon');
 const app = require('../../server');
 const User = require('../../src/models/User');
 const IdentityVerification = require('../../src/models/IdentityVerification');
-const { usersSeedList, refreshTokens, populateDB } = require('./seed/usersSeed');
+const { usersSeedList, refreshTokens, sessionIds, populateDB } = require('./seed/usersSeed');
 const { getToken, getTokenByCredentials } = require('./helpers/authentication');
 const { noRoleNoCompany } = require('../seed/authUsersSeed');
 const AuthenticationHelper = require('../../src/helpers/authentication');
@@ -227,6 +227,7 @@ describe('AUTHENTICATION ROUTES - POST /users/refreshToken', () => {
     expect(res.statusCode).toBe(200);
     expect(res.result.data.refreshToken).toEqual(expect.any(String));
     expect(res.result.data.refreshToken).not.toEqual(refreshTokens.valid);
+    expect(res.result.data.refreshToken.startsWith(`${sessionIds.valid}.`)).toBe(true);
   });
 
   it('should return a new token but no new refresh token if the previous refresh token is used again quickly',
@@ -244,7 +245,7 @@ describe('AUTHENTICATION ROUTES - POST /users/refreshToken', () => {
       expect(res.result.data.refreshToken).toBeUndefined();
     });
 
-  it('should return a 401 error and remove all sessions if the previous refresh token is used again later',
+  it('should return a 401 error and remove the session if the previous refresh token is used again later',
     async () => {
       UtilsMock.mockCurrentDate('2021-01-25T10:01:00.000Z');
 
@@ -257,7 +258,21 @@ describe('AUTHENTICATION ROUTES - POST /users/refreshToken', () => {
       expect(res.statusCode).toBe(401);
 
       const user = await User.findOne({ _id: usersSeedList[2]._id }, { refreshSessions: 1 }).lean();
-      expect(user.refreshSessions).toEqual([]);
+      expect(user.refreshSessions.map(session => session.sessionId)).toEqual([sessionIds.otherDevice]);
+    });
+
+  it('should return a 401 error and remove the session if a refresh token older than the previous one is used',
+    async () => {
+      const res = await app.inject({
+        method: 'POST',
+        url: '/users/refreshToken',
+        payload: { refreshToken: refreshTokens.twoGenerationsOld },
+      });
+
+      expect(res.statusCode).toBe(401);
+
+      const user = await User.findOne({ _id: usersSeedList[2]._id }, { refreshSessions: 1 }).lean();
+      expect(user.refreshSessions.map(session => session.sessionId)).toEqual([sessionIds.otherDevice]);
     });
 
   it('should return a 401 error if the refresh token has not been used for too long', async () => {

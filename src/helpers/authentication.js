@@ -28,11 +28,16 @@ exports.encode = payload => jwt
 
 exports.hashRefreshToken = token => crypto.createHash('sha256').update(token).digest('hex');
 
+// A refresh token is "<session id>.<secret>". The session id allows to find the session of a token which is too old to
+// be known anymore. The tokens created before this format have no session id
+const getSessionId = refreshToken => (refreshToken.includes('.') ? refreshToken.split('.')[0] : null);
+
 exports.authenticate = async (payload, user) => {
   const { origin } = payload;
 
   // One session per device. If there are too many sessions, the oldest ones are removed
-  const refreshToken = uuidv4();
+  const sessionId = uuidv4();
+  const refreshToken = `${sessionId}.${uuidv4()}`;
   const now = CompaniDate().toDate();
   await User.updateOne(
     { _id: user._id },
@@ -40,7 +45,7 @@ exports.authenticate = async (payload, user) => {
       $unset: { passwordLock: '' },
       $push: {
         refreshSessions: {
-          $each: [{ tokenHash: exports.hashRefreshToken(refreshToken), createdAt: now, rotatedAt: now }],
+          $each: [{ sessionId, tokenHash: exports.hashRefreshToken(refreshToken), createdAt: now, rotatedAt: now }],
           $sort: { rotatedAt: -1 },
           $slice: MAX_REFRESH_SESSIONS,
         },
@@ -74,12 +79,13 @@ exports.authenticate = async (payload, user) => {
 };
 
 // The refresh token is replaced each time it is used. The previous one is still accepted for a short time, because
-// the same token can be sent twice at the same time (two tabs for instance). After that time, using the previous
-// token means that it has been copied: all the sessions of the user are removed
+// the same token can be sent twice at the same time (two tabs for instance). After that time, using an old token
+// (the previous one or an older one) means that it has been copied: the session of this token is removed
 exports.refreshToken = async (refreshToken) => {
   const tokenHash = exports.hashRefreshToken(refreshToken);
   const now = CompaniDate();
-  const newRefreshToken = uuidv4();
+  const sessionId = getSessionId(refreshToken) || uuidv4();
+  const newRefreshToken = `${sessionId}.${uuidv4()}`;
 
   // check if sent refresh_token is known and update it
   const user = await User
@@ -91,6 +97,7 @@ exports.refreshToken = async (refreshToken) => {
       },
       {
         $set: {
+          'refreshSessions.$.sessionId': sessionId,
           'refreshSessions.$.tokenHash': exports.hashRefreshToken(newRefreshToken),
           'refreshSessions.$.previousTokenHash': tokenHash,
           'refreshSessions.$.rotatedAt': now.toDate(),
@@ -107,15 +114,32 @@ exports.refreshToken = async (refreshToken) => {
   const userWithPreviousToken = await User
     .findOne({ 'refreshSessions.previousTokenHash': tokenHash }, { 'refreshSessions.$': 1 })
     .lean();
-  if (!userWithPreviousToken) throw Boom.unauthorized();
 
-  // return new token to user if previous refresh_token is obsolete for less than 30 seconds
-  const [session] = userWithPreviousToken.refreshSessions;
-  if (now.isBefore(CompaniDate(session.rotatedAt).add(REFRESH_TOKEN_REUSE_TOLERANCE))) {
-    return exports.formatRefreshResponse(userWithPreviousToken._id);
+  if (userWithPreviousToken) {
+    // return new token to user if previous refresh_token is obsolete for less than 30 seconds
+    const [session] = userWithPreviousToken.refreshSessions;
+    if (now.isBefore(CompaniDate(session.rotatedAt).add(REFRESH_TOKEN_REUSE_TOLERANCE))) {
+      return exports.formatRefreshResponse(userWithPreviousToken._id);
+    }
+
+    await User.updateOne(
+      { _id: userWithPreviousToken._id },
+      { $pull: { refreshSessions: { previousTokenHash: tokenHash } } },
+      { timestamps: false }
+    );
+    throw Boom.unauthorized();
   }
 
-  await User.updateOne({ _id: userWithPreviousToken._id }, { $set: { refreshSessions: [] } }, { timestamps: false });
+  // the token is unknown, but if it has the id of a session, it is an old token of this session: remove the session
+  const unknownTokenSessionId = getSessionId(refreshToken);
+  if (unknownTokenSessionId) {
+    await User.updateOne(
+      { 'refreshSessions.sessionId': unknownTokenSessionId },
+      { $pull: { refreshSessions: { sessionId: unknownTokenSessionId } } },
+      { timestamps: false }
+    );
+  }
+
   throw Boom.unauthorized();
 };
 
