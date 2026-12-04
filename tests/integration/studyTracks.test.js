@@ -508,6 +508,27 @@ describe('STUDY TRACKS ROUTES - GET /studytracks', () => {
       expect(response.statusCode).toBe(200);
       expect(response.result.data.studyTracks.length).toBe(3);
     });
+
+    it('should get default and reusable study tracks for a subprogram', async () => {
+      const response = await app.inject({
+        method: 'GET',
+        url: `/studytracks?subProgram=${subProgramsList[0]._id}`,
+        headers: { Cookie: `${process.env.ALENVI_TOKEN}=${authToken}` },
+      });
+
+      expect(response.statusCode).toBe(200);
+      expect(response.result.data.studyTracks.length).toBe(1);
+    });
+
+    it('should return 404 if invalid subprogram', async () => {
+      const response = await app.inject({
+        method: 'GET',
+        url: `/studytracks?subProgram=${new ObjectId()}`,
+        headers: { Cookie: `${process.env.ALENVI_TOKEN}=${authToken}` },
+      });
+
+      expect(response.statusCode).toBe(404);
+    });
   });
 
   describe('Other roles', () => {

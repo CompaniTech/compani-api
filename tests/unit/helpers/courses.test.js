@@ -2938,6 +2938,7 @@ describe('getCourse', () => {
               },
               { path: 'contact', select: 'identity.firstname identity.lastname contact' },
               { path: 'questionnaires' },
+              { path: 'studyTrack', populate: { path: 'detailsPerStep.step', select: 'name' } },
               { path: 'trainerMissions', select: '_id trainer', options: { isVendorUser: true } },
               {
                 path: 'bills',
