@@ -1,4 +1,5 @@
 const Boom = require('@hapi/boom');
+const bcrypt = require('bcryptjs');
 const flat = require('flat');
 const get = require('lodash/get');
 const User = require('../../models/User');
@@ -10,6 +11,7 @@ const {
   LOGIN_CODE_LOCK_DELAYS,
   MAX_PASSWORD_ATTEMPTS,
   PASSWORD_LOCK_DELAYS,
+  MAX_PASSWORD_BYTES,
 } = require('../../helpers/constants');
 const UtilsHelper = require('../../helpers/utils');
 const translate = require('../../helpers/translate');
@@ -66,24 +68,41 @@ const lockPassword = async user => User.updateOne(
 // An attempt is counted before the password is checked, so that parallel requests can't exceed the limit.
 // The lock is removed in the helper if the password is right. The attempt that reaches the limit is still checked.
 exports.authorizeAuthenticate = async (req) => {
-  const email = req.payload.email.toLowerCase();
+  const { email, password } = req.payload;
 
   const user = await incrementAttempts(
-    { 'local.email': email },
+    { 'local.email': email.toLowerCase() },
     'passwordLock',
     MAX_PASSWORD_ATTEMPTS,
-    { passwordLock: 1 }
+    { passwordLock: 1, local: 1, refreshToken: 1 }
   );
 
   if (!user) {
-    // No attempt could be counted: the user is locked, or does not exist (answered by a 401 in the helper)
-    const userExists = await User.countDocuments({ 'local.email': email });
+    // No attempt could be counted: the user is locked, or does not exist
+    const userExists = await User.countDocuments({ 'local.email': email.toLowerCase() });
     if (userExists) throw Boom.tooManyRequests(translate[language].tooManyAttempts);
 
-    return null;
+    // the password is compared anyway, so that the response time doesn't tell if the email is known
+    await bcrypt.compare(password, '');
+    throw Boom.unauthorized();
   }
 
   if (user.passwordLock.attempts >= MAX_PASSWORD_ATTEMPTS) await lockPassword(user);
+
+  const correctPassword = get(user, 'local.password') || '';
+  const isCorrect = await bcrypt.compare(password, correctPassword);
+  if (!user.refreshToken || !correctPassword || !isCorrect) throw Boom.unauthorized();
+
+  return user;
+};
+
+// bcrypt only uses the first 72 bytes, and a character can be more than one byte: the length is checked here (and not
+// with Joi) so that the message is sent to the user
+exports.checkPasswordLength = async (req) => {
+  const password = get(req, 'payload.local.password');
+  if (password && Buffer.byteLength(password) > MAX_PASSWORD_BYTES) {
+    throw Boom.badData(translate[language].passwordTooLong);
+  }
 
   return null;
 };

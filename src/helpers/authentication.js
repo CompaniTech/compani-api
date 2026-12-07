@@ -1,8 +1,6 @@
 const jwt = require('jsonwebtoken');
 const Boom = require('@hapi/boom');
-const bcrypt = require('bcryptjs');
 const pickBy = require('lodash/pickBy');
-const get = require('lodash/get');
 const flat = require('flat');
 const { v4: uuidv4 } = require('uuid');
 const User = require('../models/User');
@@ -21,14 +19,8 @@ const { language } = translate;
 exports.encode = payload => jwt
   .sign(payload, process.env.TOKEN_SECRET, { expiresIn: CompaniDuration(TOKEN_EXPIRE_DURATION).asSeconds() });
 
-exports.authenticate = async (payload) => {
-  const { email, origin, password } = payload;
-
-  const user = await User.findOne({ 'local.email': email.toLowerCase() }).select('local refreshToken').lean();
-
-  const correctPassword = get(user, 'local.password') || '';
-  const isCorrect = await bcrypt.compare(password, correctPassword);
-  if (!user || !user.refreshToken || !correctPassword || !isCorrect) throw Boom.unauthorized();
+exports.authenticate = async (payload, user) => {
+  const { origin } = payload;
 
   await User.updateOne({ _id: user._id }, { $unset: { passwordLock: '' } }, { timestamps: false });
 

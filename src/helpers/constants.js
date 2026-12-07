@@ -18,7 +18,7 @@ module.exports = {
   MAX_VERIFICATION_ATTEMPTS: 3,
   LOGIN_CODE_LOCK_DELAYS: ['PT5M', 'PT15M', 'PT1H', 'PT24H'],
   MIN_PASSWORD_LENGTH: 8,
-  MAX_PASSWORD_LENGTH: 72, // bcrypt only uses the first 72 bytes
+  MAX_PASSWORD_BYTES: 72, // bcrypt only uses the first 72 bytes
   MAX_PASSWORD_ATTEMPTS: 5,
   PASSWORD_LOCK_DELAYS: ['PT1M', 'PT5M', 'PT15M', 'PT1H'],
   // COMPANIDURATION

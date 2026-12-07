@@ -30,7 +30,7 @@ const {
   MOBILE_CONNECTION_MODE,
   SINGLE,
   MIN_PASSWORD_LENGTH,
-  MAX_PASSWORD_LENGTH,
+  MAX_PASSWORD_BYTES,
 } = require('../helpers/constants');
 const { formatQuery, queryMiddlewareList } = require('./preHooks/validate');
 const { CompaniDate } = require('../helpers/dates/companiDates');
@@ -79,7 +79,12 @@ const UserSchema = mongoose.Schema({
       required: true,
       dropDups: true,
     },
-    password: { type: String, minLength: MIN_PASSWORD_LENGTH, maxLength: MAX_PASSWORD_LENGTH, select: false },
+    password: {
+      type: String,
+      minLength: MIN_PASSWORD_LENGTH,
+      validate: { validator: value => Buffer.byteLength(value) <= MAX_PASSWORD_BYTES, message: 'Password is too long' },
+      select: false,
+    },
   },
   role: {
     client: roleSchemaDefinition,

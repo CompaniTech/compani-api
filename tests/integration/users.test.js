@@ -103,6 +103,20 @@ describe('USERS ROUTES - POST /users', () => {
       expect(res.statusCode).toBe(400);
     });
 
+    it('should not create user if password too long', async () => {
+      const payload = {
+        identity: { firstname: 'Test', lastname: 'Kirk' },
+        local: { email: 'newuser@alenvi.io', password: 'é'.repeat(37) },
+        contact: { phone: '0606060606', countryCode: '+33' },
+        origin: MOBILE,
+      };
+
+      const res = await app.inject({ method: 'POST', url: '/users', payload });
+
+      expect(res.statusCode).toBe(422);
+      expect(res.result.message).toBe('Le mot de passe est trop long.');
+    });
+
     it('should return 400 if phone and countryCode are not together', async () => {
       const payload = {
         identity: { firstname: 'Test', lastname: 'Kirk' },

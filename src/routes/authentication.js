@@ -20,13 +20,13 @@ const {
   MOBILE_CONNECTION_MODE,
   UNKNOWN,
   MIN_PASSWORD_LENGTH,
-  MAX_PASSWORD_LENGTH,
 } = require('../helpers/constants');
 const {
   checkPasswordToken,
   authorizeRefreshToken,
   authorizeForgotPassword,
   authorizeAuthenticate,
+  checkPasswordLength,
 } = require('./preHandlers/authentication');
 
 exports.plugin = {
@@ -49,7 +49,7 @@ exports.plugin = {
           }).required(),
         },
         auth: false,
-        pre: [{ method: authorizeAuthenticate }],
+        pre: [{ method: authorizeAuthenticate, assign: 'user' }],
       },
       handler: authenticate,
     });
@@ -62,12 +62,11 @@ exports.plugin = {
         validate: {
           params: Joi.object({ _id: Joi.objectId().required() }),
           payload: Joi.object().keys({
-            local: Joi.object().keys({
-              password: Joi.string().min(MIN_PASSWORD_LENGTH).max(MAX_PASSWORD_LENGTH).required(),
-            }),
+            local: Joi.object().keys({ password: Joi.string().min(MIN_PASSWORD_LENGTH).required() }),
             isConfirmed: Joi.boolean(),
           }),
         },
+        pre: [{ method: checkPasswordLength }],
       },
       handler: updatePassword,
     });
