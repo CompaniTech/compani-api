@@ -153,6 +153,37 @@ describe('AUTHENTICATION ROUTES - PUT /users/:id/password', () => {
       expect(user.refreshSessions).toEqual([]);
     });
 
+    it('should update user password and keep the session of the device (mobile)', async () => {
+      const userId = usersSeedList[2]._id;
+      const response = await app.inject({
+        method: 'PUT',
+        url: `/users/${userId}/password`,
+        payload: { ...updatePayload, refreshToken: refreshTokens.current },
+        headers: { 'x-access-token': AuthenticationHelper.encode({ _id: userId.toHexString() }) },
+      });
+      expect(response.statusCode).toBe(200);
+
+      const user = await User.findOne({ _id: userId }, { refreshSessions: 1 }).lean();
+      expect(user.refreshSessions.map(session => session.sessionId)).toEqual([sessionIds.current]);
+    });
+
+    it('should update user password and keep the session of the device (webapp)', async () => {
+      const userId = usersSeedList[2]._id;
+      const response = await app.inject({
+        method: 'PUT',
+        url: `/users/${userId}/password`,
+        payload: updatePayload,
+        headers: {
+          'x-access-token': AuthenticationHelper.encode({ _id: userId.toHexString() }),
+          Cookie: `${process.env.REFRESH_TOKEN}=${refreshTokens.current}`,
+        },
+      });
+      expect(response.statusCode).toBe(200);
+
+      const user = await User.findOne({ _id: userId }, { refreshSessions: 1 }).lean();
+      expect(user.refreshSessions.map(session => session.sessionId)).toEqual([sessionIds.current]);
+    });
+
     it('should return a 400 error if password too short', async () => {
       const response = await app.inject({
         method: 'PUT',

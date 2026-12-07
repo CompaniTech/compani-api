@@ -1,5 +1,6 @@
 const Boom = require('@hapi/boom');
 const get = require('lodash/get');
+const omit = require('lodash/omit');
 const translate = require('../helpers/translate');
 const AuthenticationHelper = require('../helpers/authentication');
 
@@ -79,7 +80,9 @@ const sendToken = async (req, h) => {
 
 const updatePassword = async (req) => {
   try {
-    const updatedUser = await AuthenticationHelper.updatePassword(req.params._id, req.payload);
+    const userRefreshToken = get(req, 'payload.refreshToken') || get(req, `state.${process.env.REFRESH_TOKEN}`);
+    const updatedUser = await AuthenticationHelper
+      .updatePassword(req.params._id, omit(req.payload, ['refreshToken']), userRefreshToken);
 
     return { message: translate[language].userUpdated, data: { updatedUser } };
   } catch (e) {

@@ -333,7 +333,7 @@ describe('updatePassword', () => {
     findOneAndUpdate.restore();
   });
 
-  it('should update a user password', async () => {
+  it('should update a user password and remove all the sessions if there is no refresh token', async () => {
     const userId = new ObjectId();
     const payload = { local: { password: '123456!eR' } };
 
@@ -355,6 +355,34 @@ describe('updatePassword', () => {
             {
               $set: { 'local.password': '123456!eR', refreshSessions: [] },
               $unset: { passwordToken: '', passwordLock: '' },
+            },
+            { new: true },
+          ],
+        },
+        { query: 'lean' },
+      ]
+    );
+  });
+
+  it('should update a user password and keep the session of the refresh token', async () => {
+    const userId = new ObjectId();
+    const payload = { local: { password: '123456!eR' } };
+
+    findOneAndUpdate.returns(SinonMongoose.stubChainedQueries({ _id: userId }, ['lean']));
+
+    await AuthenticationHelper.updatePassword(userId, payload, 'refreshToken');
+
+    SinonMongoose.calledOnceWithExactly(
+      findOneAndUpdate,
+      [
+        {
+          query: 'findOneAndUpdate',
+          args: [
+            { _id: userId },
+            {
+              $set: { 'local.password': '123456!eR' },
+              $unset: { passwordToken: '', passwordLock: '' },
+              $pull: { refreshSessions: { tokenHash: { $ne: AuthenticationHelper.hashRefreshToken('refreshToken') } } },
             },
             { new: true },
           ],

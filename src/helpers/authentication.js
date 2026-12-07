@@ -165,11 +165,16 @@ exports.logout = async (refreshToken) => {
   );
 };
 
-exports.updatePassword = async (userId, userPayload) => User.findOneAndUpdate(
-  { _id: userId },
-  { $set: { ...flat(userPayload), refreshSessions: [] }, $unset: { passwordToken: '', passwordLock: '' } },
-  { new: true }
-).lean();
+// The session of the device which changes the password is kept (if its refresh token is given), the other ones
+// are removed. Without refresh token (password reset for instance), all the sessions are removed
+exports.updatePassword = async (userId, userPayload, refreshToken) => {
+  const update = { $set: flat(userPayload), $unset: { passwordToken: '', passwordLock: '' } };
+  if (refreshToken) {
+    update.$pull = { refreshSessions: { tokenHash: { $ne: exports.hashRefreshToken(refreshToken) } } };
+  } else update.$set.refreshSessions = [];
+
+  return User.findOneAndUpdate({ _id: userId }, update, { new: true }).lean();
+};
 
 exports.sendToken = async (user) => {
   const payload = pickBy({ _id: user._id, email: user.local.email });

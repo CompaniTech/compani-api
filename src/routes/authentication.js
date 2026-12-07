@@ -64,8 +64,10 @@ exports.plugin = {
           payload: Joi.object().keys({
             local: Joi.object().keys({ password: Joi.string().min(MIN_PASSWORD_LENGTH).required() }),
             isConfirmed: Joi.boolean(),
+            refreshToken: Joi.string(),
           }),
         },
+        state: { parse: true, failAction: 'ignore' },
         pre: [{ method: checkPasswordLength }],
       },
       handler: updatePassword,
