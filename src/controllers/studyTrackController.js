@@ -28,7 +28,7 @@ const update = async (req) => {
 
 const list = async (req) => {
   try {
-    const studyTracks = await StudyTrackHelper.list();
+    const studyTracks = await StudyTrackHelper.list(req.query);
 
     return {
       message: studyTracks.length ? translate[language].studyTracksFound : translate[language].studyTracksNotFound,

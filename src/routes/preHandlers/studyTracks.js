@@ -81,3 +81,13 @@ exports.authorizeStudyTrackEdition = async (req) => {
 
   return null;
 };
+
+exports.authorizeStudyTrackList = async (req) => {
+  const { subProgram } = req.query;
+  if (!subProgram) return null;
+
+  const subProgramExists = await SubProgram.countDocuments({ _id: subProgram }, { limit: 1 });
+  if (!subProgramExists) throw Boom.notFound();
+
+  return null;
+};
