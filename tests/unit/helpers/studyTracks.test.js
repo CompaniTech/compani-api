@@ -4,7 +4,8 @@ const { ObjectId } = require('mongodb');
 const StudyTrack = require('../../../src/models/StudyTrack');
 const Course = require('../../../src/models/Course');
 const StudyTrackHelper = require('../../../src/helpers/studyTracks');
-const { VAEI_COACH } = require('../../../src/helpers/constants');
+const CourseHistoriesHelper = require('../../../src/helpers/courseHistories');
+const { VAEI_COACH, STUDY_TRACK_EDITION } = require('../../../src/helpers/constants');
 const SinonMongoose = require('../sinonMongoose');
 
 describe('create', () => {
@@ -106,11 +107,18 @@ describe('createCourseStudyTrack', () => {
 
 describe('update', () => {
   let updateOne;
+  let courseFindOne;
+  let createHistory;
+  const credentials = { _id: new ObjectId() };
   beforeEach(() => {
     updateOne = sinon.stub(StudyTrack, 'updateOne');
+    courseFindOne = sinon.stub(Course, 'findOne');
+    createHistory = sinon.stub(CourseHistoriesHelper, 'createHistory');
   });
   afterEach(() => {
     updateOne.restore();
+    courseFindOne.restore();
+    createHistory.restore();
   });
 
   it('should update the study track', async () => {
@@ -122,22 +130,33 @@ describe('update', () => {
       milestones: [{ month: 0, label: 'Jalon 1', targets: [VAEI_COACH] }],
     };
 
-    await StudyTrackHelper.update(studyTrackId, payload);
+    const courseId = new ObjectId();
+    courseFindOne.returns(SinonMongoose.stubChainedQueries({ _id: courseId }, ['lean']));
+
+    await StudyTrackHelper.update(studyTrackId, payload, credentials);
 
     sinon.assert.calledOnceWithExactly(updateOne, { _id: studyTrackId }, { $set: payload });
+    SinonMongoose.calledOnceWithExactly(
+      courseFindOne,
+      [{ query: 'findOne', args: [{ studyTrack: studyTrackId }, { _id: 1 }] }, { query: 'lean' }]
+    );
+    sinon.assert.calledOnceWithExactly(createHistory, courseId, credentials._id, STUDY_TRACK_EDITION);
   });
 
   it('should unset e-learning durations and milestones if missing in payload', async () => {
     const studyTrackId = new ObjectId();
     const payload = { name: 'Parcours type', detailsPerStep: [{ step: new ObjectId(), durations: [7200, 3600] }] };
 
-    await StudyTrackHelper.update(studyTrackId, payload);
+    courseFindOne.returns(SinonMongoose.stubChainedQueries(null, ['lean']));
+
+    await StudyTrackHelper.update(studyTrackId, payload, credentials);
 
     sinon.assert.calledOnceWithExactly(
       updateOne,
       { _id: studyTrackId },
       { $set: payload, $unset: { eLearningDurations: '', milestones: '' } }
     );
+    sinon.assert.notCalled(createHistory);
   });
 });
 

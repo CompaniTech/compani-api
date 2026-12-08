@@ -17,7 +17,7 @@ const create = async (req) => {
 
 const update = async (req) => {
   try {
-    await StudyTrackHelper.update(req.params._id, req.payload);
+    await StudyTrackHelper.update(req.params._id, req.payload, req.auth.credentials);
 
     return { message: translate[language].studyTrackUpdated };
   } catch (e) {
