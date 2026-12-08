@@ -4613,7 +4613,7 @@ describe('getCourseFollowUp', () => {
             populate:
               {
                 path: 'steps',
-                select: 'name activities type',
+                select: 'name activities type theoreticalDuration',
                 populate: {
                   path: 'activities',
                   select: 'name type',
@@ -4684,7 +4684,7 @@ describe('getCourseFollowUp', () => {
             select: 'name steps',
             populate: {
               path: 'steps',
-              select: 'name activities type',
+              select: 'name activities type theoreticalDuration',
               populate: {
                 path: 'activities',
                 select: 'name type',
@@ -4773,7 +4773,7 @@ describe('getCourseFollowUp', () => {
             select: 'name steps',
             populate: {
               path: 'steps',
-              select: 'name activities type',
+              select: 'name activities type theoreticalDuration',
               populate: {
                 path: 'activities',
                 select: 'name type',
@@ -4847,7 +4847,7 @@ describe('getCourseFollowUp', () => {
             select: 'name steps',
             populate: {
               path: 'steps',
-              select: 'name activities type',
+              select: 'name activities type theoreticalDuration',
               populate: {
                 path: 'activities',
                 select: 'name type',
@@ -4905,7 +4905,7 @@ describe('getCourseFollowUp', () => {
             select: 'name steps',
             populate: {
               path: 'steps',
-              select: 'name activities type',
+              select: 'name activities type theoreticalDuration',
               populate: {
                 path: 'activities',
                 select: 'name type',
