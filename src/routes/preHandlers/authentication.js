@@ -96,12 +96,11 @@ exports.authorizeAuthenticate = async (req) => {
   return user;
 };
 
-// bcrypt only uses the first 72 bytes, and a character can be more than one byte: the length is checked here (and not
-// with Joi) so that the message is sent to the user
+// bcrypt only uses the first 72 bytes, and a character can be more than one byte: the length is checked here
 exports.checkPasswordLength = async (req) => {
   const password = get(req, 'payload.local.password');
   if (password && Buffer.byteLength(password) > MAX_PASSWORD_BYTES) {
-    throw Boom.badData(translate[language].passwordTooLong);
+    throw Boom.badRequest();
   }
 
   return null;

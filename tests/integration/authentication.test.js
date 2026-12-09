@@ -175,8 +175,7 @@ describe('AUTHENTICATION ROUTES - PUT /users/:id/password', () => {
         payload: { local: { password: 'é'.repeat(37) } },
         headers: { 'x-access-token': authToken },
       });
-      expect(response.statusCode).toBe(422);
-      expect(response.result.message).toBe('Le mot de passe est trop long.');
+      expect(response.statusCode).toBe(400);
     });
   });
 

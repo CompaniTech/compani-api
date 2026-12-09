@@ -113,8 +113,7 @@ describe('USERS ROUTES - POST /users', () => {
 
       const res = await app.inject({ method: 'POST', url: '/users', payload });
 
-      expect(res.statusCode).toBe(422);
-      expect(res.result.message).toBe('Le mot de passe est trop long.');
+      expect(res.statusCode).toBe(400);
     });
 
     it('should return 400 if phone and countryCode are not together', async () => {
