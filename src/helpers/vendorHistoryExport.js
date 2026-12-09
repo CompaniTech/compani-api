@@ -349,6 +349,7 @@ const formatCourseForExport = async (
       'Marge brute (%)': UtilsHelper.formatFloatForExport(grossMarginRatio),
     },
     'Date de création': CompaniDate(course.createdAt).format(DD_MM_YYYY),
+    ...course.type === SINGLE && { 'Id apprenant·e': get(course, 'trainees[0]._id') || '' },
   };
 };
 
@@ -564,6 +565,7 @@ exports.exportCourseSlotHistory = async (startDate, endDate, credentials, course
         'Adresse(s) intervenant(s)': trainersData.addresses,
         Distances: trainersData.distances,
       }),
+      ...(courseTypes.includes(SINGLE) && { 'Id apprenant·e': get(slot, 'course.trainees[0]._id') || '' }),
     });
   }
 

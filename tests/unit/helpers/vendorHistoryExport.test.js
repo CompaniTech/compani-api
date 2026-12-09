@@ -1198,6 +1198,7 @@ describe('exportCourseHistory', () => {
         'Montant réglé',
         'Solde',
         'Date de création',
+        'Id apprenant·e',
       ],
       [
         singleCourseList[0]._id,
@@ -1247,6 +1248,7 @@ describe('exportCourseHistory', () => {
         '110,00',
         '-210,00',
         '07/01/2018',
+        traineeList[0]._id,
       ],
     ]);
     SinonMongoose.calledOnceWithExactly(
@@ -1928,6 +1930,7 @@ describe('exportCourseSlotHistory', () => {
         'Statut',
         'Facture intervenant',
         'Montant',
+        'Id apprenant·e',
       ],
       [
         slots[0]._id,
@@ -1950,6 +1953,7 @@ describe('exportCourseSlotHistory', () => {
         'Réglé',
         'FACT_0001',
         '24,00',
+        traineeList[3]._id,
       ],
       [
         slots[1]._id,
@@ -1972,6 +1976,7 @@ describe('exportCourseSlotHistory', () => {
         'Réglé',
         'FACT_0001',
         '24,00',
+        traineeList[3]._id,
       ],
       [
         slots[2]._id,
@@ -1994,6 +1999,7 @@ describe('exportCourseSlotHistory', () => {
         'Réglé',
         'FACT_0002',
         '10,00',
+        traineeList[3]._id,
       ],
       [
         slots[3]._id,
@@ -2016,6 +2022,7 @@ describe('exportCourseSlotHistory', () => {
         'Réglé',
         'FACT_0002',
         '40,00',
+        traineeList[3]._id,
       ],
       [
         slots[4]._id,
@@ -2038,6 +2045,7 @@ describe('exportCourseSlotHistory', () => {
         'Réglé',
         'FACT_0003',
         'Erreur',
+        traineeList[3]._id,
       ],
       [
         slots[5]._id,
@@ -2060,6 +2068,7 @@ describe('exportCourseSlotHistory', () => {
         'Gilles FORMATEUR : Non facturé, Autre FORMATEUR : Non facturé, Cathy ARCHITECTE : Non facturé',
         '',
         '310,00',
+        traineeList[3]._id,
       ],
     ]);
     SinonMongoose.calledOnceWithExactly(
