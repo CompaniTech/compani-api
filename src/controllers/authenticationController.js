@@ -7,7 +7,7 @@ const { language } = translate;
 
 const authenticate = async (req, h) => {
   try {
-    const authentication = await AuthenticationHelper.authenticate(req.payload);
+    const authentication = await AuthenticationHelper.authenticate(req.payload, req.pre.user);
     req.log('info', `${req.payload.email} connected`);
 
     return h.response({ message: translate[language].userAuthentified, data: { ...authentication } })

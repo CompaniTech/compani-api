@@ -2,7 +2,6 @@ const { ObjectId } = require('mongodb');
 const { expect } = require('expect');
 const sinon = require('sinon');
 const Boom = require('@hapi/boom');
-const bcrypt = require('bcryptjs');
 const crypto = require('crypto');
 const SinonMongoose = require('../sinonMongoose');
 const AuthenticationHelper = require('../../../src/helpers/authentication');
@@ -18,23 +17,17 @@ const UtilsMock = require('../../utilsMock');
 const { language } = translate;
 
 describe('authenticate', () => {
-  let findOne;
   let updateOne;
-  let compare;
   let encode;
   let formatMiscToCompaniDate;
   beforeEach(() => {
-    findOne = sinon.stub(User, 'findOne');
     updateOne = sinon.stub(User, 'updateOne');
-    compare = sinon.stub(bcrypt, 'compare');
     encode = sinon.stub(AuthenticationHelper, 'encode');
     formatMiscToCompaniDate = sinon.spy(CompaniDatesHelper, '_formatMiscToCompaniDate');
     UtilsMock.mockCurrentDate('2022-09-18T10:00:00.000Z');
   });
   afterEach(() => {
-    findOne.restore();
     updateOne.restore();
-    compare.restore();
     encode.restore();
     formatMiscToCompaniDate.restore();
     UtilsMock.unmockCurrentDate();
@@ -48,11 +41,9 @@ describe('authenticate', () => {
       mobileConnectionMode: AUTHENTICATION,
     };
     const user = { _id: new ObjectId(), refreshToken: 'refreshToken', local: { password: 'toto' } };
-    findOne.returns(SinonMongoose.stubChainedQueries(user, ['select', 'lean']));
-    compare.returns(true);
     encode.returns('token');
 
-    const result = await AuthenticationHelper.authenticate(payload);
+    const result = await AuthenticationHelper.authenticate(payload, user);
 
     expect(result).toEqual({
       token: 'token',
@@ -60,23 +51,20 @@ describe('authenticate', () => {
       refreshToken: 'refreshToken',
       user: { _id: user._id.toHexString() },
     });
-    SinonMongoose.calledOnceWithExactly(
-      findOne,
-      [
-        { query: 'findOne', args: [{ 'local.email': 'toto@email.com' }] },
-        { query: 'select', args: ['local refreshToken'] },
-        { query: 'lean' },
-      ]
+    sinon.assert.calledWithExactly(
+      updateOne.getCall(0),
+      { _id: user._id },
+      { $unset: { passwordLock: '' } },
+      { timestamps: false }
     );
-    sinon.assert.calledOnceWithExactly(
-      updateOne,
+    sinon.assert.calledWithExactly(
+      updateOne.getCall(1),
       { _id: user._id, firstMobileConnectionDate: { $exists: false } },
       {
         $set: { firstMobileConnectionDate: '2022-09-18T10:00:00.000Z', firstMobileConnectionMode: AUTHENTICATION },
         $unset: { loginCode: '', loginCodeLock: '' },
       }
     );
-    sinon.assert.calledOnceWithExactly(compare, payload.password, 'toto');
     sinon.assert.calledOnceWithExactly(encode, { _id: user._id.toHexString() });
     sinon.assert.calledTwice(formatMiscToCompaniDate);
     sinon.assert.calledWithExactly(formatMiscToCompaniDate.getCall(0));
@@ -86,12 +74,9 @@ describe('authenticate', () => {
   it('should authenticate user but not set firstMobileConnection info (authentication from webapp)', async () => {
     const payload = { email: 'toto@email.com', password: 'toto', origin: 'webapp' };
     const user = { _id: new ObjectId(), refreshToken: 'refreshToken', local: { password: 'toto' } };
-
-    findOne.returns(SinonMongoose.stubChainedQueries(user, ['select', 'lean']));
-    compare.returns(true);
     encode.returns('token');
 
-    const result = await AuthenticationHelper.authenticate(payload);
+    const result = await AuthenticationHelper.authenticate(payload, user);
 
     expect(result).toEqual({
       token: 'token',
@@ -99,16 +84,12 @@ describe('authenticate', () => {
       refreshToken: 'refreshToken',
       user: { _id: user._id.toHexString() },
     });
-    SinonMongoose.calledOnceWithExactly(
-      findOne,
-      [
-        { query: 'findOne', args: [{ 'local.email': payload.email.toLowerCase() }] },
-        { query: 'select', args: ['local refreshToken'] },
-        { query: 'lean' },
-      ]
+    sinon.assert.calledOnceWithExactly(
+      updateOne,
+      { _id: user._id },
+      { $unset: { passwordLock: '' } },
+      { timestamps: false }
     );
-    sinon.assert.notCalled(updateOne);
-    sinon.assert.calledOnceWithExactly(compare, payload.password, 'toto');
     sinon.assert.calledOnceWithExactly(encode, { _id: user._id.toHexString() });
     sinon.assert.calledOnceWithExactly(formatMiscToCompaniDate);
   });
@@ -127,12 +108,9 @@ describe('authenticate', () => {
       firstMobileConnectionDate: '2020-12-08T13:45:25.437Z',
       firstMobileConnectionMode: LOGIN_CODE,
     };
-
-    findOne.returns(SinonMongoose.stubChainedQueries(user, ['select', 'lean']));
-    compare.returns(true);
     encode.returns('token');
 
-    const result = await AuthenticationHelper.authenticate(payload);
+    const result = await AuthenticationHelper.authenticate(payload, user);
 
     expect(result).toEqual({
       token: 'token',
@@ -140,96 +118,14 @@ describe('authenticate', () => {
       refreshToken: 'refreshToken',
       user: { _id: user._id.toHexString() },
     });
-    SinonMongoose.calledOnceWithExactly(
-      findOne,
-      [
-        { query: 'findOne', args: [{ 'local.email': payload.email.toLowerCase() }] },
-        { query: 'select', args: ['local refreshToken'] },
-        { query: 'lean' },
-      ]
+    sinon.assert.calledOnceWithExactly(
+      updateOne,
+      { _id: user._id },
+      { $unset: { passwordLock: '' } },
+      { timestamps: false }
     );
-    sinon.assert.notCalled(updateOne);
-    sinon.assert.calledOnceWithExactly(compare, payload.password, 'toto');
     sinon.assert.calledOnceWithExactly(encode, { _id: user._id.toHexString() });
     sinon.assert.calledOnceWithExactly(formatMiscToCompaniDate);
-  });
-
-  it('should throw an error if user does not exist', async () => {
-    const payload = { email: 'toto@email.com', password: '123456!eR' };
-
-    try {
-      findOne.returns(SinonMongoose.stubChainedQueries(null, ['select', 'lean']));
-
-      await AuthenticationHelper.authenticate(payload);
-    } catch (e) {
-      expect(e.output.statusCode).toEqual(401);
-    } finally {
-      SinonMongoose.calledOnceWithExactly(
-        findOne,
-        [
-          { query: 'findOne', args: [{ 'local.email': payload.email.toLowerCase() }] },
-          { query: 'select', args: ['local refreshToken'] },
-          { query: 'lean' },
-        ]
-      );
-      sinon.assert.notCalled(updateOne);
-      sinon.assert.calledOnceWithExactly(compare, '123456!eR', '');
-      sinon.assert.notCalled(encode);
-      sinon.assert.notCalled(formatMiscToCompaniDate);
-    }
-  });
-
-  it('should throw an error if refresh token does not exist', async () => {
-    const payload = { email: 'toto@email.com', password: '123456!eR' };
-    try {
-      findOne.returns(SinonMongoose.stubChainedQueries({ _id: new ObjectId() }, ['select', 'lean']));
-
-      await AuthenticationHelper.authenticate(payload);
-    } catch (e) {
-      expect(e.output.statusCode).toEqual(401);
-    } finally {
-      SinonMongoose.calledOnceWithExactly(
-        findOne,
-        [
-          { query: 'findOne', args: [{ 'local.email': payload.email.toLowerCase() }] },
-          { query: 'select', args: ['local refreshToken'] },
-          { query: 'lean' },
-        ]
-      );
-      sinon.assert.notCalled(updateOne);
-      sinon.assert.calledOnceWithExactly(compare, '123456!eR', '');
-      sinon.assert.notCalled(encode);
-      sinon.assert.notCalled(formatMiscToCompaniDate);
-    }
-  });
-
-  it('should throw an error if wrong password', async () => {
-    try {
-      const payload = { email: 'toto@email.com', password: '123456!eR' };
-
-      findOne.returns(SinonMongoose.stubChainedQueries(
-        { _id: new ObjectId(), refreshToken: 'refreshToken', local: { password: 'password_hash' } },
-        ['select', 'lean']
-      ));
-      compare.returns(false);
-
-      await AuthenticationHelper.authenticate(payload);
-    } catch (e) {
-      expect(e.output.statusCode).toEqual(401);
-    } finally {
-      SinonMongoose.calledOnceWithExactly(
-        findOne,
-        [
-          { query: 'findOne', args: [{ 'local.email': 'toto@email.com' }] },
-          { query: 'select', args: ['local refreshToken'] },
-          { query: 'lean' },
-        ]
-      );
-      sinon.assert.notCalled(updateOne);
-      sinon.assert.calledOnceWithExactly(compare, '123456!eR', 'password_hash');
-      sinon.assert.notCalled(encode);
-      sinon.assert.notCalled(formatMiscToCompaniDate);
-    }
   });
 });
 
@@ -301,7 +197,10 @@ describe('updatePassword', () => {
           query: 'findOneAndUpdate',
           args: [
             { _id: userId },
-            { $set: { 'local.password': '123456!eR' }, $unset: { passwordToken: '' } },
+            {
+              $set: { 'local.password': '123456!eR', refreshToken: sinon.match.string },
+              $unset: { passwordToken: '', passwordLock: '' },
+            },
             { new: true },
           ],
         },
