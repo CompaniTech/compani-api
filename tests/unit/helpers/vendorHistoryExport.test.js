@@ -608,7 +608,7 @@ describe('exportCourseHistory', () => {
     sinon.assert.notCalled(formatPrice);
   });
 
-  it('should return an array with the header and 4 rows (NOT SINGLE COURSES)', async () => {
+  it('should return an array with the header and 5 rows (NOT SINGLE COURSES)', async () => {
     findCourseSlot.returns(SinonMongoose.stubChainedQueries(courseSlotList, ['lean']));
     findCourse.returns(SinonMongoose.stubChainedQueries(courseList, ['select', 'populate', 'lean']));
     findQuestionnaireHistory.returns(
@@ -1135,7 +1135,7 @@ describe('exportCourseHistory', () => {
     sinon.assert.calledWithExactly(formatPrice.getCall(2), 250);
   });
 
-  it('should return an array with the header and 4 rows (SINGLE COURSES)', async () => {
+  it('should return an array with the header and 1 row (SINGLE COURSES)', async () => {
     findCourseSlot.returns(SinonMongoose.stubChainedQueries(singleCourseSlotList, ['lean']));
     findCourse.returns(SinonMongoose.stubChainedQueries(singleCourseList, ['select', 'populate', 'lean']));
     findQuestionnaireHistory.returns(SinonMongoose.stubChainedQueries([], ['select', 'populate', 'setOptions', 'lean']));

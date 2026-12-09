@@ -560,12 +560,12 @@ exports.exportCourseSlotHistory = async (startDate, endDate, credentials, course
         Statut: trainersData.status,
         'Facture intervenant': trainersData.bills,
         Montant: hasUnresolvedHourlyAmount ? 'Erreur' : UtilsHelper.formatFloatForExport(slotAmount),
+        'Id apprenant·e': get(slot, 'course.trainees[0]._id') || '',
       }),
       ...(!courseTypes.includes(SINGLE) && {
         'Adresse(s) intervenant(s)': trainersData.addresses,
         Distances: trainersData.distances,
       }),
-      ...(courseTypes.includes(SINGLE) && { 'Id apprenant·e': get(slot, 'course.trainees[0]._id') || '' }),
     });
   }
 
