@@ -349,6 +349,7 @@ const formatCourseForExport = async (
       'Marge brute (%)': UtilsHelper.formatFloatForExport(grossMarginRatio),
     },
     'Date de création': CompaniDate(course.createdAt).format(DD_MM_YYYY),
+    ...course.type === SINGLE && { 'Id apprenant·e': get(course, 'trainees[0]._id') || '' },
   };
 };
 
@@ -559,6 +560,7 @@ exports.exportCourseSlotHistory = async (startDate, endDate, credentials, course
         Statut: trainersData.status,
         'Facture intervenant': trainersData.bills,
         Montant: hasUnresolvedHourlyAmount ? 'Erreur' : UtilsHelper.formatFloatForExport(slotAmount),
+        'Id apprenant·e': get(slot, 'course.trainees[0]._id') || '',
       }),
       ...(!courseTypes.includes(SINGLE) && {
         'Adresse(s) intervenant(s)': trainersData.addresses,
