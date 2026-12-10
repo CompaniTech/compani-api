@@ -786,7 +786,7 @@ exports.getCourseFollowUp = async (course, query, credentials) => {
       select: 'name steps',
       populate: {
         path: 'steps',
-        select: 'name activities type',
+        select: 'name activities type theoreticalDuration',
         populate: {
           path: 'activities',
           select: 'name type',

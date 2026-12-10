@@ -1,6 +1,8 @@
 const omit = require('lodash/omit');
 const StudyTrack = require('../models/StudyTrack');
 const Course = require('../models/Course');
+const CourseHistoriesHelper = require('./courseHistories');
+const { STUDY_TRACK_EDITION } = require('./constants');
 
 const createAndLinkToCourse = async (courseId, payload) => {
   const studyTrack = await StudyTrack.create(payload);
@@ -14,17 +16,20 @@ exports.create = async (payload) => {
   return createAndLinkToCourse(payload.course, omit(payload, 'course'));
 };
 
-exports.update = async (studyTrackId, payload) => {
+exports.update = async (studyTrackId, payload, credentials) => {
   const { eLearningDurations, milestones } = payload;
   const fieldsToUnset = {
     ...!eLearningDurations && { eLearningDurations: '' },
     ...!milestones && { milestones: '' },
   };
 
-  return StudyTrack.updateOne(
+  await StudyTrack.updateOne(
     { _id: studyTrackId },
     { $set: payload, ...Object.keys(fieldsToUnset).length && { $unset: fieldsToUnset } }
   );
+
+  const course = await Course.findOne({ studyTrack: studyTrackId }, { _id: 1 }).lean();
+  if (course) await CourseHistoriesHelper.createHistory(course._id, credentials._id, STUDY_TRACK_EDITION);
 };
 
 exports.createCourseStudyTrack = async (studyTrackId, courseId) => {

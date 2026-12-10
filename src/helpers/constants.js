@@ -523,6 +523,7 @@ module.exports = {
   COURSE_INTERRUPTION: 'course_interruption',
   COURSE_RESTART: 'course_restart',
   SLOT_RESTRICTION: 'slot_restriction',
+  STUDY_TRACK_EDITION: 'study_track_edition',
   // MediaUpload
   UPLOAD_IMAGE: 'image',
   UPLOAD_VIDEO: 'video',
