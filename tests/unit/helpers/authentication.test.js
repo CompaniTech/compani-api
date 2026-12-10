@@ -26,9 +26,9 @@ describe('authenticate', () => {
           sessionId: sinon.match.string,
           tokenHash: sinon.match.string,
           createdAt: new Date('2022-09-18T10:00:00.000Z'),
-          rotatedAt: new Date('2022-09-18T10:00:00.000Z'),
+          lastUseAt: new Date('2022-09-18T10:00:00.000Z'),
         }],
-        $sort: { rotatedAt: -1 },
+        $sort: { lastUseAt: -1 },
         $slice: 5,
       },
     },
@@ -155,7 +155,7 @@ describe('refreshToken', () => {
           args: [
             {
               refreshSessions: {
-                $elemMatch: { tokenHash, rotatedAt: { $gt: new Date('2022-06-20T10:00:00.000Z') } },
+                $elemMatch: { tokenHash, lastUseAt: { $gt: new Date('2022-06-20T10:00:00.000Z') } },
               },
             },
             {
@@ -163,7 +163,7 @@ describe('refreshToken', () => {
                 'refreshSessions.$.sessionId': sinon.match.string,
                 'refreshSessions.$.tokenHash': AuthenticationHelper.hashRefreshToken(result.refreshToken),
                 'refreshSessions.$.previousTokenHash': tokenHash,
-                'refreshSessions.$.rotatedAt': new Date('2022-09-18T10:00:00.000Z'),
+                'refreshSessions.$.lastUseAt': new Date('2022-09-18T10:00:00.000Z'),
               },
             },
             { projection: { _id: 1 }, timestamps: false },
@@ -180,7 +180,7 @@ describe('refreshToken', () => {
     async () => {
       findOneAndUpdate.returns(SinonMongoose.stubChainedQueries(null, ['lean']));
       findOne.returns(SinonMongoose.stubChainedQueries(
-        { _id: userId, refreshSessions: [{ rotatedAt: new Date('2022-09-18T09:59:50.000Z') }] },
+        { _id: userId, refreshSessions: [{ lastUseAt: new Date('2022-09-18T09:59:50.000Z') }] },
         ['lean']
       ));
       encode.returns('token');
@@ -206,7 +206,7 @@ describe('refreshToken', () => {
     try {
       findOneAndUpdate.returns(SinonMongoose.stubChainedQueries(null, ['lean']));
       findOne.returns(SinonMongoose.stubChainedQueries(
-        { _id: userId, refreshSessions: [{ rotatedAt: new Date('2022-09-18T09:00:00.000Z') }] },
+        { _id: userId, refreshSessions: [{ lastUseAt: new Date('2022-09-18T09:00:00.000Z') }] },
         ['lean']
       ));
 
@@ -255,7 +255,7 @@ describe('refreshToken', () => {
               refreshSessions: {
                 $elemMatch: {
                   tokenHash: AuthenticationHelper.hashRefreshToken('sessionId.secret'),
-                  rotatedAt: { $gt: new Date('2022-06-20T10:00:00.000Z') },
+                  lastUseAt: { $gt: new Date('2022-06-20T10:00:00.000Z') },
                 },
               },
             },
@@ -264,7 +264,7 @@ describe('refreshToken', () => {
                 'refreshSessions.$.sessionId': 'sessionId',
                 'refreshSessions.$.tokenHash': AuthenticationHelper.hashRefreshToken(result.refreshToken),
                 'refreshSessions.$.previousTokenHash': AuthenticationHelper.hashRefreshToken('sessionId.secret'),
-                'refreshSessions.$.rotatedAt': new Date('2022-09-18T10:00:00.000Z'),
+                'refreshSessions.$.lastUseAt': new Date('2022-09-18T10:00:00.000Z'),
               },
             },
             { projection: { _id: 1 }, timestamps: false },

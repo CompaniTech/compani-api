@@ -45,8 +45,8 @@ exports.authenticate = async (payload, user) => {
       $unset: { passwordLock: '' },
       $push: {
         refreshSessions: {
-          $each: [{ sessionId, tokenHash: exports.hashRefreshToken(refreshToken), createdAt: now, rotatedAt: now }],
-          $sort: { rotatedAt: -1 },
+          $each: [{ sessionId, tokenHash: exports.hashRefreshToken(refreshToken), createdAt: now, lastUseAt: now }],
+          $sort: { lastUseAt: -1 },
           $slice: MAX_REFRESH_SESSIONS,
         },
       },
@@ -92,7 +92,7 @@ exports.refreshToken = async (refreshToken) => {
     .findOneAndUpdate(
       {
         refreshSessions: {
-          $elemMatch: { tokenHash, rotatedAt: { $gt: now.subtract(REFRESH_SESSION_DURATION).toDate() } },
+          $elemMatch: { tokenHash, lastUseAt: { $gt: now.subtract(REFRESH_SESSION_DURATION).toDate() } },
         },
       },
       {
@@ -100,7 +100,7 @@ exports.refreshToken = async (refreshToken) => {
           'refreshSessions.$.sessionId': sessionId,
           'refreshSessions.$.tokenHash': exports.hashRefreshToken(newRefreshToken),
           'refreshSessions.$.previousTokenHash': tokenHash,
-          'refreshSessions.$.rotatedAt': now.toDate(),
+          'refreshSessions.$.lastUseAt': now.toDate(),
         },
       },
       { projection: { _id: 1 }, timestamps: false }
@@ -118,7 +118,7 @@ exports.refreshToken = async (refreshToken) => {
   if (userWithPreviousToken) {
     // return new token to user if previous refresh_token is obsolete for less than 30 seconds
     const [session] = userWithPreviousToken.refreshSessions;
-    if (now.isBefore(CompaniDate(session.rotatedAt).add(REFRESH_TOKEN_REUSE_TOLERANCE))) {
+    if (now.isBefore(CompaniDate(session.lastUseAt).add(REFRESH_TOKEN_REUSE_TOLERANCE))) {
       return exports.formatRefreshResponse(userWithPreviousToken._id);
     }
 

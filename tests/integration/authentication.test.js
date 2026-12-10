@@ -486,7 +486,7 @@ describe('AUTHENTICATION ROUTES - GET /users/passwordtoken/:token', () => {
   it('should return 200 and remove lock if token is correct and lock is over', async () => {
     const company = authCompany._id;
     const { _id, loginCode: token, loginCodeLock, identity: { lastname, firstname } } = usersSeedList[1];
-    fakeDate.returns(loginCodeLock.lockedUntil.getTime() + 60 * 1000);
+    fakeDate.returns(new Date(loginCodeLock.lockedUntil).getTime() + 60 * 1000);
 
     const response = await app.inject({
       method: 'GET',
@@ -551,7 +551,7 @@ describe('AUTHENTICATION ROUTES - GET /users/passwordtoken/:token', () => {
     const company = authCompany._id;
     const { _id, loginCodeLock, identity: { lastname, firstname } } = usersSeedList[1];
     const token = '1296';
-    const fakeNow = loginCodeLock.lockedUntil.getTime() + 3 * 24 * 60 * 60 * 1000;
+    const fakeNow = new Date(loginCodeLock.lockedUntil).getTime() + 3 * 24 * 60 * 60 * 1000;
     fakeDate.returns(fakeNow);
 
     const response = await app.inject({
@@ -571,7 +571,7 @@ describe('AUTHENTICATION ROUTES - GET /users/passwordtoken/:token', () => {
   it('should return 429 if token is correct but user is locked', async () => {
     const company = authCompany._id;
     const { loginCode: token, loginCodeLock, identity: { lastname, firstname } } = usersSeedList[1];
-    fakeDate.returns(loginCodeLock.lockedUntil.getTime() - 60 * 1000);
+    fakeDate.returns(new Date(loginCodeLock.lockedUntil).getTime() - 60 * 1000);
 
     const response = await app.inject({
       method: 'GET',
@@ -585,7 +585,7 @@ describe('AUTHENTICATION ROUTES - GET /users/passwordtoken/:token', () => {
     const company = authCompany._id;
     const { _id, loginCodeLock, identity: { lastname, firstname } } = usersSeedList[1];
     const token = '1296';
-    const fakeNow = loginCodeLock.lockedUntil.getTime() + 60 * 1000;
+    const fakeNow = new Date(loginCodeLock.lockedUntil).getTime() + 60 * 1000;
     fakeDate.returns(fakeNow);
 
     const response = await app.inject({
