@@ -2257,7 +2257,7 @@ describe('COURSES ROUTES - PUT /courses/{_id}', () => {
       expect(response.statusCode).toBe(200);
 
       const course = await Course
-        .countDocuments({ _id: coursesList[0]._id, 'interruptionDates.startDate': '2020-03-25T09:00:00.000Z' });
+        .countDocuments({ _id: coursesList[0]._id, 'interruptions.startDate': '2020-03-25T09:00:00.000Z' });
 
       expect(course).toBeTruthy();
     });
@@ -2274,7 +2274,7 @@ describe('COURSES ROUTES - PUT /courses/{_id}', () => {
       expect(response.statusCode).toBe(200);
 
       const course = await Course
-        .countDocuments({ _id: coursesList[26]._id, 'interruptionDates.endDate': '2021-06-01T00:00:00.000Z' });
+        .countDocuments({ _id: coursesList[26]._id, 'interruptions.endDate': '2021-06-01T00:00:00.000Z' });
       expect(course).toBeTruthy();
     });
 

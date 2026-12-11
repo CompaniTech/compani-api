@@ -1045,16 +1045,16 @@ exports.updateCourse = async (courseId, payload, credentials) => {
   if (payload.interruptionDate) {
     setFields = omit(setFields, 'interruptionDate');
 
-    const course = await Course.findOne({ _id: courseId }, { interruptionDates: 1 }).lean();
-    const courseInterruptionDates = course.interruptionDates || [];
+    const course = await Course.findOne({ _id: courseId }, { interruptions: 1 }).lean();
+    const courseInterruptions = course.interruptions || [];
 
-    const hasOngoingInterruption = courseInterruptionDates.some(d => !d.endDate);
+    const hasOngoingInterruption = courseInterruptions.some(interruption => !interruption.endDate);
 
-    const updatedInterruptionDates = hasOngoingInterruption
-      ? courseInterruptionDates.map(d => (!d.endDate ? { ...d, endDate: payload.interruptionDate } : d))
-      : [...courseInterruptionDates, { startDate: payload.interruptionDate }];
+    const updatedInterruptions = hasOngoingInterruption
+      ? courseInterruptions.map(i => (!i.endDate ? { ...i, endDate: payload.interruptionDate } : i))
+      : [...courseInterruptions, { startDate: payload.interruptionDate }];
 
-    setFields = { ...setFields, interruptionDates: updatedInterruptionDates };
+    setFields = { ...setFields, interruptions: updatedInterruptions };
     historyAction = !hasOngoingInterruption ? COURSE_INTERRUPTION : COURSE_RESTART;
   }
 

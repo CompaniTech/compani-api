@@ -5417,7 +5417,7 @@ describe('updateCourse', () => {
     SinonMongoose.calledOnceWithExactly(
       courseFindOne,
       [
-        { query: 'findOne', args: [{ _id: courseId }, { interruptionDates: 1 }] },
+        { query: 'findOne', args: [{ _id: courseId }, { interruptions: 1 }] },
         { query: 'lean' },
       ]);
     SinonMongoose.calledOnceWithExactly(
@@ -5425,7 +5425,7 @@ describe('updateCourse', () => {
       [
         {
           query: 'findOneAndUpdate',
-          args: [{ _id: courseId }, { $set: { interruptionDates: [{ startDate: '2025-01-06T10:20:00.000Z' }] } }],
+          args: [{ _id: courseId }, { $set: { interruptions: [{ startDate: '2025-01-06T10:20:00.000Z' }] } }],
         },
         { query: 'lean' },
       ]
@@ -5442,7 +5442,7 @@ describe('updateCourse', () => {
     const payload = { interruptionDate: '2025-04-22T10:20:00.000Z' };
     const courseFromDb = {
       _id: courseId,
-      interruptionDates: [
+      interruptions: [
         { startDate: '2024-01-06T10:20:00.000Z', endDate: '2024-01-12T10:20:00.000Z' },
         { startDate: '2025-03-22T10:20:00.000Z' },
       ],
@@ -5457,7 +5457,7 @@ describe('updateCourse', () => {
     SinonMongoose.calledOnceWithExactly(
       courseFindOne,
       [
-        { query: 'findOne', args: [{ _id: courseId }, { interruptionDates: 1 }] },
+        { query: 'findOne', args: [{ _id: courseId }, { interruptions: 1 }] },
         { query: 'lean' },
       ]);
     SinonMongoose.calledOnceWithExactly(
@@ -5469,7 +5469,7 @@ describe('updateCourse', () => {
             { _id: courseId },
             {
               $set: {
-                interruptionDates: [
+                interruptions: [
                   { startDate: '2024-01-06T10:20:00.000Z', endDate: '2024-01-12T10:20:00.000Z' },
                   { startDate: '2025-03-22T10:20:00.000Z', endDate: '2025-04-22T10:20:00.000Z' },
                 ],

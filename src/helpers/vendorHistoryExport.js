@@ -849,10 +849,10 @@ exports.exportCourseBillAndCreditNoteHistory = async (startDate, endDate, creden
   return rows.length ? [Object.keys(rows[0]), ...rows.map(d => Object.values(d))] : [[NO_DATA]];
 };
 
-const getInterruptionDatesForExport = (interruptionDates) => {
+const getInterruptionsForExport = (interruptions) => {
   let isCourseInterrupted = 'Non';
   const now = CompaniDate();
-  const interruptionDatesList = (interruptionDates || [])
+  const interruptionsList = (interruptions || [])
     .map((interruption) => {
       const end = interruption.endDate ? CompaniDate(interruption.endDate).format(DD_MM_YYYY) : 'en cours';
       const isActive = CompaniDate(interruption.startDate).isBefore(now) &&
@@ -862,7 +862,7 @@ const getInterruptionDatesForExport = (interruptionDates) => {
     })
     .join(', ');
 
-  return { interruptionDatesList, isCourseInterrupted };
+  return { interruptionsList, isCourseInterrupted };
 };
 
 exports.exportDraftCourseBillHistory = async (startDate, endDate, credentials) => {
@@ -871,7 +871,7 @@ exports.exportDraftCourseBillHistory = async (startDate, endDate, credentials) =
     .find({ billedAt: { $exists: false }, maturityDate: { $lte: endDate, $gte: startDate } })
     .populate({
       path: 'course',
-      select: 'subProgram type trainees archivedAt interruptionDates',
+      select: 'subProgram type trainees archivedAt interruptions',
       populate: [
         { path: 'subProgram', select: 'program hourlyPaymentPlans', populate: { path: 'program', select: 'name' } },
         { path: 'trainees', select: 'identity' },
@@ -891,7 +891,7 @@ exports.exportDraftCourseBillHistory = async (startDate, endDate, credentials) =
   for (const bill of courseBills) {
     const { netExclTaxes, netInclTaxes } = CourseBillHelper.getDetailWithTaxes(bill);
     const companiesHolding = [...new Set(compact(bill.companies.map(c => get(c, 'holding.name'))))];
-    const { interruptionDatesList, isCourseInterrupted } = getInterruptionDatesForExport(bill.course.interruptionDates);
+    const { interruptionsList, isCourseInterrupted } = getInterruptionsForExport(bill.course.interruptions);
     const hourlyPaymentPlan = bill.hourlyPaymentPlan
       ? bill.course.subProgram.hourlyPaymentPlans
         .find(p => UtilsHelper.areObjectIdsEquals(bill.hourlyPaymentPlan, p._id))?.name || ''
@@ -911,7 +911,7 @@ exports.exportDraftCourseBillHistory = async (startDate, endDate, credentials) =
       'Taux TVA': UtilsHelper.formatFloatForExport(bill.vat || 0),
       'Date d\'archivage': bill.course.archivedAt ? CompaniDate(bill.course.archivedAt).format(DD_MM_YYYY) : '',
       'En pause': isCourseInterrupted,
-      'Liste des pauses': interruptionDatesList,
+      'Liste des pauses': interruptionsList,
       'Facture au réel': bill.hourlyPaymentPlan ? 'Oui' : 'Non',
       'Grille tarifaire': hourlyPaymentPlan,
     });

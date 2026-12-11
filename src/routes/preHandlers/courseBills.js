@@ -40,7 +40,7 @@ exports.authorizeCourseBillListCreation = async (req) => {
       expectedBillsCount: 1,
       companies: 1,
       prices: 1,
-      interruptionDates: 1,
+      interruptions: 1,
       certificateGenerationMode: 1,
       trainees: 1,
     })
@@ -82,7 +82,7 @@ exports.authorizeCourseBillListCreation = async (req) => {
     if (attendancesCount !== slots.length) throw Boom.forbidden(translate[language].someAttendancesAreEmpty);
   }
 
-  const isCourseInterrupted = UtilsHelper.isCourseInterrupted(course.interruptionDates);
+  const isCourseInterrupted = UtilsHelper.isCourseInterrupted(course.interruptions);
   if (isCourseInterrupted) throw Boom.forbidden();
 
   const everyCompanyBelongsToCourse = course &&

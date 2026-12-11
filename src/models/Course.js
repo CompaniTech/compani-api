@@ -92,9 +92,8 @@ const CourseSchema = mongoose.Schema({
     _id: false,
     id: false,
   },
-  interruptionDates: {
-    type: [{ startDate: { type: Date }, endDate: { type: Date } }],
-    _id: false,
+  interruptions: {
+    type: [{ startDate: { type: Date }, endDate: { type: Date }, updatedAt: { type: Date } }],
     id: false,
     default: undefined,
   },

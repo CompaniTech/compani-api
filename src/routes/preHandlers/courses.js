@@ -270,10 +270,10 @@ const checkInterlocutors = async (payload, course, isRofOrAdmin, req) => {
 const checkInterruptionDate = (payload, course, isRofOrAdmin) => {
   if (!isRofOrAdmin) throw Boom.forbidden();
 
-  const courseInterruptionDates = course.interruptionDates || [];
+  const courseInterruptions = course.interruptions || [];
   const payloadInterruptionDate = CompaniDate(payload.interruptionDate);
 
-  const ongoingCourseInterruption = courseInterruptionDates.find(d => !d.endDate);
+  const ongoingCourseInterruption = courseInterruptions.find(interruption => !interruption.endDate);
   if (ongoingCourseInterruption) {
     if (payloadInterruptionDate.isBefore(ongoingCourseInterruption.startDate, DAY)) {
       throw Boom.badRequest(translate[language].interruptionEndDateBeforeStartDate);
@@ -281,7 +281,7 @@ const checkInterruptionDate = (payload, course, isRofOrAdmin) => {
     return;
   }
 
-  const lastInterruption = UtilsHelper.getLastVersion(courseInterruptionDates, 'endDate');
+  const lastInterruption = UtilsHelper.getLastVersion(courseInterruptions, 'endDate');
   if (lastInterruption && payloadInterruptionDate.isBefore(lastInterruption.endDate, DAY)) {
     throw Boom.badRequest(translate[language].interruptionStartDateBeforePreviousEndDate);
   }
