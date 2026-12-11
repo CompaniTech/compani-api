@@ -31,6 +31,7 @@ const SubProgramSchema = mongoose.Schema({
   },
   hourlyPaymentPlans: {
     type: [{
+      name: { type: String, required: true },
       prices: [{
         _id: false,
         step: { type: mongoose.Schema.Types.ObjectId, ref: 'Step', required: true },
@@ -52,6 +53,14 @@ SubProgramSchema.virtual('program', {
   ref: 'Program',
   localField: '_id',
   foreignField: 'subPrograms',
+  justOne: true,
+});
+
+SubProgramSchema.virtual('studyTrack', {
+  ref: 'StudyTrack',
+  localField: '_id',
+  foreignField: 'subProgram',
+  match: { isDefault: true },
   justOne: true,
 });
 

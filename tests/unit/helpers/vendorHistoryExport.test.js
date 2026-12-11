@@ -608,7 +608,7 @@ describe('exportCourseHistory', () => {
     sinon.assert.notCalled(formatPrice);
   });
 
-  it('should return an array with the header and 4 rows (NOT SINGLE COURSES)', async () => {
+  it('should return an array with the header and 5 rows (NOT SINGLE COURSES)', async () => {
     findCourseSlot.returns(SinonMongoose.stubChainedQueries(courseSlotList, ['lean']));
     findCourse.returns(SinonMongoose.stubChainedQueries(courseList, ['select', 'populate', 'lean']));
     findQuestionnaireHistory.returns(
@@ -1135,7 +1135,7 @@ describe('exportCourseHistory', () => {
     sinon.assert.calledWithExactly(formatPrice.getCall(2), 250);
   });
 
-  it('should return an array with the header and 4 rows (SINGLE COURSES)', async () => {
+  it('should return an array with the header and 1 row (SINGLE COURSES)', async () => {
     findCourseSlot.returns(SinonMongoose.stubChainedQueries(singleCourseSlotList, ['lean']));
     findCourse.returns(SinonMongoose.stubChainedQueries(singleCourseList, ['select', 'populate', 'lean']));
     findQuestionnaireHistory.returns(SinonMongoose.stubChainedQueries([], ['select', 'populate', 'setOptions', 'lean']));
@@ -1198,6 +1198,7 @@ describe('exportCourseHistory', () => {
         'Montant réglé',
         'Solde',
         'Date de création',
+        'Id apprenant·e',
       ],
       [
         singleCourseList[0]._id,
@@ -1247,6 +1248,7 @@ describe('exportCourseHistory', () => {
         '110,00',
         '-210,00',
         '07/01/2018',
+        traineeList[0]._id,
       ],
     ]);
     SinonMongoose.calledOnceWithExactly(
@@ -1928,6 +1930,7 @@ describe('exportCourseSlotHistory', () => {
         'Statut',
         'Facture intervenant',
         'Montant',
+        'Id apprenant·e',
       ],
       [
         slots[0]._id,
@@ -1950,6 +1953,7 @@ describe('exportCourseSlotHistory', () => {
         'Réglé',
         'FACT_0001',
         '24,00',
+        traineeList[3]._id,
       ],
       [
         slots[1]._id,
@@ -1972,6 +1976,7 @@ describe('exportCourseSlotHistory', () => {
         'Réglé',
         'FACT_0001',
         '24,00',
+        traineeList[3]._id,
       ],
       [
         slots[2]._id,
@@ -1994,6 +1999,7 @@ describe('exportCourseSlotHistory', () => {
         'Réglé',
         'FACT_0002',
         '10,00',
+        traineeList[3]._id,
       ],
       [
         slots[3]._id,
@@ -2016,6 +2022,7 @@ describe('exportCourseSlotHistory', () => {
         'Réglé',
         'FACT_0002',
         '40,00',
+        traineeList[3]._id,
       ],
       [
         slots[4]._id,
@@ -2038,6 +2045,7 @@ describe('exportCourseSlotHistory', () => {
         'Réglé',
         'FACT_0003',
         'Erreur',
+        traineeList[3]._id,
       ],
       [
         slots[5]._id,
@@ -2060,6 +2068,7 @@ describe('exportCourseSlotHistory', () => {
         'Gilles FORMATEUR : Non facturé, Autre FORMATEUR : Non facturé, Cathy ARCHITECTE : Non facturé',
         '',
         '310,00',
+        traineeList[3]._id,
       ],
     ]);
     SinonMongoose.calledOnceWithExactly(
@@ -2365,7 +2374,12 @@ describe('exportEndOfCourseQuestionnaireHistory', () => {
 });
 
 describe('exportCourseBillAndCreditNoteHistory', () => {
-  const subProgram = { _id: new ObjectId(), program: { name: 'Program 1' } };
+  const hourlyPaymentPlanId = new ObjectId();
+  const subProgram = {
+    _id: new ObjectId(),
+    program: { name: 'Program 1' },
+    hourlyPaymentPlans: [{ _id: hourlyPaymentPlanId, name: 'Grille A' }],
+  };
   const companies = [{ _id: new ObjectId(), name: 'Test SAS' }];
   const courseIds = [new ObjectId(), new ObjectId(), new ObjectId(), new ObjectId()];
   const courseList = [
@@ -2488,6 +2502,7 @@ describe('exportCourseBillAndCreditNoteHistory', () => {
       payer: payerList[3],
       billedAt: '2022-03-08T00:00:00.000Z',
       number: 'FACT-00002',
+      hourlyPaymentPlan: hourlyPaymentPlanId,
       courseCreditNote: null,
       coursePayments: [{ netInclTaxes: 110, nature: PAYMENT, status: RECEIVED }],
       sendingDates: ['2022-06-10T00:00:00.000Z', '2022-07-10T00:00:00.000Z'],
@@ -2570,7 +2585,11 @@ describe('exportCourseBillAndCreditNoteHistory', () => {
             path: 'course',
             select: 'subProgram misc type trainees tradeName',
             populate: [
-              { path: 'subProgram', select: 'program', populate: { path: 'program', select: 'name' } },
+              {
+                path: 'subProgram',
+                select: 'program hourlyPaymentPlans',
+                populate: { path: 'program', select: 'name' },
+              },
               { path: 'trainees', select: 'identity' },
             ],
           }],
@@ -2662,6 +2681,8 @@ describe('exportCourseBillAndCreditNoteHistory', () => {
         'Début de la formation',
         'Milieu de la formation',
         'Fin de la formation',
+        'Facture au réel',
+        'Grille tarifaire',
       ],
       [
         'Facture',
@@ -2689,6 +2710,8 @@ describe('exportCourseBillAndCreditNoteHistory', () => {
         '13/01/2021',
         '13/01/2021',
         '13/03/2021',
+        'Non',
+        '',
       ],
       [
         'Facture',
@@ -2716,6 +2739,8 @@ describe('exportCourseBillAndCreditNoteHistory', () => {
         '',
         '',
         '',
+        'Oui',
+        'Grille A',
       ],
       [
         'Facture',
@@ -2743,6 +2768,8 @@ describe('exportCourseBillAndCreditNoteHistory', () => {
         '10/02/2021',
         '10/02/2021',
         '10/02/2021',
+        'Non',
+        '',
       ],
       [
         'Facture',
@@ -2769,6 +2796,8 @@ describe('exportCourseBillAndCreditNoteHistory', () => {
         '0,86',
         '11/01/2021',
         '13/01/2021',
+        '',
+        'Non',
         '',
       ],
       [
@@ -2812,7 +2841,11 @@ describe('exportCourseBillAndCreditNoteHistory', () => {
             path: 'course',
             select: 'subProgram misc type trainees tradeName',
             populate: [
-              { path: 'subProgram', select: 'program', populate: { path: 'program', select: 'name' } },
+              {
+                path: 'subProgram',
+                select: 'program hourlyPaymentPlans',
+                populate: { path: 'program', select: 'name' },
+              },
               { path: 'trainees', select: 'identity' },
             ],
           }],
@@ -3380,10 +3413,12 @@ describe('exportDraftCourseBillHistory', () => {
 
   beforeEach(() => {
     findCourseBill = sinon.stub(CourseBill, 'find');
+    UtilsMock.mockCurrentDate('2022-04-15T10:00:00.000Z');
   });
 
   afterEach(() => {
     findCourseBill.restore();
+    UtilsMock.unmockCurrentDate();
   });
 
   it('should return an empty array if no draft course bill', async () => {
@@ -3409,7 +3444,11 @@ describe('exportDraftCourseBillHistory', () => {
             path: 'course',
             select: 'subProgram type trainees archivedAt interruptionDates',
             populate: [
-              { path: 'subProgram', select: 'program', populate: { path: 'program', select: 'name' } },
+              {
+                path: 'subProgram',
+                select: 'program hourlyPaymentPlans',
+                populate: { path: 'program', select: 'name' },
+              },
               { path: 'trainees', select: 'identity' },
             ],
           }],
@@ -3429,8 +3468,13 @@ describe('exportDraftCourseBillHistory', () => {
   });
 
   it('should return an array with the header and one row per bill', async () => {
-    const subProgram = { _id: new ObjectId(), program: { name: 'Program 1' } };
-    const courseIds = [new ObjectId(), new ObjectId()];
+    const hourlyPaymentPlanId = new ObjectId();
+    const subProgram = {
+      _id: new ObjectId(),
+      program: { name: 'Program 1' },
+      hourlyPaymentPlans: [{ _id: hourlyPaymentPlanId, name: 'Grille A' }],
+    };
+    const courseIds = [new ObjectId(), new ObjectId(), new ObjectId()];
     const traineeId = new ObjectId();
     const courseList = [
       {
@@ -3442,6 +3486,13 @@ describe('exportDraftCourseBillHistory', () => {
         interruptionDates: [{ startDate: '2022-01-01T00:00:00.000Z' }],
       },
       { _id: courseIds[1], subProgram, type: INTRA, trainees: [] },
+      {
+        _id: courseIds[2],
+        subProgram,
+        type: INTRA,
+        trainees: [],
+        interruptionDates: [{ startDate: '2022-04-01T00:00:00.000Z', endDate: '2022-05-01T00:00:00.000Z' }],
+      },
     ];
     const companies = [
       { _id: new ObjectId(), name: 'Test SAS', holding: { name: 'Auth Holding' } },
@@ -3453,6 +3504,7 @@ describe('exportDraftCourseBillHistory', () => {
         mainFee: { price: 100, count: 1, description: 'Échéance 1' },
         companies: [companies[0]],
         maturityDate: '2022-04-05T00:00:00.000Z',
+        hourlyPaymentPlan: hourlyPaymentPlanId,
         vat: 20,
         billingPurchaseList: [{ price: 10, count: 2 }],
       },
@@ -3461,6 +3513,12 @@ describe('exportDraftCourseBillHistory', () => {
         mainFee: { price: 200, count: 1 },
         companies: [companies[0], companies[1]],
         maturityDate: '2022-04-10T00:00:00.000Z',
+      },
+      {
+        course: courseList[2],
+        mainFee: { price: 300, count: 1 },
+        companies: [companies[1]],
+        maturityDate: '2022-04-12T00:00:00.000Z',
       },
     ];
 
@@ -3485,6 +3543,8 @@ describe('exportDraftCourseBillHistory', () => {
         'Date d\'archivage',
         'En pause',
         'Liste des pauses',
+        'Facture au réel',
+        'Grille tarifaire',
       ],
       [
         courseIds[0],
@@ -3501,6 +3561,8 @@ describe('exportDraftCourseBillHistory', () => {
         '01/02/2022',
         'Oui',
         '01/01/2022 - en cours',
+        'Oui',
+        'Grille A',
       ],
       [
         courseIds[1],
@@ -3515,6 +3577,26 @@ describe('exportDraftCourseBillHistory', () => {
         '200,00',
         '0,00',
         '',
+        'Non',
+        '',
+        'Non',
+        '',
+      ],
+      [
+        courseIds[2],
+        'Program 1',
+        '',
+        '',
+        'Un autre SAS',
+        '',
+        '12/04/2022',
+        '',
+        '300,00',
+        '300,00',
+        '0,00',
+        '',
+        'Oui',
+        '01/04/2022 - 01/05/2022',
         'Non',
         '',
       ],
@@ -3535,7 +3617,11 @@ describe('exportDraftCourseBillHistory', () => {
             path: 'course',
             select: 'subProgram type trainees archivedAt interruptionDates',
             populate: [
-              { path: 'subProgram', select: 'program', populate: { path: 'program', select: 'name' } },
+              {
+                path: 'subProgram',
+                select: 'program hourlyPaymentPlans',
+                populate: { path: 'program', select: 'name' },
+              },
               { path: 'trainees', select: 'identity' },
             ],
           }],

@@ -14,6 +14,13 @@ module.exports = {
   REJECTED: 'rejected',
   // Time
   SECONDS_IN_AN_HOUR: 3600,
+  // Verification code
+  MAX_VERIFICATION_ATTEMPTS: 3,
+  LOGIN_CODE_LOCK_DELAYS: ['PT5M', 'PT15M', 'PT1H', 'PT24H'],
+  MIN_PASSWORD_LENGTH: 8,
+  MAX_PASSWORD_BYTES: 72, // bcrypt only uses the first 72 bytes
+  MAX_PASSWORD_ATTEMPTS: 5,
+  PASSWORD_LOCK_DELAYS: ['PT1M', 'PT5M', 'PT15M', 'PT1H'],
   // COMPANIDURATION
   PT0S: 'PT0S',
   // COMPANIDURATION FORMATS
@@ -302,6 +309,13 @@ module.exports = {
   ARCHITECT: 'architect',
   CODEV_REPRESENTATIVE: 'codev_representative',
   get TRAINER_ROLES() { return [this.VAEI_COACH, this.ARCHITECT, this.CODEV_REPRESENTATIVE]; },
+  // STUDY TRACK MILESTONES TARGETS
+  TUTOR: 'tutor',
+  get MILESTONE_TARGETS() {
+    return [this.TRAINEE, this.VAEI_COACH, this.TUTOR, this.ARCHITECT, this.CODEV_REPRESENTATIVE];
+  },
+  // le stagiaire participe à toutes les étapes : il n'est pas un acteur d'étape
+  get STEP_TARGETS() { return this.MILESTONE_TARGETS.filter(target => target !== this.TRAINEE); },
   // APP NAMES
   FORMATION: 'formation',
   // SUBSCRIPTIONS
@@ -509,6 +523,7 @@ module.exports = {
   COURSE_INTERRUPTION: 'course_interruption',
   COURSE_RESTART: 'course_restart',
   SLOT_RESTRICTION: 'slot_restriction',
+  STUDY_TRACK_EDITION: 'study_track_edition',
   // MediaUpload
   UPLOAD_IMAGE: 'image',
   UPLOAD_VIDEO: 'video',

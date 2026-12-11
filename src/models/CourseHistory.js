@@ -14,6 +14,7 @@ const {
   COURSE_INTERRUPTION,
   COURSE_RESTART,
   SLOT_RESTRICTION,
+  STUDY_TRACK_EDITION,
   TRAINER_ROLES,
 } = require('../helpers/constants');
 const { formatQuery, queryMiddlewareList } = require('./preHooks/validate');
@@ -34,6 +35,7 @@ const ACTION_TYPES = [
   COURSE_INTERRUPTION,
   COURSE_RESTART,
   SLOT_RESTRICTION,
+  STUDY_TRACK_EDITION,
 ];
 
 const CourseHistorySchema = mongoose.Schema({
@@ -91,6 +93,11 @@ const CourseHistorySchema = mongoose.Schema({
       to: { type: [{ type: String, enum: TRAINER_ROLES }] },
     }, { _id: false }),
     required() { return this.action === TRAINER_ROLE_UPDATE; },
+  },
+  interruptionDate: {
+    type: Date,
+    required() { return [COURSE_INTERRUPTION, COURSE_RESTART].includes(this.action); },
+    immutable: true,
   },
 }, { timestamps: true });
 

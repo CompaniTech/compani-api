@@ -349,6 +349,7 @@ const formatCourseForExport = async (
       'Marge brute (%)': UtilsHelper.formatFloatForExport(grossMarginRatio),
     },
     'Date de création': CompaniDate(course.createdAt).format(DD_MM_YYYY),
+    ...course.type === SINGLE && { 'Id apprenant·e': get(course, 'trainees[0]._id') || '' },
   };
 };
 
@@ -559,6 +560,7 @@ exports.exportCourseSlotHistory = async (startDate, endDate, credentials, course
         Statut: trainersData.status,
         'Facture intervenant': trainersData.bills,
         Montant: hasUnresolvedHourlyAmount ? 'Erreur' : UtilsHelper.formatFloatForExport(slotAmount),
+        'Id apprenant·e': get(slot, 'course.trainees[0]._id') || '',
       }),
       ...(!courseTypes.includes(SINGLE) && {
         'Adresse(s) intervenant(s)': trainersData.addresses,
@@ -703,7 +705,7 @@ exports.exportCourseBillAndCreditNoteHistory = async (startDate, endDate, creden
         path: 'course',
         select: 'subProgram misc type trainees tradeName',
         populate: [
-          { path: 'subProgram', select: 'program', populate: { path: 'program', select: 'name' } },
+          { path: 'subProgram', select: 'program hourlyPaymentPlans', populate: { path: 'program', select: 'name' } },
           { path: 'trainees', select: 'identity' },
         ],
       })
@@ -784,6 +786,11 @@ exports.exportCourseBillAndCreditNoteHistory = async (startDate, endDate, creden
     const commonInfos = formatCommonInfos(bill, netInclTaxes, netExclTaxes);
     const xmlSEPAFileInfos = compact((bill.coursePayments || []).map(p => (get(p, 'xmlSEPAFileInfos'))));
 
+    const hourlyPaymentPlan = bill.hourlyPaymentPlan
+      ? bill.course.subProgram.hourlyPaymentPlans
+        .find(p => UtilsHelper.areObjectIdsEquals(bill.hourlyPaymentPlan, p._id))?.name || ''
+      : '';
+
     const formattedBill = {
       Nature: BILLING_DOCUMENTS[BILL],
       Identifiant: bill.number,
@@ -805,6 +812,8 @@ exports.exportCourseBillAndCreditNoteHistory = async (startDate, endDate, creden
       'Début de la formation': slotInfo.firstSlotDate ? CompaniDate(slotInfo.firstSlotDate).format(DD_MM_YYYY) : '',
       'Milieu de la formation': slotInfo.middleSlotDate ? CompaniDate(slotInfo.middleSlotDate).format(DD_MM_YYYY) : '',
       'Fin de la formation': slotInfo.lastSlotDate ? CompaniDate(slotInfo.lastSlotDate).format(DD_MM_YYYY) : '',
+      'Facture au réel': bill.hourlyPaymentPlan ? 'Oui' : 'Non',
+      'Grille tarifaire': hourlyPaymentPlan,
     };
 
     rows.push(formattedBill);
@@ -841,16 +850,19 @@ exports.exportCourseBillAndCreditNoteHistory = async (startDate, endDate, creden
 };
 
 const getInterruptionDatesForExport = (interruptionDates) => {
-  let isInterrupted = 'Non';
+  let isCourseInterrupted = 'Non';
+  const now = CompaniDate();
   const interruptionDatesList = (interruptionDates || [])
     .map((interruption) => {
       const end = interruption.endDate ? CompaniDate(interruption.endDate).format(DD_MM_YYYY) : 'en cours';
-      if (!interruption.endDate) isInterrupted = 'Oui';
+      const isActive = CompaniDate(interruption.startDate).isBefore(now) &&
+        (!interruption.endDate || CompaniDate(interruption.endDate).isAfter(now));
+      if (isActive) isCourseInterrupted = 'Oui';
       return `${CompaniDate(interruption.startDate).format(DD_MM_YYYY)} - ${end}`;
     })
     .join(', ');
 
-  return { interruptionDatesList, isInterrupted };
+  return { interruptionDatesList, isCourseInterrupted };
 };
 
 exports.exportDraftCourseBillHistory = async (startDate, endDate, credentials) => {
@@ -861,7 +873,7 @@ exports.exportDraftCourseBillHistory = async (startDate, endDate, credentials) =
       path: 'course',
       select: 'subProgram type trainees archivedAt interruptionDates',
       populate: [
-        { path: 'subProgram', select: 'program', populate: { path: 'program', select: 'name' } },
+        { path: 'subProgram', select: 'program hourlyPaymentPlans', populate: { path: 'program', select: 'name' } },
         { path: 'trainees', select: 'identity' },
       ],
     })
@@ -879,7 +891,11 @@ exports.exportDraftCourseBillHistory = async (startDate, endDate, credentials) =
   for (const bill of courseBills) {
     const { netExclTaxes, netInclTaxes } = CourseBillHelper.getDetailWithTaxes(bill);
     const companiesHolding = [...new Set(compact(bill.companies.map(c => get(c, 'holding.name'))))];
-    const { interruptionDatesList, isInterrupted } = getInterruptionDatesForExport(bill.course.interruptionDates);
+    const { interruptionDatesList, isCourseInterrupted } = getInterruptionDatesForExport(bill.course.interruptionDates);
+    const hourlyPaymentPlan = bill.hourlyPaymentPlan
+      ? bill.course.subProgram.hourlyPaymentPlans
+        .find(p => UtilsHelper.areObjectIdsEquals(bill.hourlyPaymentPlan, p._id))?.name || ''
+      : '';
 
     rows.push({
       'Id formation': bill.course._id,
@@ -894,8 +910,10 @@ exports.exportDraftCourseBillHistory = async (startDate, endDate, credentials) =
       'Montant TTC': UtilsHelper.formatFloatForExport(netInclTaxes),
       'Taux TVA': UtilsHelper.formatFloatForExport(bill.vat || 0),
       'Date d\'archivage': bill.course.archivedAt ? CompaniDate(bill.course.archivedAt).format(DD_MM_YYYY) : '',
-      'En pause': isInterrupted,
+      'En pause': isCourseInterrupted,
       'Liste des pauses': interruptionDatesList,
+      'Facture au réel': bill.hourlyPaymentPlan ? 'Oui' : 'Non',
+      'Grille tarifaire': hourlyPaymentPlan,
     });
   }
 

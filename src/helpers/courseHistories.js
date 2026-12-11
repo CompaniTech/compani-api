@@ -1,7 +1,7 @@
 const pick = require('lodash/pick');
 const groupBy = require('lodash/groupBy');
 const mapValues = require('lodash/mapValues');
-const sortedUniqBy = require('lodash/sortedUniqBy');
+const uniqBy = require('lodash/uniqBy');
 const { CompaniDate } = require('./dates/companiDates');
 const CourseHistory = require('../models/CourseHistory');
 const {
@@ -131,7 +131,7 @@ exports.getCompanyAtCourseRegistrationList = async (singleton, list) => {
     .sort({ createdAt: -1, [list.key]: 1 })
     .lean();
 
-  const companyAtCourseRegistrationList = sortedUniqBy(courseHistories, ch => ch[list.key].toHexString())
+  const companyAtCourseRegistrationList = uniqBy(courseHistories, ch => ch[list.key].toHexString())
     .map(courseHistory => pick(courseHistory, [list.key, 'company']));
 
   return companyAtCourseRegistrationList;
@@ -151,7 +151,7 @@ exports.getCompanyAtCourseRegistrationListByCourse = async (courses) => {
 
   return mapValues(
     groupBy(courseHistories, ch => ch.course),
-    histories => sortedUniqBy(histories, ch => ch.trainee).map(ch => pick(ch, ['trainee', 'company']))
+    histories => uniqBy(histories, ch => ch.trainee.toHexString()).map(ch => pick(ch, ['trainee', 'company']))
   );
 };
 
@@ -167,7 +167,7 @@ exports.createHistoryOnTrainerRoleUpdate = (payload, userId) =>
   );
 
 exports.createHistoryOnCourseInterruptionOrRestart = (payload, userId) =>
-  exports.createHistory(payload.courseId, userId, payload.action);
+  exports.createHistory(payload.courseId, userId, payload.action, { interruptionDate: payload.interruptionDate });
 
 exports.createHistoryOnSlotRestriction = (payload, userId) => {
   const pickedFields = ['startDate', 'endDate'];

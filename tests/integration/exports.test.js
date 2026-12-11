@@ -139,9 +139,9 @@ const vendorHistoryExportTypes = [
   {
     exportType: SINGLE_COURSE,
     expectedRows: [
-      '\ufeff"Identifiant";"Type";"Payeur";"Structure";"Société mère";"Nom commercial";"Programme";"Id programme";"Sous-Programme";"Infos complémentaires";"Intervenant·es";"Début de formation";"Fin de formation";"Chargé des opérations";"Contact pour la formation";"Nombre d\'inscrits";"Nombre de dates";"Nombre de créneaux";"Nombre de créneaux à planifier";"Durée Totale";"Nombre de SMS envoyés";"Nombre de personnes connectées à l\'app";"Complétion eLearning moyenne";"Nombre de réponses au questionnaire de recueil des attentes";"Nombre de réponses au questionnaire de satisfaction";"Date de démarrage souhaitée";"Première date de démarrage souhaitée";"Nombre de feuilles d\'émargement chargées";"Nombre de présences";"Nombre d\'absences";"Nombre d\'émargements non remplis";"Nombre de stagiaires non prévus";"Nombre de présences non prévues";"Avancement";"Archivée";"Date d\'archivage";"Prix de la formation";"Détail du prix";"Nombre de factures validées";"Nombre de factures attendues";"Facturée";"Montant à facturer HT";"Montant facturé HT";"Montant facturé TTC";"Montant réglé";"Solde";"Date de création"',
-      `${coursesList[9]._id};"Individuelle";;"Un autre SAS";"Other Holding";"Nom 1";"Program 1";${programList[0]._id};"subProgram 1";"Paul Trainee";"Gilles FORMATEUR";"01/05/2021";"01/05/2021";"Aline CONTACT-COM";"Aline CONTACT-COM";1;1;1;0;"2,00";0;1;"0,00";0;0;;;0;0;0;1;0;0;"1,00";"Non";;"0,00";;0;1;"Non";"300,00";;;;;"07/01/2018"`,
-      `${coursesList[10]._id};"Individuelle";;"Test SAS";"Auth Holding";"Nom 1";"Program 1";${programList[0]._id};"subProgram 1";"Marie Trainee";"Gilles FORMATEUR";"17/01/2021";"17/01/2021";"Aline CONTACT-COM";"Aline CONTACT-COM";1;1;1;0;"4,00";0;0;"0,00";0;0;;;0;1;0;0;0;0;"1,00";"Non";;"0,00";;0;1;"Non";;;;;;"07/01/2018"`,
+      '\ufeff"Identifiant";"Type";"Payeur";"Structure";"Société mère";"Nom commercial";"Programme";"Id programme";"Sous-Programme";"Infos complémentaires";"Intervenant·es";"Début de formation";"Fin de formation";"Chargé des opérations";"Contact pour la formation";"Nombre d\'inscrits";"Nombre de dates";"Nombre de créneaux";"Nombre de créneaux à planifier";"Durée Totale";"Nombre de SMS envoyés";"Nombre de personnes connectées à l\'app";"Complétion eLearning moyenne";"Nombre de réponses au questionnaire de recueil des attentes";"Nombre de réponses au questionnaire de satisfaction";"Date de démarrage souhaitée";"Première date de démarrage souhaitée";"Nombre de feuilles d\'émargement chargées";"Nombre de présences";"Nombre d\'absences";"Nombre d\'émargements non remplis";"Nombre de stagiaires non prévus";"Nombre de présences non prévues";"Avancement";"Archivée";"Date d\'archivage";"Prix de la formation";"Détail du prix";"Nombre de factures validées";"Nombre de factures attendues";"Facturée";"Montant à facturer HT";"Montant facturé HT";"Montant facturé TTC";"Montant réglé";"Solde";"Date de création";"Id apprenant·e"',
+      `${coursesList[9]._id};"Individuelle";;"Un autre SAS";"Other Holding";"Nom 1";"Program 1";${programList[0]._id};"subProgram 1";"Paul Trainee";"Gilles FORMATEUR";"01/05/2021";"01/05/2021";"Aline CONTACT-COM";"Aline CONTACT-COM";1;1;1;0;"2,00";0;1;"0,00";0;0;;;0;0;0;1;0;0;"1,00";"Non";;"0,00";;0;1;"Non";"300,00";;;;;"07/01/2018";${coursesList[9].trainees[0]}`,
+      `${coursesList[10]._id};"Individuelle";;"Test SAS";"Auth Holding";"Nom 1";"Program 1";${programList[0]._id};"subProgram 1";"Marie Trainee";"Gilles FORMATEUR";"17/01/2021";"17/01/2021";"Aline CONTACT-COM";"Aline CONTACT-COM";1;1;1;0;"4,00";0;0;"0,00";0;0;;;0;1;0;0;0;0;"1,00";"Non";;"0,00";;0;1;"Non";;;;;;"07/01/2018";${coursesList[10].trainees[0]}`,
     ],
     query: 'startDate=2021-01-15T10:00:00.000Z&endDate=2022-01-20T10:00:00.000Z',
   },
@@ -165,9 +165,9 @@ const vendorHistoryExportTypes = [
   {
     exportType: SINGLE_COURSE_SLOT,
     expectedRows: [
-      '\ufeff"Id Créneau";"Id Formation";"Formation";"Étape";"Type";"Apprenant";"Date de création";"Date de début";"Date de fin";"Durée";"Adresse";"Nombre de présences";"Nombre d\'absences";"Durée absences";"Nombre de présences non prévues";"Nombre d\'émargements non remplis";"Intervenants";"Statut";"Facture intervenant";"Montant"',
-      `${courseSlotList[12]._id};${coursesList[9]._id};"Nom 1 - Paul Trainee";"étape 2";"distanciel";"Paul TRAINEE";"12/12/2020 11:00:01";"01/05/2021 16:00:00";"01/05/2021 18:00:00";"2,00";"https://meet.google.com";0;0;"0,00";0;1;"Gilles FORMATEUR, Simon TRAINERANDCOACH";"Gilles FORMATEUR : Réglé, Simon TRAINERANDCOACH : Réglé";"Gilles FORMATEUR : FACT_00012, Simon TRAINERANDCOACH : FACT_234w";"400,00"`,
-      `${courseSlotList[13]._id};${coursesList[10]._id};"Nom 1 - Marie Trainee";"étape 2";"distanciel";"Marie TRAINEE";"12/12/2020 11:00:01";"17/01/2021 15:00:00";"17/01/2021 19:00:00";"4,00";"https://meet.google.com";1;0;"0,00";0;0;"Gilles FORMATEUR";"Non facturé";;"320,00"`,
+      '\ufeff"Id Créneau";"Id Formation";"Formation";"Étape";"Type";"Apprenant";"Date de création";"Date de début";"Date de fin";"Durée";"Adresse";"Nombre de présences";"Nombre d\'absences";"Durée absences";"Nombre de présences non prévues";"Nombre d\'émargements non remplis";"Intervenants";"Statut";"Facture intervenant";"Montant";"Id apprenant·e"',
+      `${courseSlotList[12]._id};${coursesList[9]._id};"Nom 1 - Paul Trainee";"étape 2";"distanciel";"Paul TRAINEE";"12/12/2020 11:00:01";"01/05/2021 16:00:00";"01/05/2021 18:00:00";"2,00";"https://meet.google.com";0;0;"0,00";0;1;"Gilles FORMATEUR, Simon TRAINERANDCOACH";"Gilles FORMATEUR : Réglé, Simon TRAINERANDCOACH : Réglé";"Gilles FORMATEUR : FACT_00012, Simon TRAINERANDCOACH : FACT_234w";"400,00";${coursesList[9].trainees[0]}`,
+      `${courseSlotList[13]._id};${coursesList[10]._id};"Nom 1 - Marie Trainee";"étape 2";"distanciel";"Marie TRAINEE";"12/12/2020 11:00:01";"17/01/2021 15:00:00";"17/01/2021 19:00:00";"4,00";"https://meet.google.com";1;0;"0,00";0;0;"Gilles FORMATEUR";"Non facturé";;"320,00";${coursesList[10].trainees[0]}`,
     ],
     query: 'startDate=2021-01-16T10:00:00.000Z&endDate=2022-01-20T10:00:00.000Z',
   },
@@ -185,10 +185,10 @@ const vendorHistoryExportTypes = [
   {
     exportType: COURSE_BILL,
     expectedRows: [
-      '\ufeff"Nature";"Identifiant";"Date";"Id formation";"Formation";"Programme";"Apprenant";"Structure";"Id payeur";"Payeur";"Coordonnées bancaires du payeur renseignées";"Date de signature de mandat du payeur";"Montant HT";"Montant TTC";"Montant réglé";"Lot de prélèvement";"Date du lot de prélèvement";"Document lié";"Montant soldé";"Solde";"Envoyé le";"Avancement";"Début de la formation";"Milieu de la formation";"Fin de la formation"',
-      `"Facture";"FACT-00001";"08/03/2022";${coursesList[0]._id};"Test SAS - Nom 1 - group 1";"Program 1";;"Test SAS";${authCompany._id};"Test SAS";"Oui";"20/07/2025";"1200,00";"1320,00";"0,00";"Prélèvements Septembre 2025";"12/03/2022";;;"-1320,00";"08/05/2022, 08/06/2022";"1,00";"01/05/2021";"01/05/2021";"01/05/2021"`,
-      `"Facture";"FACT-00002";"08/03/2022";${coursesList[3]._id};"Test SAS - Nom 1 - group 4";"Program 1";;"Test SAS";${courseFundingOrganisation._id};"APA Paris";"Non";;"1200,00";"1200,00";"0,00";;;"AV-00001";"1200,00";"0,00";"08/05/2022";"1,00";"01/02/2021";"03/02/2021";"10/02/2021"`,
-      `"Facture";"FACT-00005";"08/03/2022";${coursesList[1]._id};"Nom 2";"Program 2";;"Un autre SAS";${courseFundingOrganisation._id};"APA Paris";"Non";;"400,00";"400,00";"100,00";;;;;"-300,00";;"0,67";"01/02/2021";"02/02/2021";`,
+      '\ufeff"Nature";"Identifiant";"Date";"Id formation";"Formation";"Programme";"Apprenant";"Structure";"Id payeur";"Payeur";"Coordonnées bancaires du payeur renseignées";"Date de signature de mandat du payeur";"Montant HT";"Montant TTC";"Montant réglé";"Lot de prélèvement";"Date du lot de prélèvement";"Document lié";"Montant soldé";"Solde";"Envoyé le";"Avancement";"Début de la formation";"Milieu de la formation";"Fin de la formation";"Facture au réel";"Grille tarifaire"',
+      `"Facture";"FACT-00001";"08/03/2022";${coursesList[0]._id};"Test SAS - Nom 1 - group 1";"Program 1";;"Test SAS";${authCompany._id};"Test SAS";"Oui";"20/07/2025";"1200,00";"1320,00";"0,00";"Prélèvements Septembre 2025";"12/03/2022";;;"-1320,00";"08/05/2022, 08/06/2022";"1,00";"01/05/2021";"01/05/2021";"01/05/2021";"Oui";"Grille A"`,
+      `"Facture";"FACT-00002";"08/03/2022";${coursesList[3]._id};"Test SAS - Nom 1 - group 4";"Program 1";;"Test SAS";${courseFundingOrganisation._id};"APA Paris";"Non";;"1200,00";"1200,00";"0,00";;;"AV-00001";"1200,00";"0,00";"08/05/2022";"1,00";"01/02/2021";"03/02/2021";"10/02/2021";"Non";`,
+      `"Facture";"FACT-00005";"08/03/2022";${coursesList[1]._id};"Nom 2";"Program 2";;"Un autre SAS";${courseFundingOrganisation._id};"APA Paris";"Non";;"400,00";"400,00";"100,00";;;;;"-300,00";;"0,67";"01/02/2021";"02/02/2021";;"Non";`,
       `"Avoir";"AV-00002";"09/03/2022";${coursesList[5]._id};"Test SAS - Nom 1 - group 6";"Program 1";;"Test SAS";${authCompany._id};"Test SAS";"Oui";"20/07/2025";"240,00";"240,00";;;;"FACT-00008";;;;;;;`,
     ],
     query: 'startDate=2022-03-01T10:00:00.000Z&endDate=2022-04-20T10:00:00.000Z',
@@ -208,9 +208,9 @@ const vendorHistoryExportTypes = [
   {
     exportType: DRAFT_COURSE_BILL,
     expectedRows: [
-      '\ufeff"Id formation";"Programme";"Id apprenant";"Apprenant";"Structure";"Société mère";"Date de facturation";"Description";"Montant HT";"Montant TTC";"Taux TVA";"Date d\'archivage";"En pause";"Liste des pauses"',
-      `${coursesList[0]._id};"Program 1";;;"Test SAS";"Auth Holding";"15/05/2022";"Échéance 2";"1045,00";"1254,00";"20,00";"08/07/2024";"Non";"10/01/2023 - 15/02/2023"`,
-      `${coursesList[9]._id};"Program 1";${coursesList[9].trainees[0]};"Paul TRAINEE";"Un autre SAS";"Other Holding";"20/05/2022";;"300,00";"300,00";"0,00";;"Non";`,
+      '\ufeff"Id formation";"Programme";"Id apprenant";"Apprenant";"Structure";"Société mère";"Date de facturation";"Description";"Montant HT";"Montant TTC";"Taux TVA";"Date d\'archivage";"En pause";"Liste des pauses";"Facture au réel";"Grille tarifaire"',
+      `${coursesList[0]._id};"Program 1";;;"Test SAS";"Auth Holding";"15/05/2022";"Échéance 2";"1045,00";"1254,00";"20,00";"08/07/2024";"Non";"10/01/2023 - 15/02/2023";"Oui";"Grille A"`,
+      `${coursesList[9]._id};"Program 1";${coursesList[9].trainees[0]};"Paul TRAINEE";"Un autre SAS";"Other Holding";"20/05/2022";;"300,00";"300,00";"0,00";;"Non";;"Non";`,
     ],
     query: 'startDate=2022-05-01T10:00:00.000Z&endDate=2022-05-31T10:00:00.000Z',
   },

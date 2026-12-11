@@ -93,7 +93,20 @@ describe('USERS ROUTES - POST /users', () => {
     it('should not create user if password too short', async () => {
       const payload = {
         identity: { firstname: 'Test', lastname: 'Kirk' },
-        local: { email: 'newuser@alenvi.io', password: 'test' },
+        local: { email: 'newuser@alenvi.io', password: '1234567' },
+        contact: { phone: '0606060606', countryCode: '+33' },
+        origin: MOBILE,
+      };
+
+      const res = await app.inject({ method: 'POST', url: '/users', payload });
+
+      expect(res.statusCode).toBe(400);
+    });
+
+    it('should not create user if password too long', async () => {
+      const payload = {
+        identity: { firstname: 'Test', lastname: 'Kirk' },
+        local: { email: 'newuser@alenvi.io', password: 'é'.repeat(37) },
         contact: { phone: '0606060606', countryCode: '+33' },
         origin: MOBILE,
       };

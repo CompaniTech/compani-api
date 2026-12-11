@@ -19,8 +19,15 @@ const {
   ORIGIN_OPTIONS,
   MOBILE_CONNECTION_MODE,
   UNKNOWN,
+  MIN_PASSWORD_LENGTH,
 } = require('../helpers/constants');
-const { checkPasswordToken, authorizeRefreshToken } = require('./preHandlers/authentication');
+const {
+  checkPasswordToken,
+  authorizeRefreshToken,
+  authorizeForgotPassword,
+  authorizeAuthenticate,
+  checkPasswordLength,
+} = require('./preHandlers/authentication');
 
 exports.plugin = {
   name: 'routes-authentication',
@@ -42,6 +49,7 @@ exports.plugin = {
           }).required(),
         },
         auth: false,
+        pre: [{ method: authorizeAuthenticate, assign: 'user' }],
       },
       handler: authenticate,
     });
@@ -54,10 +62,11 @@ exports.plugin = {
         validate: {
           params: Joi.object({ _id: Joi.objectId().required() }),
           payload: Joi.object().keys({
-            local: Joi.object().keys({ password: Joi.string().min(6).required() }),
+            local: Joi.object().keys({ password: Joi.string().min(MIN_PASSWORD_LENGTH).required() }),
             isConfirmed: Joi.boolean(),
           }),
         },
+        pre: [{ method: checkPasswordLength }],
       },
       handler: updatePassword,
     });
@@ -93,6 +102,7 @@ exports.plugin = {
           }),
         },
         auth: false,
+        pre: [{ method: authorizeForgotPassword }],
       },
       handler: forgotPassword,
     });

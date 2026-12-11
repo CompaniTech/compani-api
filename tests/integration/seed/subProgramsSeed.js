@@ -29,7 +29,7 @@ const tester = {
   _id: new ObjectId(),
   identity: { firstname: 'tester', lastname: 'without role' },
   refreshToken: uuidv4(),
-  local: { email: 'tester.withoutrole@compani.fr', password: 'zxcvbnm' },
+  local: { email: 'tester.withoutrole@compani.fr', password: 'zxcvbnm1' },
   contact: { phone: '0798640728', countryCode: '+33' },
   origin: WEBAPP,
 };
@@ -170,7 +170,9 @@ const subProgramsList = [
     name: 'subProgram 13',
     status: PUBLISHED,
     steps: [stepsList[0]._id],
-    hourlyPaymentPlans: [{ _id: hourlyPaymentPlanId, prices: [{ step: stepsList[0]._id, hourlyAmount: 40 }] }],
+    hourlyPaymentPlans: [
+      { _id: hourlyPaymentPlanId, name: 'Plan A', prices: [{ step: stepsList[0]._id, hourlyAmount: 40 }] },
+    ],
   },
   { // 14 draft, e-learning - to be published on program 3, where subProgram 11 is already archived+published
     _id: new ObjectId(),

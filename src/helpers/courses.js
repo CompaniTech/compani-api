@@ -28,6 +28,7 @@ const Attendance = require('../models/Attendance');
 const SubProgram = require('../models/SubProgram');
 const TrainingContract = require('../models/TrainingContract');
 const TrainerMission = require('../models/TrainerMission');
+const StudyTrack = require('../models/StudyTrack');
 const CourseRepository = require('../repositories/CourseRepository');
 const UtilsHelper = require('./utils');
 const DatesUtilsHelper = require('./dates/utils');
@@ -42,6 +43,7 @@ const StepsHelper = require('./steps');
 const TrainingContractsHelper = require('./trainingContracts');
 const TrainerMissionsHelper = require('./trainerMissions');
 const UserCompaniesHelper = require('./userCompanies');
+const StudyTracksHelper = require('./studyTracks');
 const drive = require('../models/Google/Drive');
 const {
   INTRA,
@@ -57,6 +59,8 @@ const {
   VENDOR_ADMIN,
   TRAINING_ORGANISATION_MANAGER,
   TRAINER,
+  CLIENT_ADMIN,
+  COACH,
   REMOTE,
   OPERATIONS,
   HHhMM,
@@ -86,7 +90,6 @@ const {
   MONTHLY,
   PRESENT,
   MISSING,
-  SECOND,
   MONTH,
   TRAINER_SALARY,
   PARTIALLY_INVOICED,
@@ -565,8 +568,22 @@ exports.formatCourseWithProgress = (course, userId, shouldComputePresence = fals
   };
 };
 
+const _formatUserWithGenericContactInfos = user => ({
+  ...omit(user, 'contact'),
+  local: { email: process.env.MANAGEMENT_COMPANI_EMAIL },
+});
+
+const _formatSingleCourseInterlocutors = course => ({
+  operationsRepresentative: _formatUserWithGenericContactInfos(course.operationsRepresentative),
+  ...(course.contact && { contact: { _id: course.contact._id } }),
+});
+
 const getCourseForOperations = async (courseId, credentials, origin) => {
   const isRofOrAdmin = [VENDOR_ADMIN, TRAINING_ORGANISATION_MANAGER].includes(get(credentials, 'role.vendor.name'));
+  const canSeeLoginCode = [VENDOR_ADMIN, TRAINING_ORGANISATION_MANAGER, TRAINER]
+    .includes(get(credentials, 'role.vendor.name')) ||
+    [CLIENT_ADMIN, COACH].includes(get(credentials, 'role.client.name'));
+  const loginCodeSelect = canSeeLoginCode ? ' loginCode' : '';
 
   const fetchedCourse = await Course.findOne({ _id: courseId })
     .populate([
@@ -578,7 +595,7 @@ const getCourseForOperations = async (courseId, credentials, origin) => {
       {
         path: 'trainees',
         select: 'identity.firstname identity.lastname local.email contact picture.link '
-          + 'firstMobileConnectionDate loginCode',
+          + `firstMobileConnectionDate${loginCodeSelect}`,
         populate: { path: 'company' },
       },
       {
@@ -608,7 +625,7 @@ const getCourseForOperations = async (courseId, credentials, origin) => {
           {
             path: 'tutors',
             select: 'identity.firstname identity.lastname contact local.email picture.link '
-              + 'firstMobileConnectionDate loginCode',
+              + `firstMobileConnectionDate${loginCodeSelect}`,
           },
           {
             path: 'slots',
@@ -643,6 +660,7 @@ const getCourseForOperations = async (courseId, credentials, origin) => {
           ...get(credentials, 'role.vendor.name') ? [{ path: 'questionnaires' }] : [],
           ...(isRofOrAdmin
             ? [
+              { path: 'studyTrack', populate: { path: 'detailsPerStep.step', select: 'name' } },
               { path: 'trainerMissions', select: '_id trainer', options: { isVendorUser: true } },
               {
                 path: 'bills',
@@ -700,6 +718,7 @@ const getCourseForOperations = async (courseId, credentials, origin) => {
     totalTheoreticalDuration: exports.getTotalTheoreticalDuration(fetchedCourse),
     trainees,
     ...isBlended && { slots },
+    ...(origin === WEBAPP && fetchedCourse.type === SINGLE && _formatSingleCourseInterlocutors(fetchedCourse)),
   };
 };
 
@@ -767,7 +786,7 @@ exports.getCourseFollowUp = async (course, query, credentials) => {
       select: 'name steps',
       populate: {
         path: 'steps',
-        select: 'name activities type',
+        select: 'name activities type theoreticalDuration',
         populate: {
           path: 'activities',
           select: 'name type',
@@ -777,7 +796,7 @@ exports.getCourseFollowUp = async (course, query, credentials) => {
     })
     .populate({
       path: 'trainees',
-      select: 'identity.firstname identity.lastname firstMobileConnectionDate loginCode',
+      select: `identity.firstname identity.lastname firstMobileConnectionDate${query.trainee ? '' : ' loginCode'}`,
       populate: { path: 'company' },
     })
     .lean();
@@ -865,8 +884,17 @@ exports.getTraineesWithElearningProgress = (trainees, steps) => {
   return trainees.map(t => ({ ...t, ..._computeTraineeElearningProgress(t._id, stepsWithGroupedHistories) }));
 };
 
+const _formatCourseForPedagogy = (course) => {
+  const isOperationsRepresentativeContact = course.type === SINGLE &&
+    UtilsHelper.areObjectIdsEquals(get(course, 'contact._id'), course.operationsRepresentative);
+  const formattedCourse = omit(course, 'operationsRepresentative');
+  if (!isOperationsRepresentativeContact) return formattedCourse;
+
+  return { ...formattedCourse, contact: _formatUserWithGenericContactInfos(course.contact) };
+};
+
 const _getCourseForPedagogy = async (courseId, credentials) => {
-  const course = await Course.findOne({ _id: courseId })
+  const fetchedCourse = await Course.findOne({ _id: courseId })
     .populate({
       path: 'subProgram',
       select: 'program steps',
@@ -903,9 +931,10 @@ const _getCourseForPedagogy = async (courseId, credentials) => {
       populate: [{ path: 'slots.slotId', select: 'startDate endDate step' }, { path: 'trainer', select: 'identity' }],
     })
     .populate({ path: 'questionnaires' })
-    .select('_id misc format type trainees gSheetId certificateGenerationMode tradeName')
+    .select('_id misc format type trainees gSheetId certificateGenerationMode tradeName operationsRepresentative')
     .lean({ autopopulate: true, virtuals: true });
 
+  const course = _formatCourseForPedagogy(fetchedCourse);
   const courseTrainerIds = course.trainers ? course.trainers.map(trainer => trainer._id) : [];
   const isTrainer = UtilsHelper.doesArrayIncludeId(courseTrainerIds, credentials._id);
   const courseTutorIds = course.tutors ? course.tutors.map(tutor => tutor._id) : [];
@@ -1013,21 +1042,20 @@ exports.updateCourse = async (courseId, payload, credentials) => {
   }
 
   let historyAction;
-  let isCourseInterrupted = false;
   if (payload.interruptionDate) {
     setFields = omit(setFields, 'interruptionDate');
 
     const course = await Course.findOne({ _id: courseId }, { interruptionDates: 1 }).lean();
-    const interruptionDates = course.interruptionDates || [];
+    const courseInterruptionDates = course.interruptionDates || [];
 
-    isCourseInterrupted = interruptionDates.some(d => !d.endDate);
+    const hasOngoingInterruption = courseInterruptionDates.some(d => !d.endDate);
 
-    const updatedInterruptionDates = isCourseInterrupted
-      ? interruptionDates.map(d => (!d.endDate ? { ...d, endDate: payload.interruptionDate } : d))
-      : [...interruptionDates, { startDate: payload.interruptionDate }];
+    const updatedInterruptionDates = hasOngoingInterruption
+      ? courseInterruptionDates.map(d => (!d.endDate ? { ...d, endDate: payload.interruptionDate } : d))
+      : [...courseInterruptionDates, { startDate: payload.interruptionDate }];
 
     setFields = { ...setFields, interruptionDates: updatedInterruptionDates };
-    historyAction = !isCourseInterrupted ? COURSE_INTERRUPTION : COURSE_RESTART;
+    historyAction = !hasOngoingInterruption ? COURSE_INTERRUPTION : COURSE_RESTART;
   }
 
   const formattedPayload = {
@@ -1051,52 +1079,18 @@ exports.updateCourse = async (courseId, payload, credentials) => {
 
   if (has(payload, 'interruptionDate')) {
     await CourseHistoriesHelper
-      .createHistoryOnCourseInterruptionOrRestart({ courseId, action: historyAction }, credentials._id);
-
-    if (isCourseInterrupted) {
-      const interruptionStartDate = CompaniDate(courseFromDb.interruptionDates.find(d => !d.endDate).startDate)
-        .startOf(DAY)
-        .toISO();
-      const interruptionEndDate = payload.interruptionDate;
-
-      const courseBillsAfterLastInterruptionStartDate = await CourseBill
-        .find({ course: courseId, maturityDate: { $gte: interruptionStartDate } })
-        .setOptions({ isVendorUser: true })
-        .lean();
-      if (courseBillsAfterLastInterruptionStartDate.length) {
-        const interruptionDuration = CompaniDate(interruptionEndDate).diff(interruptionStartDate, SECOND);
-
-        let singleCourseTrainees = [];
-        let singleCourseTrainers = [];
-        if (courseFromDb.type === SINGLE) {
-          const course = await Course.findOne({ _id: courseId }, { trainees: 1, trainers: 1 })
-            .populate({ path: 'trainees', select: 'identity' })
-            .populate({ path: 'trainers', select: 'identity' })
-            .lean();
-          singleCourseTrainees = course.trainees;
-          singleCourseTrainers = course.trainers || [];
-        }
-
-        const promises = [];
-        for (const bill of courseBillsAfterLastInterruptionStartDate) {
-          const maturityDate = CompaniDate(bill.maturityDate).add(interruptionDuration);
-          const billPayload = { maturityDate: maturityDate.toISO() };
-          if (courseFromDb.type === SINGLE) {
-            billPayload['mainFee.description'] = UtilsHelper
-              .formatSingleCourseBillDescription(maturityDate, singleCourseTrainees, singleCourseTrainers);
-          }
-          promises.push(CourseBill.updateOne({ _id: bill._id }, { $set: billPayload }));
-        }
-
-        await Promise.all(promises);
-      }
-    }
+      .createHistoryOnCourseInterruptionOrRestart(
+        { courseId, action: historyAction, interruptionDate: payload.interruptionDate },
+        credentials._id
+      );
   }
 
   return courseFromDb;
 };
 
 exports.deleteCourse = async (courseId) => {
+  const course = await Course.findOne({ _id: courseId }, { studyTrack: 1 }).lean();
+
   const trainingContractList = await TrainingContract
     .find({ course: courseId }, { _id: 1 })
     .setOptions({ isVendorUser: true })
@@ -1108,6 +1102,7 @@ exports.deleteCourse = async (courseId) => {
 
   return Promise.all([
     Course.deleteOne({ _id: courseId }),
+    ...course.studyTrack ? [StudyTrack.deleteOne({ _id: course.studyTrack, isReusable: { $ne: true } })] : [],
     CourseBill.deleteMany({
       course: courseId,
       $or: [{ billedAt: { $exists: false } }, { billedAt: { $not: { $type: 'date' } } }],
@@ -1176,11 +1171,14 @@ exports.addTrainee = async (courseId, payload, credentials) => {
   );
 
   const trainee = await User
-    .findOne({ _id: payload.trainee }, { formationExpoTokenList: 1, firstMobileConnectionDate: 1, loginCode: 1 })
+    .findOne(
+      { _id: payload.trainee },
+      { formationExpoTokenList: 1, firstMobileConnectionDate: 1, loginCode: 1, 'local.password': 1 }
+    )
     .lean();
 
-  if (!trainee.firstMobileConnectionDate && !trainee.loginCode) {
-    const loginCode = String(Math.floor(Math.random() * 9000 + 1000));
+  if (!trainee.firstMobileConnectionDate && !trainee.loginCode && !get(trainee, 'local.password')) {
+    const loginCode = UtilsHelper.generateVerificationCode();
     await User.updateOne({ _id: payload.trainee }, { $set: { loginCode } });
   }
 
@@ -1414,7 +1412,7 @@ exports.getELearningDuration = (steps, traineeId, { startDate, endDate } = {}) =
 
 exports.getRealELearningDuration = (activityHistories) => {
   const eLearningDuration = activityHistories
-    .map(ah => ah.duration)
+    .map(ah => ah.duration || PT0S)
     .reduce((acc, val) => acc.add(CompaniDuration(val)), CompaniDuration());
 
   return eLearningDuration;
@@ -2100,7 +2098,7 @@ exports.addTutor = async (courseId, payload) => {
   const tutor = await User
     .findOne(
       { _id: payload.tutor },
-      { firstMobileConnectionDate: 1, loginCode: 1, identity: 1, contact: 1, 'local.email': 1 }
+      { firstMobileConnectionDate: 1, loginCode: 1, identity: 1, contact: 1, 'local.email': 1, 'local.password': 1 }
     )
     .lean();
 
@@ -2116,8 +2114,8 @@ exports.addTutor = async (courseId, payload) => {
     });
   }
 
-  if (!(tutor.firstMobileConnectionDate || tutor.loginCode)) {
-    const loginCode = String(Math.floor(Math.random() * 9000 + 1000));
+  if (!(tutor.firstMobileConnectionDate || tutor.loginCode || get(tutor, 'local.password'))) {
+    const loginCode = UtilsHelper.generateVerificationCode();
     await User.updateOne({ _id: payload.tutor }, { $set: { loginCode } });
   }
 
@@ -2156,7 +2154,7 @@ exports.uploadSingleCourseCSV = async (learnerList, credentials) => {
     if (!userId) {
       const newUser = await UsersHelper.createUser(
         {
-          ...omit(learner, ['operationsRepresentative', 'subProgram', 'coach', 'architect', 'tradeName']),
+          ...omit(learner, ['operationsRepresentative', 'subProgram', 'coach', 'architect', 'tradeName', 'studyTrack']),
           company,
           origin: WEBAPP,
         },
@@ -2173,7 +2171,15 @@ exports.uploadSingleCourseCSV = async (learnerList, credentials) => {
       if (!userCompany) await UserCompaniesHelper.create({ user: userId, company });
     }
 
-    const { subProgram, operationsRepresentative, estimatedStartDate, coach, architect, tradeName } = learner;
+    const {
+      subProgram,
+      operationsRepresentative,
+      estimatedStartDate,
+      coach,
+      architect,
+      tradeName,
+      studyTrack,
+    } = learner;
     const identity = { firstname: learner['identity.firstname'], lastname: learner['identity.lastname'] };
     const payload = {
       subProgram,
@@ -2191,6 +2197,7 @@ exports.uploadSingleCourseCSV = async (learnerList, credentials) => {
       tradeName,
     };
     const course = await exports.createCourse(payload, credentials);
+    if (studyTrack) await StudyTracksHelper.createCourseStudyTrack(studyTrack, course._id);
     if (coach) await exports.addTrainer(course._id, { trainer: coach._id, roles: [VAEI_COACH] }, credentials);
     if (architect) await exports.addTrainer(course._id, { trainer: architect._id, roles: [ARCHITECT] }, credentials);
   }

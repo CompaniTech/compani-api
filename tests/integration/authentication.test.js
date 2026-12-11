@@ -2,6 +2,7 @@ const { expect } = require('expect');
 const sinon = require('sinon');
 const app = require('../../server');
 const User = require('../../src/models/User');
+const IdentityVerification = require('../../src/models/IdentityVerification');
 const { usersSeedList, populateDB } = require('./seed/usersSeed');
 const { getToken, getTokenByCredentials } = require('./helpers/authentication');
 const { noRoleNoCompany } = require('../seed/authUsersSeed');
@@ -9,6 +10,7 @@ const EmailHelper = require('../../src/helpers/email');
 const SmsHelper = require('../../src/helpers/sms');
 const { MOBILE, EMAIL, PHONE, AUTHENTICATION } = require('../../src/helpers/constants');
 const UtilsMock = require('../utilsMock');
+const UtilsHelper = require('../../src/helpers/utils');
 const { authCompany, otherCompany } = require('../seed/authCompaniesSeed');
 
 describe('NODE ENV', () => {
@@ -19,6 +21,7 @@ describe('NODE ENV', () => {
 
 describe('AUTHENTICATION ROUTES - POST /users/authenticate', () => {
   beforeEach(populateDB);
+  afterEach(UtilsMock.unmockCurrentDate);
 
   it('should authenticate a user', async () => {
     const response = await app.inject({
@@ -29,6 +32,7 @@ describe('AUTHENTICATION ROUTES - POST /users/authenticate', () => {
 
     expect(response.statusCode).toBe(200);
     expect(response.result.data).toBeDefined();
+    expect(await User.countDocuments({ 'local.email': 'carolyn@alenvi.io', passwordLock: { $exists: true } })).toBe(0);
   });
 
   it('should authenticate a user and set firstMobileConnection info', async () => {
@@ -91,6 +95,35 @@ describe('AUTHENTICATION ROUTES - POST /users/authenticate', () => {
     expect(res.statusCode).toBe(401);
   });
 
+  it('should lock user for a longer time if password is wrong and user has already 4 attempts', async () => {
+    UtilsMock.mockCurrentDate('2021-01-25T10:06:00.000Z');
+
+    const response = await app.inject({
+      method: 'POST',
+      url: '/users/authenticate',
+      payload: { email: 'carolyn@alenvi.io', password: '7890' },
+    });
+
+    expect(response.statusCode).toBe(401);
+
+    const user = await User.findOne({ 'local.email': 'carolyn@alenvi.io' }, { passwordLock: 1 }).lean();
+    expect(user.passwordLock.count).toBe(2);
+    expect(user.passwordLock.lockedUntil).toEqual(new Date('2021-01-25T10:11:00.000Z'));
+    expect(user.passwordLock.attempts).toBeUndefined();
+  });
+
+  it('should return 429 if password is right but user is locked', async () => {
+    UtilsMock.mockCurrentDate('2021-01-25T10:04:00.000Z');
+
+    const response = await app.inject({
+      method: 'POST',
+      url: '/users/authenticate',
+      payload: { email: 'carolyn@alenvi.io', password: '123456!eR' },
+    });
+
+    expect(response.statusCode).toBe(429);
+  });
+
   it('should not authenticate a user if refreshToken is missing', async () => {
     await User.findOneAndUpdate({ 'local.email': 'white@alenvi.io' }, { $unset: { refreshToken: '' } });
     const res = await app.inject({
@@ -120,13 +153,26 @@ describe('AUTHENTICATION ROUTES - PUT /users/:id/password', () => {
         headers: { 'x-access-token': authToken },
       });
       expect(response.statusCode).toBe(200);
+
+      const user = await User.findOne({ _id: noRoleNoCompany._id }, { refreshToken: 1 }).lean();
+      expect(user.refreshToken).not.toEqual(noRoleNoCompany.refreshToken);
     });
 
     it('should return a 400 error if password too short', async () => {
       const response = await app.inject({
         method: 'PUT',
         url: `/users/${noRoleNoCompany._id}/password`,
-        payload: { local: { password: '12345' } },
+        payload: { local: { password: '1234567' } },
+        headers: { 'x-access-token': authToken },
+      });
+      expect(response.statusCode).toBe(400);
+    });
+
+    it('should return a 400 error if password too long', async () => {
+      const response = await app.inject({
+        method: 'PUT',
+        url: `/users/${noRoleNoCompany._id}/password`,
+        payload: { local: { password: 'é'.repeat(37) } },
         headers: { 'x-access-token': authToken },
       });
       expect(response.statusCode).toBe(400);
@@ -229,12 +275,17 @@ describe('AUTHENTICATION ROUTES - POST /users/refreshToken', () => {
 describe('AUTHENTICATION ROUTES - GET /users/passwordtoken/:token', () => {
   beforeEach(populateDB);
   let fakeDate;
+  let generateVerificationCode;
   beforeEach(() => {
-    fakeDate = sinon.stub(Date, 'now');
+    fakeDate = sinon.stub(Date, 'now').returns(new Date().getTime());
+    generateVerificationCode = sinon.stub(UtilsHelper, 'generateVerificationCode').returns('5678');
   });
   afterEach(() => {
     fakeDate.restore();
+    generateVerificationCode.restore();
   });
+
+  const now = new Date('2021-01-25T10:00:00.000Z').getTime();
 
   it('should return a new access token after checking reset password token', async () => {
     fakeDate.returns(new Date('2020-01-20'));
@@ -260,12 +311,13 @@ describe('AUTHENTICATION ROUTES - GET /users/passwordtoken/:token', () => {
 
     expect(response.statusCode).toBe(200);
     expect(response.result.data.token).toEqual(expect.any(String));
+    expect(await IdentityVerification.countDocuments({ email })).toBe(0);
   });
 
   it('should return a 404 error if verification code is wrong', async () => {
     const token = '3311';
     const { email } = usersSeedList[3].local;
-    fakeDate.returns(new Date('2021-01-26T10:08:32.582Z'));
+    fakeDate.returns(new Date('2021-01-25T10:08:32.582Z'));
 
     const response = await app.inject({
       method: 'GET',
@@ -273,6 +325,20 @@ describe('AUTHENTICATION ROUTES - GET /users/passwordtoken/:token', () => {
     });
 
     expect(response.statusCode).toBe(404);
+  });
+
+  it('should return a 429 error if verification code was wrong 3 times', async () => {
+    const { email } = usersSeedList[3].local;
+    fakeDate.returns(new Date('2021-01-25T10:08:32.582Z'));
+
+    for (const token of ['3311', '3312', '3313']) {
+      await app.inject({ method: 'GET', url: `/users/passwordtoken/${token}?email=${email}` });
+    }
+
+    const responseWithGoodCode = await app.inject({ method: 'GET', url: `/users/passwordtoken/3310?email=${email}` });
+
+    expect(responseWithGoodCode.statusCode).toBe(429);
+    expect(responseWithGoodCode.result.message).toBe('Trop de tentatives. Réessayez plus tard.');
   });
 
   it('should return a 404 error if token is not valid', async () => {
@@ -315,6 +381,20 @@ describe('AUTHENTICATION ROUTES - GET /users/passwordtoken/:token', () => {
     expect(response.statusCode).toBe(200);
   });
 
+  it('should return 200 and remove lock if token is correct and lock is over', async () => {
+    const company = authCompany._id;
+    const { _id, loginCode: token, loginCodeLock, identity: { lastname, firstname } } = usersSeedList[1];
+    fakeDate.returns(loginCodeLock.lockedUntil.getTime() + 60 * 1000);
+
+    const response = await app.inject({
+      method: 'GET',
+      url: `/users/passwordtoken/${token}?firstname=${firstname}&lastname=${lastname}&company=${company}`,
+    });
+
+    expect(response.statusCode).toBe(200);
+    expect(await User.countDocuments({ _id, loginCodeLock: { $exists: false } })).toBe(1);
+  });
+
   it('should return 400 if both email and firstname are in query', async () => {
     const company = authCompany._id;
     const { loginCode: token, local: { email }, identity: { firstname, lastname } } = usersSeedList[3];
@@ -355,6 +435,7 @@ describe('AUTHENTICATION ROUTES - GET /users/passwordtoken/:token', () => {
     const token = '1294';
     const company = authCompany._id;
     const { identity: { lastname, firstname } } = usersSeedList[3];
+    fakeDate.returns(now);
 
     const response = await app.inject({
       method: 'GET',
@@ -362,6 +443,59 @@ describe('AUTHENTICATION ROUTES - GET /users/passwordtoken/:token', () => {
     });
 
     expect(response.statusCode).toBe(404);
+  });
+
+  it('should return 429, renew login code and add 5min lock if token is wrong and user has 2 attempts', async () => {
+    const company = authCompany._id;
+    const { _id, loginCodeLock, identity: { lastname, firstname } } = usersSeedList[1];
+    const token = '1296';
+    const fakeNow = loginCodeLock.lockedUntil.getTime() + 3 * 24 * 60 * 60 * 1000;
+    fakeDate.returns(fakeNow);
+
+    const response = await app.inject({
+      method: 'GET',
+      url: `/users/passwordtoken/${token}?firstname=${firstname}&lastname=${lastname}&company=${company}`,
+    });
+
+    expect(response.statusCode).toBe(429);
+    expect(response.result.message).toBe('Trop de tentatives. Réessayez plus tard.');
+
+    const lockedUser = await User.findOne({ _id }, { loginCode: 1, loginCodeLock: 1 }).lean();
+    expect(lockedUser.loginCode).toBe('5678');
+    expect(lockedUser.loginCodeLock.count).toBe(1);
+    expect(lockedUser.loginCodeLock.lockedUntil).toEqual(new Date(fakeNow + 5 * 60 * 1000));
+  });
+
+  it('should return 429 if token is correct but user is locked', async () => {
+    const company = authCompany._id;
+    const { loginCode: token, loginCodeLock, identity: { lastname, firstname } } = usersSeedList[1];
+    fakeDate.returns(loginCodeLock.lockedUntil.getTime() - 60 * 1000);
+
+    const response = await app.inject({
+      method: 'GET',
+      url: `/users/passwordtoken/${token}?firstname=${firstname}&lastname=${lastname}&company=${company}`,
+    });
+
+    expect(response.statusCode).toBe(429);
+  });
+
+  it('should lock user for a longer time if token is wrong after a first lock', async () => {
+    const company = authCompany._id;
+    const { _id, loginCodeLock, identity: { lastname, firstname } } = usersSeedList[1];
+    const token = '1296';
+    const fakeNow = loginCodeLock.lockedUntil.getTime() + 60 * 1000;
+    fakeDate.returns(fakeNow);
+
+    const response = await app.inject({
+      method: 'GET',
+      url: `/users/passwordtoken/${token}?firstname=${firstname}&lastname=${lastname}&company=${company}`,
+    });
+
+    expect(response.statusCode).toBe(429);
+
+    const lockedUser = await User.findOne({ _id }, { loginCodeLock: 1 }).lean();
+    expect(lockedUser.loginCodeLock.count).toBe(2);
+    expect(lockedUser.loginCodeLock.lockedUntil).toEqual(new Date(fakeNow + 15 * 60 * 1000));
   });
 
   it('should return 404 if company is not correct', async () => {
@@ -421,6 +555,17 @@ describe('AUTHENTICATION ROUTES - POST /users/forgot-password', () => {
     sinon.assert.calledWith(sendVerificationCodeEmail, userEmail, sinon.match(sinon.match.string));
   });
 
+  it('should return 429 if origin mobile and verification code has already been tried 3 times', async () => {
+    const response = await app.inject({
+      method: 'POST',
+      url: '/users/forgot-password',
+      payload: { email: usersSeedList[1].local.email, origin: MOBILE, type: EMAIL },
+    });
+
+    expect(response.statusCode).toBe(429);
+    sinon.assert.notCalled(sendVerificationCodeEmail);
+  });
+
   it('should send a code verification by sms if origin mobile and type phone', async () => {
     const userEmail = usersSeedList[0].local.email;
     const response = await app.inject({
@@ -431,6 +576,17 @@ describe('AUTHENTICATION ROUTES - POST /users/forgot-password', () => {
 
     expect(response.statusCode).toBe(200);
     sinon.assert.calledWith(sendVerificationCodeSms, usersSeedList[0].contact, sinon.match(sinon.match.string));
+  });
+
+  it('should return 409 if origin mobile, type phone and user has no phone', async () => {
+    const response = await app.inject({
+      method: 'POST',
+      url: '/users/forgot-password',
+      payload: { email: usersSeedList[1].local.email, origin: MOBILE, type: PHONE },
+    });
+
+    expect(response.statusCode).toBe(409);
+    sinon.assert.notCalled(sendVerificationCodeSms);
   });
 
   it('should return 400 if origin mobile and wrong type', async () => {

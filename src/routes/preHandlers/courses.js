@@ -17,6 +17,7 @@ const CourseBillingItem = require('../../models/CourseBillingItem');
 const AttendanceSheet = require('../../models/AttendanceSheet');
 const Role = require('../../models/Role');
 const SubProgram = require('../../models/SubProgram');
+const StudyTrack = require('../../models/StudyTrack');
 const Holding = require('../../models/Holding');
 const TrainerMission = require('../../models/TrainerMission');
 const UserCompany = require('../../models/UserCompany');
@@ -47,6 +48,7 @@ const {
   MONTHLY,
   GLOBAL,
   SINGLE,
+  DAY,
 } = require('../../helpers/constants');
 const translate = require('../../helpers/translate');
 const UtilsHelper = require('../../helpers/utils');
@@ -265,6 +267,26 @@ const checkInterlocutors = async (payload, course, isRofOrAdmin, req) => {
   }
 };
 
+const checkInterruptionDate = (payload, course, isRofOrAdmin) => {
+  if (!isRofOrAdmin) throw Boom.forbidden();
+
+  const courseInterruptionDates = course.interruptionDates || [];
+  const payloadInterruptionDate = CompaniDate(payload.interruptionDate);
+
+  const ongoingCourseInterruption = courseInterruptionDates.find(d => !d.endDate);
+  if (ongoingCourseInterruption) {
+    if (payloadInterruptionDate.isBefore(ongoingCourseInterruption.startDate, DAY)) {
+      throw Boom.badRequest(translate[language].interruptionEndDateBeforeStartDate);
+    }
+    return;
+  }
+
+  const lastInterruption = UtilsHelper.getLastVersion(courseInterruptionDates, 'endDate');
+  if (lastInterruption && payloadInterruptionDate.isBefore(lastInterruption.endDate, DAY)) {
+    throw Boom.badRequest(translate[language].interruptionStartDateBeforePreviousEndDate);
+  }
+};
+
 exports.authorizeCourseEdit = async (req) => {
   try {
     const { auth: { credentials }, payload, params } = req;
@@ -282,7 +304,7 @@ exports.authorizeCourseEdit = async (req) => {
     const unarchiveCourse = has(payload, 'archivedAt') && payload.archivedAt === '';
     if (course.archivedAt && !unarchiveCourse) throw Boom.forbidden();
 
-    if (has(payload, 'interruptionDate') && !isRofOrAdmin) throw Boom.forbidden();
+    if (has(payload, 'interruptionDate')) checkInterruptionDate(payload, course, isRofOrAdmin);
 
     const courseTrainerIds = get(course, 'trainers', []);
     const companies = [INTRA, INTRA_HOLDING, SINGLE].includes(course.type) ? course.companies : [];
@@ -1075,6 +1097,7 @@ exports.authorizeUploadSingleCourseCSV = async (req) => {
     'company',
     'suffix',
     'subProgram',
+    'studyTrack',
     'operationsRepresentative',
     'coach',
     'architect',
@@ -1200,6 +1223,26 @@ exports.authorizeUploadSingleCourseCSV = async (req) => {
         else errorsByTrainee[learnerName] = [translate[language].unknownSubProgram];
       }
     }
+
+    let studyTrackId = null;
+    if (isObjectIdOrHexString(learner.subProgram)) {
+      const studyTracks = await StudyTrack
+        .find({ subProgram: learner.subProgram, $or: [{ isDefault: true }, { isReusable: true }] }, { _id: 1, name: 1 })
+        .lean();
+
+      if (learner.studyTrack) {
+        const name = UtilsHelper.removeDiacritics(learner.studyTrack).toLowerCase();
+        const studyTrack = studyTracks.find(st => UtilsHelper.removeDiacritics(st.name).toLowerCase() === name);
+        if (!studyTrack) {
+          if (errorsByTrainee[learnerName]) errorsByTrainee[learnerName].push(translate[language].unknownStudyTrack);
+          else errorsByTrainee[learnerName] = [translate[language].unknownStudyTrack];
+        } else studyTrackId = studyTrack._id;
+      } else if (studyTracks.length) {
+        if (errorsByTrainee[learnerName]) errorsByTrainee[learnerName].push(translate[language].missingStudyTrack);
+        else errorsByTrainee[learnerName] = [translate[language].missingStudyTrack];
+      }
+    }
+
     let operationsRepresentativeId = null;
     if (!learner.operationsRepresentative) {
       if (errorsByTrainee[learnerName]) {
@@ -1321,6 +1364,7 @@ exports.authorizeUploadSingleCourseCSV = async (req) => {
         coach: formattedCoach,
         architect: formattedArchitect,
         subProgram: learner.subProgram,
+        ...studyTrackId && { studyTrack: studyTrackId },
         ...formattedDate && { estimatedStartDate: formattedDate },
         tradeName: learner.tradeName,
       });

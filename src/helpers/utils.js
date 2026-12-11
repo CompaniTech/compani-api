@@ -313,6 +313,8 @@ exports.hasUserAccessToCompany = (credentials, company) => {
 
 exports.formatName = list => list.map(item => item.name).join(', ');
 
+exports.generateVerificationCode = () => String(crypto.randomInt(1000, 10000));
+
 exports.formatRumNumber = (companyPrefixNumber, prefix, seq) => {
   const len = 20;
   const random = crypto.randomBytes(Math.ceil(len / 2)).toString('hex').slice(0, len).toUpperCase();
@@ -389,7 +391,12 @@ exports.sanitizeFileName = (name) => {
   return sanitized;
 };
 
-exports.isCourseInterrupted = (interruptionDates = []) => interruptionDates.some(d => !d.endDate);
+exports.isCourseInterrupted = (interruptionDates = []) => {
+  const now = CompaniDate();
+
+  return interruptionDates
+    .some(d => CompaniDate(d.startDate).isBefore(now) && (!d.endDate || CompaniDate(d.endDate).isAfter(now)));
+};
 
 exports.getEnvObjectIds = key => (process.env[key] || '').split(',').filter(Boolean).map(id => new ObjectId(id));
 

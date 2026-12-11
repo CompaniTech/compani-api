@@ -103,6 +103,8 @@ const CompletionCertificate = require('../../../src/models/CompletionCertificate
 const TrainingContractPdf = require('../../../src/data/pdf/trainingContract');
 const QuestionnaireHistory = require('../../../src/models/QuestionnaireHistory');
 const TrainerMission = require('../../../src/models/TrainerMission');
+const StudyTrack = require('../../../src/models/StudyTrack');
+const StudyTracksHelper = require('../../../src/helpers/studyTracks');
 const UserCompany = require('../../../src/models/UserCompany');
 const CourseBillingItem = require('../../../src/models/CourseBillingItem');
 
@@ -2829,10 +2831,12 @@ describe('getCourse', () => {
     beforeEach(() => {
       getCompanyAtCourseRegistrationList =
         sinon.stub(CourseHistoriesHelper, 'getCompanyAtCourseRegistrationList');
+      process.env.MANAGEMENT_COMPANI_EMAIL = 'test@compani.fr';
     });
 
     afterEach(() => {
       getCompanyAtCourseRegistrationList.restore();
+      process.env.MANAGEMENT_COMPANI_EMAIL = '';
     });
 
     it('should return inter b2b course without trainees filtering (webapp)', async () => {
@@ -2934,6 +2938,7 @@ describe('getCourse', () => {
               },
               { path: 'contact', select: 'identity.firstname identity.lastname contact' },
               { path: 'questionnaires' },
+              { path: 'studyTrack', populate: { path: 'detailsPerStep.step', select: 'name' } },
               { path: 'trainerMissions', select: '_id trainer', options: { isVendorUser: true } },
               {
                 path: 'bills',
@@ -2952,6 +2957,84 @@ describe('getCourse', () => {
       );
       sinon.assert.notCalled(formatCourseWithProgress);
       sinon.assert.notCalled(attendanceCountDocuments);
+    });
+
+    it('should return single course with generic operations representative infos (webapp)', async () => {
+      const operationsRepresentative = {
+        _id: new ObjectId(),
+        identity: { firstname: 'Jean', lastname: 'Opération' },
+        local: { email: 'jean.operation@compani.fr' },
+        contact: { phone: '0123456789', countryCode: '+33' },
+        picture: { link: 'link' },
+      };
+      const course = {
+        _id: new ObjectId(),
+        type: SINGLE,
+        format: BLENDED,
+        trainees: [{ _id: traineeIds[0] }],
+        subProgram: { steps: [{ theoreticalDuration: 'PT3600S' }] },
+        slots: [{ step: new ObjectId() }],
+        operationsRepresentative,
+        contact: {
+          _id: operationsRepresentative._id,
+          identity: operationsRepresentative.identity,
+          contact: operationsRepresentative.contact,
+        },
+      };
+      findOne.returns(SinonMongoose.stubChainedQueries(course));
+      getCompanyAtCourseRegistrationList.returns([{ trainee: traineeIds[0], company: authCompanyId }]);
+
+      const result = await CourseHelper.getCourse(
+        { action: OPERATIONS, origin: WEBAPP },
+        { _id: course._id },
+        { role: { vendor: { name: 'vendor_admin' } }, company: { _id: new ObjectId() } }
+      );
+
+      expect(result.operationsRepresentative).toEqual({
+        _id: operationsRepresentative._id,
+        identity: { firstname: 'Jean', lastname: 'Opération' },
+        local: { email: 'test@compani.fr' },
+        picture: { link: 'link' },
+      });
+      expect(result.contact).toEqual({ _id: operationsRepresentative._id });
+    });
+
+    it('should return single course with only contact id if contact is not operations representative', async () => {
+      const contact = {
+        _id: new ObjectId(),
+        identity: { firstname: 'Paul', lastname: 'Formateur' },
+        contact: { phone: '0123456789', countryCode: '+33' },
+      };
+      const course = {
+        _id: new ObjectId(),
+        type: SINGLE,
+        format: BLENDED,
+        trainees: [{ _id: traineeIds[0] }],
+        subProgram: { steps: [{ theoreticalDuration: 'PT3600S' }] },
+        slots: [{ step: new ObjectId() }],
+        operationsRepresentative: {
+          _id: new ObjectId(),
+          identity: { firstname: 'Jean', lastname: 'Opération' },
+          local: { email: 'jean.operation@compani.fr' },
+          contact: { phone: '0987654321', countryCode: '+33' },
+        },
+        contact,
+      };
+      findOne.returns(SinonMongoose.stubChainedQueries(course));
+      getCompanyAtCourseRegistrationList.returns([{ trainee: traineeIds[0], company: authCompanyId }]);
+
+      const result = await CourseHelper.getCourse(
+        { action: OPERATIONS, origin: WEBAPP },
+        { _id: course._id },
+        { role: { vendor: { name: 'vendor_admin' } }, company: { _id: new ObjectId() } }
+      );
+
+      expect(result.operationsRepresentative).toEqual({
+        _id: course.operationsRepresentative._id,
+        identity: { firstname: 'Jean', lastname: 'Opération' },
+        local: { email: 'test@compani.fr' },
+      });
+      expect(result.contact).toEqual({ _id: contact._id });
     });
 
     it('should return inter b2b course with trainees filtering on company (webapp)', async () => {
@@ -3109,7 +3192,7 @@ describe('getCourse', () => {
                 {
                   path: 'trainees',
                   select: 'identity.firstname identity.lastname local.email contact picture.link '
-                    + 'firstMobileConnectionDate loginCode',
+                    + 'firstMobileConnectionDate',
                   populate: { path: 'company' },
                 },
                 {
@@ -3132,7 +3215,7 @@ describe('getCourse', () => {
                 {
                   path: 'tutors',
                   select: 'identity.firstname identity.lastname contact local.email picture.link '
-                    + 'firstMobileConnectionDate loginCode',
+                    + 'firstMobileConnectionDate',
                 },
                 {
                   path: 'slots',
@@ -3354,6 +3437,14 @@ describe('getCourse', () => {
   });
 
   describe('PEDAGOGY', () => {
+    beforeEach(() => {
+      process.env.MANAGEMENT_COMPANI_EMAIL = 'test@compani.fr';
+    });
+
+    afterEach(() => {
+      process.env.MANAGEMENT_COMPANI_EMAIL = '';
+    });
+
     it('should return elearning course for trainee', async () => {
       const authCompanyId = new ObjectId();
       const loggedUser = {
@@ -3466,7 +3557,12 @@ describe('getCourse', () => {
             query: 'populate',
             args: [{ path: 'questionnaires' }],
           },
-          { query: 'select', args: ['_id misc format type trainees gSheetId certificateGenerationMode tradeName'] },
+          {
+            query: 'select',
+            args: [
+              '_id misc format type trainees gSheetId certificateGenerationMode tradeName operationsRepresentative',
+            ],
+          },
           { query: 'lean', args: [{ virtuals: true, autopopulate: true }] },
         ]
       );
@@ -3632,7 +3728,12 @@ describe('getCourse', () => {
             query: 'populate',
             args: [{ path: 'questionnaires' }],
           },
-          { query: 'select', args: ['_id misc format type trainees gSheetId certificateGenerationMode tradeName'] },
+          {
+            query: 'select',
+            args: [
+              '_id misc format type trainees gSheetId certificateGenerationMode tradeName operationsRepresentative',
+            ],
+          },
           { query: 'lean', args: [{ virtuals: true, autopopulate: true }] },
         ]
       );
@@ -3806,7 +3907,12 @@ describe('getCourse', () => {
             query: 'populate',
             args: [{ path: 'questionnaires' }],
           },
-          { query: 'select', args: ['_id misc format type trainees gSheetId certificateGenerationMode tradeName'] },
+          {
+            query: 'select',
+            args: [
+              '_id misc format type trainees gSheetId certificateGenerationMode tradeName operationsRepresentative',
+            ],
+          },
           { query: 'lean', args: [{ virtuals: true, autopopulate: true }] },
         ]
       );
@@ -3950,13 +4056,146 @@ describe('getCourse', () => {
             query: 'populate',
             args: [{ path: 'questionnaires' }],
           },
-          { query: 'select', args: ['_id misc format type trainees gSheetId certificateGenerationMode tradeName'] },
+          {
+            query: 'select',
+            args: [
+              '_id misc format type trainees gSheetId certificateGenerationMode tradeName operationsRepresentative',
+            ],
+          },
           { query: 'lean', args: [{ virtuals: true, autopopulate: true }] },
         ]
       );
 
       sinon.assert.notCalled(formatCourseWithProgress);
       sinon.assert.notCalled(attendanceCountDocuments);
+    });
+
+    it('should return generic contact infos if contact is operations representative of single course', async () => {
+      const loggedUser = { _id: new ObjectId(), company: { _id: new ObjectId() } };
+      const operationsRepresentativeId = new ObjectId();
+      const course = {
+        _id: new ObjectId(),
+        type: SINGLE,
+        subProgram: { isStrictlyELearning: false, steps: [] },
+        slots: [],
+        slotsToPlan: [],
+        trainers: [{ _id: loggedUser._id }],
+        trainees: [new ObjectId()],
+        operationsRepresentative: operationsRepresentativeId,
+        contact: {
+          _id: operationsRepresentativeId,
+          identity: { firstname: 'Jean', lastname: 'Opération' },
+          local: { email: 'jean.operation@compani.fr' },
+          contact: { phone: '0123456789', countryCode: '+33' },
+        },
+      };
+
+      findOne.returns(SinonMongoose.stubChainedQueries(course, ['populate', 'select', 'lean']));
+
+      const result = await CourseHelper.getCourse({ action: PEDAGOGY }, { _id: course._id }, loggedUser);
+
+      expect(result.contact).toEqual({
+        _id: operationsRepresentativeId,
+        identity: { firstname: 'Jean', lastname: 'Opération' },
+        local: { email: 'test@compani.fr' },
+      });
+      expect(result.operationsRepresentative).toBeUndefined();
+      SinonMongoose.calledOnceWithExactly(
+        findOne,
+        [
+          { query: 'findOne', args: [{ _id: course._id }] },
+          {
+            query: 'populate',
+            args: [{
+              path: 'subProgram',
+              select: 'program steps',
+              populate: [
+                { path: 'program', select: 'name image description learningGoals' },
+                {
+                  path: 'steps',
+                  select: 'name type activities theoreticalDuration',
+                  populate: {
+                    path: 'activities',
+                    select: 'name type cards activityHistories',
+                    populate: [
+                      { path: 'activityHistories', match: { user: loggedUser._id } },
+                      { path: 'cards', select: 'template' },
+                    ],
+                  },
+                },
+              ],
+            }],
+          },
+          {
+            query: 'populate',
+            args: [
+              {
+                path: 'slots',
+                select: 'startDate endDate step address meetingLink trainees trainers',
+                populate: { path: 'step', select: 'type durationCountedPerTrainer' },
+                options: { sort: { startDate: 1 } },
+              },
+            ],
+          },
+          { query: 'populate', args: [{ path: 'slotsToPlan', select: '_id' }] },
+          {
+            query: 'populate',
+            args: [{ path: 'trainers', select: 'identity.firstname identity.lastname biography picture' }],
+          },
+          { query: 'populate', args: [{ path: 'tutors', select: 'identity.firstname identity.lastname picture' }] },
+          {
+            query: 'populate',
+            args: [{ path: 'contact', select: 'identity.firstname identity.lastname contact local.email' }],
+          },
+          {
+            query: 'populate',
+            args: [{
+              path: 'attendanceSheets',
+              match: { $or: [{ trainee: loggedUser._id }, { 'slots.traineesSignature.traineeId': loggedUser._id }] },
+              options: { requestingOwnInfos: true },
+              populate: [
+                { path: 'slots.slotId', select: 'startDate endDate step' }, { path: 'trainer', select: 'identity' },
+              ],
+            }],
+          },
+          { query: 'populate', args: [{ path: 'questionnaires' }] },
+          {
+            query: 'select',
+            args: [
+              '_id misc format type trainees gSheetId certificateGenerationMode tradeName operationsRepresentative',
+            ],
+          },
+          { query: 'lean', args: [{ virtuals: true, autopopulate: true }] },
+        ]
+      );
+    });
+
+    it('should return contact infos if contact is not operations representative of single course', async () => {
+      const loggedUser = { _id: new ObjectId(), company: { _id: new ObjectId() } };
+      const contact = {
+        _id: loggedUser._id,
+        identity: { firstname: 'Paul', lastname: 'Formateur' },
+        local: { email: 'paul.formateur@compani.fr' },
+        contact: { phone: '0123456789', countryCode: '+33' },
+      };
+      const course = {
+        _id: new ObjectId(),
+        type: SINGLE,
+        subProgram: { isStrictlyELearning: false, steps: [] },
+        slots: [],
+        slotsToPlan: [],
+        trainers: [{ _id: loggedUser._id }],
+        trainees: [new ObjectId()],
+        operationsRepresentative: new ObjectId(),
+        contact,
+      };
+
+      findOne.returns(SinonMongoose.stubChainedQueries(course, ['populate', 'select', 'lean']));
+
+      const result = await CourseHelper.getCourse({ action: PEDAGOGY }, { _id: course._id }, loggedUser);
+
+      expect(result.contact).toEqual(contact);
+      expect(result.operationsRepresentative).toBeUndefined();
     });
 
     it('should return course as tutor', async () => {
@@ -4093,7 +4332,12 @@ describe('getCourse', () => {
             query: 'populate',
             args: [{ path: 'questionnaires' }],
           },
-          { query: 'select', args: ['_id misc format type trainees gSheetId certificateGenerationMode tradeName'] },
+          {
+            query: 'select',
+            args: [
+              '_id misc format type trainees gSheetId certificateGenerationMode tradeName operationsRepresentative',
+            ],
+          },
           { query: 'lean', args: [{ virtuals: true, autopopulate: true }] },
         ]
       );
@@ -4369,7 +4613,7 @@ describe('getCourseFollowUp', () => {
             populate:
               {
                 path: 'steps',
-                select: 'name activities type',
+                select: 'name activities type theoreticalDuration',
                 populate: {
                   path: 'activities',
                   select: 'name type',
@@ -4440,7 +4684,7 @@ describe('getCourseFollowUp', () => {
             select: 'name steps',
             populate: {
               path: 'steps',
-              select: 'name activities type',
+              select: 'name activities type theoreticalDuration',
               populate: {
                 path: 'activities',
                 select: 'name type',
@@ -4529,7 +4773,7 @@ describe('getCourseFollowUp', () => {
             select: 'name steps',
             populate: {
               path: 'steps',
-              select: 'name activities type',
+              select: 'name activities type theoreticalDuration',
               populate: {
                 path: 'activities',
                 select: 'name type',
@@ -4603,7 +4847,7 @@ describe('getCourseFollowUp', () => {
             select: 'name steps',
             populate: {
               path: 'steps',
-              select: 'name activities type',
+              select: 'name activities type theoreticalDuration',
               populate: {
                 path: 'activities',
                 select: 'name type',
@@ -4661,7 +4905,7 @@ describe('getCourseFollowUp', () => {
             select: 'name steps',
             populate: {
               path: 'steps',
-              select: 'name activities type',
+              select: 'name activities type theoreticalDuration',
               populate: {
                 path: 'activities',
                 select: 'name type',
@@ -4674,7 +4918,7 @@ describe('getCourseFollowUp', () => {
           query: 'populate',
           args: [{
             path: 'trainees',
-            select: 'identity.firstname identity.lastname firstMobileConnectionDate loginCode',
+            select: 'identity.firstname identity.lastname firstMobileConnectionDate',
             populate: { path: 'company' },
           }],
         },
@@ -4914,8 +5158,6 @@ describe('updateCourse', () => {
   let createHistoryOnEstimatedStartDateEdition;
   let courseFindOne;
   let createHistoryOnCourseInterruptionOrRestart;
-  let courseBillFind;
-  let courseBillUpdateOne;
   const credentials = { _id: new ObjectId() };
   beforeEach(() => {
     courseFindOneAndUpdate = sinon.stub(Course, 'findOneAndUpdate');
@@ -4926,16 +5168,12 @@ describe('updateCourse', () => {
     courseFindOne = sinon.stub(Course, 'findOne');
     createHistoryOnCourseInterruptionOrRestart = sinon
       .stub(CourseHistoriesHelper, 'createHistoryOnCourseInterruptionOrRestart');
-    courseBillFind = sinon.stub(CourseBill, 'find');
-    courseBillUpdateOne = sinon.stub(CourseBill, 'updateOne');
   });
   afterEach(() => {
     courseFindOneAndUpdate.restore();
     createHistoryOnEstimatedStartDateEdition.restore();
     courseFindOne.restore();
     createHistoryOnCourseInterruptionOrRestart.restore();
-    courseBillFind.restore();
-    courseBillUpdateOne.restore();
   });
 
   it('should update a field in intra course', async () => {
@@ -4956,8 +5194,6 @@ describe('updateCourse', () => {
         { query: 'lean' },
       ]
     );
-    sinon.assert.notCalled(courseBillFind);
-    sinon.assert.notCalled(courseBillUpdateOne);
   });
 
   it('should remove contact field in intra course', async () => {
@@ -4982,8 +5218,6 @@ describe('updateCourse', () => {
         { query: 'lean' },
       ]
     );
-    sinon.assert.notCalled(courseBillFind);
-    sinon.assert.notCalled(courseBillUpdateOne);
   });
 
   it('should remove certified trainees', async () => {
@@ -5007,8 +5241,6 @@ describe('updateCourse', () => {
         { query: 'lean' },
       ]
     );
-    sinon.assert.notCalled(courseBillFind);
-    sinon.assert.notCalled(courseBillUpdateOne);
   });
 
   it('should unarchive course', async () => {
@@ -5032,8 +5264,6 @@ describe('updateCourse', () => {
         { query: 'lean' },
       ]
     );
-    sinon.assert.notCalled(courseBillFind);
-    sinon.assert.notCalled(courseBillUpdateOne);
   });
 
   it('should update estimatedStartDate and create history', async () => {
@@ -5063,8 +5293,6 @@ describe('updateCourse', () => {
       '2022-11-18T10:20:00.000Z',
       '2022-11-02T18:00:43.000Z'
     );
-    sinon.assert.notCalled(courseBillFind);
-    sinon.assert.notCalled(courseBillUpdateOne);
   });
 
   it('should update estimatedStartDate with same value and NOT create history', async () => {
@@ -5088,8 +5316,6 @@ describe('updateCourse', () => {
       ]
     );
     sinon.assert.notCalled(createHistoryOnEstimatedStartDateEdition);
-    sinon.assert.notCalled(courseBillFind);
-    sinon.assert.notCalled(courseBillUpdateOne);
   });
 
   it('should remove salesRepresentative field', async () => {
@@ -5113,8 +5339,6 @@ describe('updateCourse', () => {
         { query: 'lean' },
       ]
     );
-    sinon.assert.notCalled(courseBillFind);
-    sinon.assert.notCalled(courseBillUpdateOne);
   });
 
   it('should push new price for company', async () => {
@@ -5145,8 +5369,6 @@ describe('updateCourse', () => {
         { query: 'lean' },
       ]
     );
-    sinon.assert.notCalled(courseBillFind);
-    sinon.assert.notCalled(courseBillUpdateOne);
   });
 
   it('should update price for company', async () => {
@@ -5179,8 +5401,6 @@ describe('updateCourse', () => {
         { query: 'lean' },
       ]
     );
-    sinon.assert.notCalled(courseBillFind);
-    sinon.assert.notCalled(courseBillUpdateOne);
   });
 
   it('should interrupt the course', async () => {
@@ -5212,14 +5432,12 @@ describe('updateCourse', () => {
     );
     sinon.assert.calledOnceWithExactly(
       createHistoryOnCourseInterruptionOrRestart,
-      { courseId, action: COURSE_INTERRUPTION },
+      { courseId, action: COURSE_INTERRUPTION, interruptionDate: '2025-01-06T10:20:00.000Z' },
       credentials._id
     );
-    sinon.assert.notCalled(courseBillFind);
-    sinon.assert.notCalled(courseBillUpdateOne);
   });
 
-  it('should restart an interrupted course (without bills on interruption period)', async () => {
+  it('should restart an interrupted course', async () => {
     const courseId = new ObjectId();
     const payload = { interruptionDate: '2025-04-22T10:20:00.000Z' };
     const courseFromDb = {
@@ -5231,7 +5449,6 @@ describe('updateCourse', () => {
     };
 
     courseFindOne.returns(SinonMongoose.stubChainedQueries(courseFromDb, ['lean']));
-    courseBillFind.returns(SinonMongoose.stubChainedQueries([], ['setOptions', 'lean']));
     courseFindOneAndUpdate.returns(SinonMongoose.stubChainedQueries(courseFromDb, ['lean']));
 
     await CourseHelper.updateCourse(courseId, payload, credentials);
@@ -5265,189 +5482,15 @@ describe('updateCourse', () => {
     );
     sinon.assert.calledOnceWithExactly(
       createHistoryOnCourseInterruptionOrRestart,
-      { courseId, action: COURSE_RESTART },
+      { courseId, action: COURSE_RESTART, interruptionDate: '2025-04-22T10:20:00.000Z' },
       credentials._id
-    );
-    SinonMongoose.calledOnceWithExactly(
-      courseBillFind,
-      [
-        {
-          query: 'find',
-          args: [{ course: courseId, maturityDate: { $gte: '2025-03-21T23:00:00.000Z' } }],
-        },
-        { query: 'setOptions', args: [{ isVendorUser: true }] },
-        { query: 'lean' },
-      ]
-    );
-    sinon.assert.notCalled(courseBillUpdateOne);
-  });
-
-  it('should restart an interrupted course (with bills on interruption period)', async () => {
-    const courseId = new ObjectId();
-    const payload = { interruptionDate: '2025-04-22T10:20:00.000Z' };
-    const courseFromDb = {
-      _id: courseId,
-      interruptionDates: [
-        { startDate: '2024-01-06T10:20:00.000Z', endDate: '2024-01-12T10:20:00.000Z' },
-        { startDate: '2025-03-22T10:20:00.000Z' },
-      ],
-    };
-    const billIds = [new ObjectId(), new ObjectId()];
-    const bills = [
-      { _id: billIds[0], course: courseId, maturityDate: '2025-04-01T10:20:00.000Z' },
-      { _id: billIds[1], course: courseId, maturityDate: '2025-05-03T10:20:00.000Z' },
-    ];
-
-    courseFindOne.returns(SinonMongoose.stubChainedQueries(courseFromDb, ['lean']));
-    courseBillFind.returns(SinonMongoose.stubChainedQueries(bills, ['setOptions', 'lean']));
-    courseFindOneAndUpdate.returns(SinonMongoose.stubChainedQueries(courseFromDb, ['lean']));
-
-    await CourseHelper.updateCourse(courseId, payload, credentials);
-
-    sinon.assert.notCalled(createHistoryOnEstimatedStartDateEdition);
-    SinonMongoose.calledOnceWithExactly(
-      courseFindOne,
-      [
-        { query: 'findOne', args: [{ _id: courseId }, { interruptionDates: 1 }] },
-        { query: 'lean' },
-      ]);
-    SinonMongoose.calledOnceWithExactly(
-      courseFindOneAndUpdate,
-      [
-        {
-          query: 'findOneAndUpdate',
-          args: [
-            { _id: courseId },
-            {
-              $set: {
-                interruptionDates: [
-                  { startDate: '2024-01-06T10:20:00.000Z', endDate: '2024-01-12T10:20:00.000Z' },
-                  { startDate: '2025-03-22T10:20:00.000Z', endDate: '2025-04-22T10:20:00.000Z' },
-                ],
-              },
-            },
-          ],
-        },
-        { query: 'lean' },
-      ]
-    );
-    sinon.assert.calledOnceWithExactly(
-      createHistoryOnCourseInterruptionOrRestart,
-      { courseId, action: COURSE_RESTART },
-      credentials._id
-    );
-    SinonMongoose.calledOnceWithExactly(
-      courseBillFind,
-      [
-        {
-          query: 'find',
-          args: [{ course: courseId, maturityDate: { $gte: '2025-03-21T23:00:00.000Z' } }],
-        },
-        { query: 'setOptions', args: [{ isVendorUser: true }] },
-        { query: 'lean' },
-      ]
-    );
-    sinon.assert.calledWithExactly(
-      courseBillUpdateOne.getCall(0),
-      { _id: billIds[0] },
-      { $set: { maturityDate: '2025-05-02T21:40:00.000Z' } }
-    );
-    sinon.assert.calledWithExactly(
-      courseBillUpdateOne.getCall(1),
-      { _id: billIds[1] },
-      { $set: { maturityDate: '2025-06-03T21:40:00.000Z' } }
-    );
-  });
-
-  it('should restart an interrupted SINGLE course (with bills on interruption period)', async () => {
-    const courseId = new ObjectId();
-    const traineeId = new ObjectId();
-    const trainerId = new ObjectId();
-    const payload = { interruptionDate: '2025-04-22T10:20:00.000Z' };
-    const courseFromDb = {
-      _id: courseId,
-      type: SINGLE,
-      interruptionDates: [
-        { startDate: '2024-01-06T10:20:00.000Z', endDate: '2024-01-12T10:20:00.000Z' },
-        { startDate: '2025-03-22T10:20:00.000Z' },
-      ],
-    };
-    const billIds = [new ObjectId(), new ObjectId()];
-    const bills = [
-      { _id: billIds[0], course: courseId, maturityDate: '2025-04-01T10:20:00.000Z' },
-      { _id: billIds[1], course: courseId, maturityDate: '2025-05-03T10:20:00.000Z' },
-    ];
-    const courseWithTraineesAndTrainers = {
-      _id: courseId,
-      trainees: [{ _id: traineeId, identity: { firstname: 'Jean', lastname: 'Dupont' } }],
-      trainers: [{ _id: trainerId, identity: { firstname: 'Marie', lastname: 'Martin' } }],
-    };
-
-    courseFindOne.onCall(0).returns(SinonMongoose.stubChainedQueries(courseFromDb, ['lean']));
-    courseFindOne.onCall(1).returns(SinonMongoose.stubChainedQueries(courseWithTraineesAndTrainers));
-    courseBillFind.returns(SinonMongoose.stubChainedQueries(bills, ['setOptions', 'lean']));
-    courseFindOneAndUpdate.returns(SinonMongoose.stubChainedQueries(courseFromDb, ['lean']));
-
-    await CourseHelper.updateCourse(courseId, payload, credentials);
-
-    sinon.assert.calledOnceWithExactly(
-      createHistoryOnCourseInterruptionOrRestart,
-      { courseId, action: COURSE_RESTART },
-      credentials._id
-    );
-    SinonMongoose.calledOnceWithExactly(
-      courseBillFind,
-      [
-        {
-          query: 'find',
-          args: [{ course: courseId, maturityDate: { $gte: '2025-03-21T23:00:00.000Z' } }],
-        },
-        { query: 'setOptions', args: [{ isVendorUser: true }] },
-        { query: 'lean' },
-      ]
-    );
-    SinonMongoose.calledWithExactly(
-      courseFindOne,
-      [
-        { query: 'findOne', args: [{ _id: courseId }, { trainees: 1, trainers: 1 }] },
-        { query: 'populate', args: [{ path: 'trainees', select: 'identity' }] },
-        { query: 'populate', args: [{ path: 'trainers', select: 'identity' }] },
-        { query: 'lean' },
-      ],
-      1
-    );
-    sinon.assert.calledWithExactly(
-      courseBillUpdateOne.getCall(0),
-      { _id: billIds[0] },
-      {
-        $set: {
-          maturityDate: '2025-05-02T21:40:00.000Z',
-          'mainFee.description': 'Facture liée à des frais pédagogiques \r\n'
-            + 'Contrat de professionnalisation \r\n'
-            + 'ACCOMPAGNEMENT mai 2025 \r\n'
-            + 'Nom de l\'apprenant·e: Jean DUPONT \r\n'
-            + 'Nom du / des intervenants: Marie MARTIN',
-        },
-      }
-    );
-    sinon.assert.calledWithExactly(
-      courseBillUpdateOne.getCall(1),
-      { _id: billIds[1] },
-      {
-        $set: {
-          maturityDate: '2025-06-03T21:40:00.000Z',
-          'mainFee.description': 'Facture liée à des frais pédagogiques \r\n'
-            + 'Contrat de professionnalisation \r\n'
-            + 'ACCOMPAGNEMENT juin 2025 \r\n'
-            + 'Nom de l\'apprenant·e: Jean DUPONT \r\n'
-            + 'Nom du / des intervenants: Marie MARTIN',
-        },
-      }
     );
   });
 });
 
 describe('deleteCourse', () => {
+  let courseFindOne;
+  let deleteStudyTrack;
   let deleteCourse;
   let deleteCourseBill;
   let deleteCourseSmsHistory;
@@ -5461,6 +5504,8 @@ describe('deleteCourse', () => {
   let deleteCourseFile;
 
   beforeEach(() => {
+    courseFindOne = sinon.stub(Course, 'findOne');
+    deleteStudyTrack = sinon.stub(StudyTrack, 'deleteOne');
     deleteCourse = sinon.stub(Course, 'deleteOne');
     deleteCourseBill = sinon.stub(CourseBill, 'deleteMany');
     deleteCourseSmsHistory = sinon.stub(CourseSmsHistory, 'deleteMany');
@@ -5474,6 +5519,8 @@ describe('deleteCourse', () => {
     deleteCourseFile = sinon.stub(GCloudStorageHelper, 'deleteCourseFile');
   });
   afterEach(() => {
+    courseFindOne.restore();
+    deleteStudyTrack.restore();
     deleteCourse.restore();
     deleteCourseBill.restore();
     deleteCourseSmsHistory.restore();
@@ -5489,6 +5536,7 @@ describe('deleteCourse', () => {
 
   it('should delete course and sms history', async () => {
     const courseId = new ObjectId();
+    const studyTrackId = new ObjectId();
     const trainingContractList = [{ _id: new ObjectId() }, { _id: new ObjectId() }];
     const trainerMissionIds = [new ObjectId(), new ObjectId()];
     const trainerMissions = [
@@ -5496,11 +5544,17 @@ describe('deleteCourse', () => {
       { _id: trainerMissionIds[1], file: { publicId: '5678' } },
     ];
 
+    courseFindOne.returns(SinonMongoose.stubChainedQueries({ _id: courseId, studyTrack: studyTrackId }, ['lean']));
     findTrainingContract.returns(SinonMongoose.stubChainedQueries(trainingContractList, ['setOptions', 'lean']));
     findTrainerMission.returns(SinonMongoose.stubChainedQueries(trainerMissions, ['lean']));
 
     await CourseHelper.deleteCourse(courseId);
 
+    SinonMongoose.calledOnceWithExactly(
+      courseFindOne,
+      [{ query: 'findOne', args: [{ _id: courseId }, { studyTrack: 1 }] }, { query: 'lean' }]
+    );
+    sinon.assert.calledOnceWithExactly(deleteStudyTrack, { _id: studyTrackId, isReusable: { $ne: true } });
     sinon.assert.calledOnceWithExactly(deleteCourse, { _id: courseId });
     sinon.assert.calledOnceWithExactly(
       deleteCourseBill,
@@ -5726,7 +5780,10 @@ describe('addTrainee', () => {
       [
         {
           query: 'findOne',
-          args: [{ _id: user._id }, { formationExpoTokenList: 1, firstMobileConnectionDate: 1, loginCode: 1 }],
+          args: [
+            { _id: user._id },
+            { formationExpoTokenList: 1, firstMobileConnectionDate: 1, loginCode: 1, 'local.password': 1 },
+          ],
         },
         { query: 'lean' },
       ]
@@ -5768,7 +5825,10 @@ describe('addTrainee', () => {
       [
         {
           query: 'findOne',
-          args: [{ _id: user._id }, { formationExpoTokenList: 1, firstMobileConnectionDate: 1, loginCode: 1 }],
+          args: [
+            { _id: user._id },
+            { formationExpoTokenList: 1, firstMobileConnectionDate: 1, loginCode: 1, 'local.password': 1 },
+          ],
         },
         { query: 'lean' },
       ]
@@ -5780,6 +5840,21 @@ describe('addTrainee', () => {
     );
     sinon.assert.calledOnceWithExactly(sendBlendedCourseRegistrationNotification, user, course._id);
     sinon.assert.notCalled(userUpdateOne);
+  });
+
+  it('should register an existing user with a password to course and not create loginCode', async () => {
+    const user = { _id: new ObjectId(), formationExpoTokenList: 'ExponentPushToken[bla]', local: { password: 'hash' } };
+    const course = { _id: new ObjectId(), misc: 'Test', type: INTRA, companies: [new ObjectId()] };
+    const payload = { trainee: user._id };
+    const credentials = { _id: new ObjectId(), company: { _id: new ObjectId() } };
+
+    userFindOne.returns(SinonMongoose.stubChainedQueries(user, ['lean']));
+    courseFindOneAndUpdate.returns(course);
+
+    await CourseHelper.addTrainee(course._id, payload, credentials);
+
+    sinon.assert.notCalled(userUpdateOne);
+    sinon.assert.calledOnceWithExactly(sendBlendedCourseRegistrationNotification, user, course._id);
   });
 
   it('should register an existing user to course (INTRA) and create loginCode in db', async () => {
@@ -5805,7 +5880,10 @@ describe('addTrainee', () => {
       [
         {
           query: 'findOne',
-          args: [{ _id: user._id }, { formationExpoTokenList: 1, firstMobileConnectionDate: 1, loginCode: 1 }],
+          args: [
+            { _id: user._id },
+            { formationExpoTokenList: 1, firstMobileConnectionDate: 1, loginCode: 1, 'local.password': 1 },
+          ],
         },
         { query: 'lean' },
       ]
@@ -8377,7 +8455,10 @@ describe('generateCompletionCertificates', () => {
               },
               {
                 _id: new ObjectId(),
-                activityHistories: [{ _id: new ObjectId(), user: traineesIds[0], duration: 'PT100S' }],
+                activityHistories: [
+                  { _id: new ObjectId(), user: traineesIds[0], duration: 'PT100S' },
+                  { _id: new ObjectId(), user: traineesIds[0] },
+                ],
               },
             ],
           },
@@ -10193,12 +10274,38 @@ describe('addTutor', () => {
           query: 'findOne',
           args: [
             { _id: tutorId },
-            { firstMobileConnectionDate: 1, loginCode: 1, identity: 1, contact: 1, 'local.email': 1 },
+            {
+              firstMobileConnectionDate: 1,
+              loginCode: 1,
+              identity: 1,
+              contact: 1,
+              'local.email': 1,
+              'local.password': 1,
+            },
           ],
         },
         { query: 'lean' },
       ]
     );
+  });
+
+  it('should add tutor with a password to course and not create loginCode', async () => {
+    const tutorId = new ObjectId();
+    const course = { _id: new ObjectId(), misc: 'Test', tutors: [new ObjectId()] };
+    const tutor = {
+      _id: tutorId,
+      identity: { firstname: 'Jeanne', lastname: 'Tutor' },
+      local: { email: 'tutor@email.com', password: 'hash' },
+    };
+
+    emailAddTutor.returns('email sent');
+    courseFindOneAndUpdate.returns(SinonMongoose.stubChainedQueries(course, ['lean']));
+    userFindOne.returns(SinonMongoose.stubChainedQueries(tutor, ['lean']));
+
+    await CourseHelper.addTutor(course._id, { tutor: tutorId });
+
+    sinon.assert.notCalled(userUpdateOne);
+    sinon.assert.calledOnceWithExactly(emailAddTutor, course._id, tutorId);
   });
 
   it('should add tutor to course (with connection infos and gSheetId)', async () => {
@@ -10244,7 +10351,14 @@ describe('addTutor', () => {
           query: 'findOne',
           args: [
             { _id: tutorId },
-            { firstMobileConnectionDate: 1, loginCode: 1, identity: 1, contact: 1, 'local.email': 1 },
+            {
+              firstMobileConnectionDate: 1,
+              loginCode: 1,
+              identity: 1,
+              contact: 1,
+              'local.email': 1,
+              'local.password': 1,
+            },
           ],
         },
         { query: 'lean' },
@@ -10388,8 +10502,10 @@ describe('uploadSingleCourseCSV', () => {
   let createUser;
   let createCourse;
   let addTrainer;
+  let createCourseStudyTrack;
 
   beforeEach(() => {
+    createCourseStudyTrack = sinon.stub(StudyTracksHelper, 'createCourseStudyTrack');
     companyFindOne = sinon.stub(Company, 'findOne');
     courseCountDocuments = sinon.stub(Course, 'countDocuments');
     userCompanyCountDocuments = sinon.stub(UserCompany, 'countDocuments');
@@ -10409,6 +10525,7 @@ describe('uploadSingleCourseCSV', () => {
     createUserCompany.restore();
     createCourse.restore();
     addTrainer.restore();
+    createCourseStudyTrack.restore();
   });
 
   it('should create course with new trainee and new company', async () => {
@@ -10416,6 +10533,7 @@ describe('uploadSingleCourseCSV', () => {
     const userId = new ObjectId();
     const companyId = new ObjectId();
     const subProgramId = new ObjectId();
+    const studyTrackId = new ObjectId();
     const operationsRepresentativeId = new ObjectId();
     const courseId = new ObjectId();
     const coach = { _id: new ObjectId(), name: 'Jean COACH', email: 'coach@compani.fr', phone: '+33123456789' };
@@ -10427,6 +10545,7 @@ describe('uploadSingleCourseCSV', () => {
         'local.email': 'jean.todt@suffix.fr',
         company: 'Company',
         subProgram: subProgramId,
+        studyTrack: studyTrackId,
         operationsRepresentative: operationsRepresentativeId,
         coach,
         architect,
@@ -10476,6 +10595,7 @@ describe('uploadSingleCourseCSV', () => {
 
     sinon.assert.calledOnceWithExactly(createCompany, { name: 'Company' });
     sinon.assert.calledOnceWithExactly(createCourse, payload, credentials);
+    sinon.assert.calledOnceWithExactly(createCourseStudyTrack, studyTrackId, courseId);
     sinon.assert.calledWithExactly(
       addTrainer.getCall(0),
       courseId,
@@ -10553,6 +10673,7 @@ describe('uploadSingleCourseCSV', () => {
     sinon.assert.calledOnceWithExactly(createUserCompany, { user: userId, company: companyId });
     sinon.assert.notCalled(createUser);
     sinon.assert.notCalled(addTrainer);
+    sinon.assert.notCalled(createCourseStudyTrack);
   });
 
   it('should create course with existing company', async () => {
@@ -10616,6 +10737,7 @@ describe('uploadSingleCourseCSV', () => {
     sinon.assert.notCalled(addTrainer);
     sinon.assert.notCalled(userCompanyCountDocuments);
     sinon.assert.notCalled(createUserCompany);
+    sinon.assert.notCalled(createCourseStudyTrack);
   });
 
   it('should not create course', async () => {
@@ -10659,6 +10781,7 @@ describe('uploadSingleCourseCSV', () => {
       courseCountDocuments,
       { trainees: userId, type: SINGLE, subProgram: subProgramId }
     );
+    sinon.assert.notCalled(createCourseStudyTrack);
   });
 });
 
