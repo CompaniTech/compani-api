@@ -1,3 +1,4 @@
+const crypto = require('crypto');
 const { v4: uuidv4 } = require('uuid');
 const { ObjectId } = require('mongodb');
 const Card = require('../../../src/models/Card');
@@ -83,7 +84,6 @@ const helperFromOtherCompany = {
   identity: { firstname: 'Guigui', lastname: 'toto' },
   local: { email: 'othercompany@alenvi.io' },
   role: { client: helperRoleId },
-  refreshToken: uuidv4(),
   origin: WEBAPP,
 };
 
@@ -92,7 +92,6 @@ const coachFromOtherCompany = {
   identity: { firstname: 'Arnaud', lastname: 'toto' },
   local: { email: 'othercompanycoach@alenvi.io' },
   role: { client: coachRoleId },
-  refreshToken: uuidv4(),
   origin: WEBAPP,
 };
 
@@ -101,7 +100,6 @@ const auxiliaryFromOtherCompany = {
   identity: { firstname: 'Philou', lastname: 'toto' },
   local: { email: 'othercompanyauxiliary@alenvi.io' },
   role: { client: auxiliaryRoleId },
-  refreshToken: uuidv4(),
   origin: WEBAPP,
 };
 
@@ -109,7 +107,6 @@ const traineeWhoLeftCompanyWithoutSubscription = {
   _id: new ObjectId(),
   identity: { firstname: 'trainee_changed_company', lastname: 'test' },
   local: { email: 'trainee_changed_company@alenvi.io' },
-  refreshToken: uuidv4(),
   origin: WEBAPP,
 };
 
@@ -125,13 +122,23 @@ const contractId = new ObjectId();
 const contractNotStartedId = new ObjectId();
 const endedContractId = new ObjectId();
 
+const hashToken = token => crypto.createHash('sha256').update(token).digest('hex');
+const sessionIds = { valid: uuidv4(), current: uuidv4(), otherDevice: uuidv4(), expired: uuidv4() };
+const refreshTokens = {
+  valid: `${sessionIds.valid}.${uuidv4()}`,
+  current: `${sessionIds.current}.${uuidv4()}`,
+  previous: `${sessionIds.current}.${uuidv4()}`,
+  twoGenerationsOld: `${sessionIds.current}.${uuidv4()}`,
+  otherDevice: `${sessionIds.otherDevice}.${uuidv4()}`,
+  expired: `${sessionIds.expired}.${uuidv4()}`,
+};
+
 const usersSeedList = [
   { // 0
     _id: new ObjectId(),
     identity: { firstname: 'Auxiliary', lastname: 'Black' },
     local: { email: 'black@alenvi.io', password: '123456!eR' },
     role: { client: auxiliaryRoleId },
-    refreshToken: uuidv4(),
     administrative: { certificates: [{ driveId: '1234567890' }], driveFolder: { driveId: '0987654321' } },
     contact: {
       phone: '0987654321',
@@ -155,18 +162,37 @@ const usersSeedList = [
     identity: { firstname: 'Auxiliary', lastname: 'White' },
     local: { email: 'white@alenvi.io' },
     role: { client: auxiliaryRoleId },
-    refreshToken: uuidv4(),
+    refreshSessions: [{
+      sessionId: sessionIds.valid,
+      tokenHash: hashToken(refreshTokens.valid),
+      createdAt: CompaniDate().toISO(),
+      lastUseAt: CompaniDate().toISO(),
+    }],
     administrative: { certificates: [{ driveId: '1234567890' }], driveFolder: { driveId: '0987654321' } },
     origin: WEBAPP,
     formationExpoTokenList: ['ExponentPushToken[jeSuisUnAutreIdExpo]'],
     loginCode: '4321',
-    loginCodeLock: { attempts: 2, count: 1, lockedUntil: new Date('2021-01-25T10:05:00.000Z') },
+    loginCodeLock: { attempts: 2, count: 1, lockedUntil: '2021-01-25T10:05:00.000Z' },
   },
   { // 2
     _id: new ObjectId(),
     identity: { firstname: 'Coach3', lastname: 'Kitty' },
     local: { email: 'kitty@alenvi.io' },
-    refreshToken: uuidv4(),
+    refreshSessions: [
+      {
+        sessionId: sessionIds.current,
+        tokenHash: hashToken(refreshTokens.current),
+        previousTokenHash: hashToken(refreshTokens.previous),
+        createdAt: '2021-01-25T09:00:00.000Z',
+        lastUseAt: '2021-01-25T10:00:00.000Z',
+      },
+      {
+        sessionId: sessionIds.otherDevice,
+        tokenHash: hashToken(refreshTokens.otherDevice),
+        createdAt: '2021-01-25T08:00:00.000Z',
+        lastUseAt: '2021-01-25T10:00:00.000Z',
+      },
+    ],
     role: { client: coachRoleId },
     inactivityDate: '2018-11-01T12:52:27.461Z',
     origin: WEBAPP,
@@ -175,20 +201,24 @@ const usersSeedList = [
     _id: new ObjectId(),
     identity: { firstname: 'Helper1', lastname: 'Carolyn' },
     local: { email: 'carolyn@alenvi.io', password: '123456!eR' },
-    refreshToken: uuidv4(),
     role: { client: helperRoleId },
     contracts: [new ObjectId()],
     passwordToken: { token: uuidv4(), expiresIn: new Date('2020-01-20').getTime() + 3600000 },
     origin: WEBAPP,
     loginCode: '1234',
-    passwordLock: { attempts: 4, count: 1, lockedUntil: new Date('2021-01-25T10:05:00.000Z') },
+    passwordLock: { attempts: 4, count: 1, lockedUntil: '2021-01-25T10:05:00.000Z' },
   },
   { // 4
     _id: new ObjectId(),
     identity: { firstname: 'Auxiliary2', lastname: 'Yellow' },
     local: { email: 'aux@alenvi.io' },
     role: { client: planningReferentRoleId },
-    refreshToken: uuidv4(),
+    refreshSessions: [{
+      sessionId: sessionIds.expired,
+      tokenHash: hashToken(refreshTokens.expired),
+      createdAt: '2021-01-01T09:00:00.000Z',
+      lastUseAt: '2021-01-25T10:00:00.000Z',
+    }],
     contracts: [endedContractId, contractNotStartedId],
     administrative: { certificates: [{ driveId: '1234567890' }], driveFolder: { driveId: '0987654321' } },
     origin: WEBAPP,
@@ -198,7 +228,6 @@ const usersSeedList = [
     identity: { firstname: 'AuxiliaryWithoutCompany', lastname: 'Green' },
     local: { email: 'withouCompany@alenvi.io' },
     role: { client: auxiliaryWithoutCompanyRoleId },
-    refreshToken: uuidv4(),
     administrative: { certificates: [{ driveId: '1234567890' }], driveFolder: { driveId: '0987654321' } },
     origin: WEBAPP,
   },
@@ -206,7 +235,6 @@ const usersSeedList = [
     _id: new ObjectId(),
     identity: { firstname: 'adminion', lastname: 'Mitty' },
     local: { email: 'cae@alenvi.io' },
-    refreshToken: uuidv4(),
     role: { client: clientAdminRoleId },
     origin: WEBAPP,
   },
@@ -214,21 +242,18 @@ const usersSeedList = [
     _id: new ObjectId(),
     identity: { firstname: 'no_role_trainee', lastname: 'test' },
     local: { email: 'no_role_trainee@alenvi.io' },
-    refreshToken: uuidv4(),
     origin: WEBAPP,
   },
   { // 8
     _id: new ObjectId(),
     identity: { firstname: 'trainee_to_auxiliary', lastname: 'etst' },
     local: { email: 'trainee_to_auxiliary@alenvi.io' },
-    refreshToken: uuidv4(),
     origin: WEBAPP,
   },
   { // 9
     _id: new ObjectId(),
     identity: { firstname: 'user_without_company', lastname: 'test' },
     local: { email: 'user_without_company@alenvi.io' },
-    refreshToken: uuidv4(),
     origin: WEBAPP,
   },
   { // 10
@@ -236,7 +261,6 @@ const usersSeedList = [
     identity: { firstname: 'vendor', lastname: 'test' },
     local: { email: 'vendor@alenvi.io' },
     role: { vendor: vendorAdminRoleId },
-    refreshToken: uuidv4(),
     origin: WEBAPP,
   },
   { // 11
@@ -244,7 +268,6 @@ const usersSeedList = [
     identity: { firstname: 'trainer', lastname: 'no_company' },
     local: { email: 'traisner_no_company@compani.io' },
     role: { vendor: trainerRoleId },
-    refreshToken: uuidv4(),
     origin: WEBAPP,
     iban: 'FR9210096000302523177152Q14',
     bic: 'BPCEFRPP',
@@ -252,7 +275,6 @@ const usersSeedList = [
   { // 12
     _id: new ObjectId(),
     identity: { firstname: 'norole', lastname: 'no_company' },
-    refreshToken: uuidv4(),
     local: { email: 'norole.nocompany@userseed.fr', password: 'fdsf5P56D' },
     contact: { phone: '0798640728', countryCode: '+33' },
     picture: { link: 'qwertyuio', pictureId: 'poiuytrew' },
@@ -263,14 +285,12 @@ const usersSeedList = [
     _id: new ObjectId(),
     identity: { firstname: 'future_traine', lastname: 'test' },
     local: { email: 'future_trainee@alenvi.io' },
-    refreshToken: uuidv4(),
     origin: WEBAPP,
   },
   { // 14 trainee twice in same company and detach from both
     _id: new ObjectId(),
     identity: { firstname: 'twice in same', lastname: 'company' },
     local: { email: 'twice@alenvi.io' },
-    refreshToken: uuidv4(),
     origin: WEBAPP,
   },
 ];
@@ -447,9 +467,9 @@ const activityHistoryList = [
     _id: new ObjectId(),
     activity: activityList[0]._id,
     user: usersSeedList[12]._id,
-    date: new Date('2021-01-25T10:05:32.582Z'),
-    createdAt: new Date('2021-01-25T10:05:32.582Z'),
-    updatedAt: new Date('2021-01-25T10:05:32.582Z'),
+    date: '2021-01-25T10:05:32.582Z',
+    createdAt: '2021-01-25T10:05:32.582Z',
+    updatedAt: '2021-01-25T10:05:32.582Z',
     questionnaireAnswersList: [],
     quizzAnswersList: [],
   },
@@ -457,9 +477,9 @@ const activityHistoryList = [
     _id: new ObjectId(),
     activity: activityList[0]._id,
     user: usersSeedList[12]._id,
-    date: new Date('2020-03-10T09:00:00.000Z'),
-    createdAt: new Date('2020-03-10T09:00:00.000Z'),
-    updatedAt: new Date('2020-03-10T09:00:00.000Z'),
+    date: '2020-03-10T09:00:00.000Z',
+    createdAt: '2020-03-10T09:00:00.000Z',
+    updatedAt: '2020-03-10T09:00:00.000Z',
     questionnaireAnswersList: [],
     quizzAnswersList: [],
   },
@@ -470,7 +490,7 @@ const identityVerifications = [
     _id: new ObjectId(),
     email: usersSeedList[3].local.email,
     code: '3310',
-    createdAt: new Date('2021-01-25T10:05:32.582Z'),
+    createdAt: '2021-01-25T10:05:32.582Z',
   },
   { _id: new ObjectId(), email: usersSeedList[1].local.email, code: '4321', attempts: 3 },
 ];
@@ -498,6 +518,8 @@ const populateDB = async () => {
 
 module.exports = {
   usersSeedList,
+  refreshTokens,
+  sessionIds,
   usersFromDifferentCompanyList,
   populateDB,
   isInList,

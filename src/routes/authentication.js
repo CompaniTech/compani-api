@@ -64,8 +64,10 @@ exports.plugin = {
           payload: Joi.object().keys({
             local: Joi.object().keys({ password: Joi.string().min(MIN_PASSWORD_LENGTH).required() }),
             isConfirmed: Joi.boolean(),
+            refreshToken: Joi.string(),
           }),
         },
+        state: { parse: true, failAction: 'ignore' },
         pre: [{ method: checkPasswordLength }],
       },
       handler: updatePassword,
@@ -85,7 +87,11 @@ exports.plugin = {
     server.route({
       method: 'POST',
       path: '/logout',
-      options: { auth: false },
+      options: {
+        validate: { payload: Joi.object({ refreshToken: Joi.string() }).allow(null) },
+        auth: false,
+        state: { parse: true, failAction: 'ignore' },
+      },
       handler: logout,
     });
 

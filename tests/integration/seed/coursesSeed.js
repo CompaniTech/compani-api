@@ -1,4 +1,3 @@
-const { v4: uuidv4 } = require('uuid');
 const { ObjectId } = require('mongodb');
 const Company = require('../../../src/models/Company');
 const CompanyHolding = require('../../../src/models/CompanyHolding');
@@ -93,7 +92,6 @@ const traineeFromAuthFormerlyInOther = {
   _id: new ObjectId(),
   identity: { firstname: 'Michel', lastname: 'Drucker' },
   local: { email: 'traineeAuthFormerlyOther@alenvi.io', password: '123456!eR' },
-  refreshToken: uuidv4(),
   origin: WEBAPP,
 };
 
@@ -103,7 +101,6 @@ const traineeFromOtherCompany = {
   local: { email: 'traineeOtherCompany@alenvi.io', password: '123456!eR' },
   role: { client: auxiliaryRoleId },
   contact: { phone: '0734856751', countryCode: '+33' },
-  refreshToken: uuidv4(),
   origin: WEBAPP,
 };
 
@@ -113,7 +110,6 @@ const traineeFromAuthCompanyWithFormationExpoToken = {
   local: { email: 'traineeWithExpoToken@alenvi.io' },
   role: { client: auxiliaryRoleId },
   contact: { phone: '0734856751', countryCode: '+33' },
-  refreshToken: uuidv4(),
   origin: WEBAPP,
   formationExpoTokenList: ['ExponentPushToken[jeSuisUnTokenExpo]', 'ExponentPushToken[jeSuisUnAutreTokenExpo]'],
 };
@@ -123,7 +119,6 @@ const traineeFormerlyInAuthCompany = {
   identity: { firstname: 'Trainee', lastname: 'Formerly In Auth Company' },
   local: { email: 'trainee-formerly-in-auth-company@alenvi.io' },
   contact: { phone: '0121212121', countryCode: '+33' },
-  refreshToken: uuidv4(),
   origin: WEBAPP,
 };
 
@@ -132,7 +127,6 @@ const traineeComingUpInAuthCompany = {
   identity: { firstname: 'Trainee', lastname: 'Coming Up In Auth Company' },
   local: { email: 'trainee-coming-up-in-auth-company@alenvi.io' },
   contact: { phone: '0121212121', countryCode: '+33' },
-  refreshToken: uuidv4(),
   origin: WEBAPP,
 };
 
@@ -141,7 +135,6 @@ const traineeWithoutCompany = {
   identity: { firstname: 'Salut', lastname: 'Toi' },
   local: { email: 'traineeWithoutCompany@alenvi.io' },
   role: { vendor: trainerRoleId },
-  refreshToken: uuidv4(),
   origin: WEBAPP,
 };
 
@@ -151,7 +144,6 @@ const traineeFromThirdCompany = {
   local: { email: 'trainee_third_company@alenvi.io', password: '123456!eR' },
   role: { client: auxiliaryRoleId },
   contact: { phone: '0734856752', countryCode: '+33' },
-  refreshToken: uuidv4(),
   origin: WEBAPP,
 };
 
@@ -161,7 +153,6 @@ const coachFromThirdCompany = {
   local: { email: 'coach.thirdcompany@alenvi.io', password: '123456!eR' },
   role: { client: coachRoleId },
   contact: { phone: '0734856752', countryCode: '+33' },
-  refreshToken: uuidv4(),
   origin: WEBAPP,
 };
 
@@ -171,7 +162,6 @@ const clientAdminFromThirdCompany = {
   local: { email: 'admin_third_company@alenvi.io', password: '123456!eR' },
   role: { client: clientAdminRoleId },
   contact: { phone: '0734856752', countryCode: '+33' },
-  refreshToken: uuidv4(),
   origin: WEBAPP,
 };
 
@@ -180,7 +170,6 @@ const contactWithoutPhone = {
   identity: { firstname: 'Cathy', lastname: 'Palenne' },
   local: { email: 'contact_withoutphone@trainer.io' },
   role: { vendor: trainerRoleId },
-  refreshToken: uuidv4(),
   origin: WEBAPP,
 };
 
@@ -190,7 +179,6 @@ const coachFromOtherCompany = {
   local: { email: 'coachOtherCompany@alenvi.io', password: '123456!eR' },
   role: { client: coachRoleId },
   contact: { phone: '0734856751', countryCode: '+33' },
-  refreshToken: uuidv4(),
   origin: WEBAPP,
 };
 
@@ -200,7 +188,6 @@ const ROFAndCoach = {
   local: { email: 'ROFAndCoach@alenvi.io', password: '123456!eR' },
   role: { client: coachRoleId, vendor: trainingOrganisationManagerRoleId },
   contact: { phone: '0987654312', countryCode: '+33' },
-  refreshToken: uuidv4(),
   origin: WEBAPP,
 };
 
@@ -209,7 +196,6 @@ const namesakeLearner = {
   identity: { firstname: 'Auxiliary', lastname: 'Olait' },
   local: { email: 'namesake@alenvi.io', password: '123456!eR' },
   contact: { phone: '0987654312', countryCode: '+33' },
-  refreshToken: uuidv4(),
   origin: WEBAPP,
 };
 

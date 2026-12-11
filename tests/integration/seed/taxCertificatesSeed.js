@@ -1,5 +1,4 @@
 const { ObjectId } = require('mongodb');
-const { v4: uuidv4 } = require('uuid');
 const { authCompany, otherCompany, companyWithoutSubscription } = require('../../seed/authCompaniesSeed');
 const { deleteNonAuthenticationSeeds } = require('../helpers/db');
 const TaxCertificate = require('../../../src/models/TaxCertificate');
@@ -45,7 +44,6 @@ const helper = {
   _id: new ObjectId(),
   identity: { firstname: 'HelperForCustomer', lastname: 'Test' },
   local: { email: 'helper_for_customer_taxcertificates@alenvi.io', password: '123456!eR' },
-  refreshToken: uuidv4(),
   role: { client: helperRoleId },
   origin: WEBAPP,
 };
