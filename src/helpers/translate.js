@@ -179,6 +179,8 @@ module.exports = {
     interruptionEndDateBeforeStartDate: 'Impossible: the end date must be after the start date of the interruption.',
     interruptionStartDateBeforePreviousEndDate: 'Impossible: the start date must be after the end date of the previous '
       + 'interruption.',
+    interruptionsOverlap: 'Impossible: the interruption overlaps another interruption.',
+    ongoingInterruptionAlreadyExists: 'Impossible: another interruption is ongoing.',
     courseAccessRuleAdded: 'Access rule added.',
     courseAccessRuleDeleted: 'Access rule deleted.',
     courseQuestionnairesFound: 'Questionnaires found.',
@@ -586,6 +588,8 @@ module.exports = {
       + 'pause.',
     interruptionStartDateBeforePreviousEndDate: 'Impossible : la date de début doit être postérieure à la date de '
       + 'fin de la pause précédente.',
+    interruptionsOverlap: 'Impossible : la pause chevauche une autre pause.',
+    ongoingInterruptionAlreadyExists: 'Impossible : une autre pause est déjà en cours.',
     courseAccessRuleAdded: 'Règle d\'accès ajoutée.',
     courseAccessRuleDeleted: 'Règle d\'accès supprimée.',
     courseQuestionnairesFound: 'Questionnaires trouvés.',

@@ -1710,6 +1710,40 @@ exports.authorizeCourseBillingPurchaseEdition = async (req) => {
   return null;
 };
 
+exports.authorizeInterruptionEdition = async (req) => {
+  const { params: { _id: courseId, interruptionId }, payload, auth: { credentials } } = req;
+
+  const course = await Course
+    .findOne({ _id: courseId, 'interruptions._id': interruptionId }, { interruptions: 1, archivedAt: 1 })
+    .lean();
+  if (!course) throw Boom.notFound();
+  if (course.archivedAt) throw Boom.forbidden();
+
+  const userVendorRole = get(credentials, 'role.vendor.name');
+  if (![TRAINING_ORGANISATION_MANAGER, VENDOR_ADMIN].includes(userVendorRole)) throw Boom.forbidden();
+
+  if (payload.endDate && !CompaniDate(payload.startDate).isBefore(payload.endDate)) {
+    throw Boom.badRequest(translate[language].interruptionEndDateBeforeStartDate);
+  }
+
+  const interruptionFromDb = course.interruptions
+    .find(interruption => UtilsHelper.areObjectIdsEquals(interruption._id, interruptionId));
+  const otherInterruptions = course.interruptions
+    .filter(interruption => !UtilsHelper.areObjectIdsEquals(interruption._id, interruptionId));
+
+  const isEndDateRemoved = interruptionFromDb.endDate && !payload.endDate;
+  if (isEndDateRemoved && otherInterruptions.some(interruption => !interruption.endDate)) {
+    throw Boom.conflict(translate[language].ongoingInterruptionAlreadyExists);
+  }
+
+  const isOverlapping = otherInterruptions.some(interruption =>
+    (!interruption.endDate || CompaniDate(payload.startDate).isBefore(interruption.endDate)) &&
+    (!payload.endDate || CompaniDate(interruption.startDate).isBefore(payload.endDate)));
+  if (isOverlapping) throw Boom.conflict(translate[language].interruptionsOverlap);
+
+  return null;
+};
+
 exports.authorizeTrainerBillsGet = async (req) => {
   try {
     const { trainer: trainerId } = req.query;

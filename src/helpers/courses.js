@@ -2092,6 +2092,30 @@ exports.updateTrainerRoles = async (courseId, trainerId, payload, credentials) =
   );
 };
 
+exports.updateInterruptionDates = async (courseId, interruptionId, payload, credentials) => {
+  const course = await Course.findOne({ _id: courseId }, { interruptions: 1 }).lean();
+
+  await Course.updateOne(
+    { _id: courseId, 'interruptions._id': interruptionId },
+    {
+      $set: {
+        'interruptions.$.startDate': payload.startDate,
+        'interruptions.$.updatedAt': CompaniDate().toDate(),
+        ...(payload.endDate && { 'interruptions.$.endDate': payload.endDate }),
+      },
+      ...(!payload.endDate && { $unset: { 'interruptions.$.endDate': '' } }),
+    }
+  );
+
+  const interruptionFromDb = course.interruptions
+    .find(interruption => UtilsHelper.areObjectIdsEquals(interruption._id, interruptionId));
+
+  await CourseHistoriesHelper.createHistoryOnInterruptionEdition(
+    { courseId, interruptionFromDb, ...payload },
+    credentials._id
+  );
+};
+
 exports.addTutor = async (courseId, payload) => {
   const course = await Course.findOneAndUpdate({ _id: courseId }, { $addToSet: { tutors: payload.tutor } }).lean();
 

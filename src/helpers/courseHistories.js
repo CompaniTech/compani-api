@@ -18,6 +18,7 @@ const {
   COMPANY_DELETION,
   SLOT_RESTRICTION,
   TRAINER_ROLE_UPDATE,
+  COURSE_INTERRUPTION_EDITION,
 } = require('./constants');
 
 exports.createHistory = async (course, createdBy, action, payload = {}) =>
@@ -168,6 +169,21 @@ exports.createHistoryOnTrainerRoleUpdate = (payload, userId) =>
 
 exports.createHistoryOnCourseInterruptionOrRestart = (payload, userId) =>
   exports.createHistory(payload.courseId, userId, payload.action, { interruptionDate: payload.interruptionDate });
+
+exports.createHistoryOnInterruptionEdition = (payload, userId) =>
+  exports.createHistory(
+    payload.courseId,
+    userId,
+    COURSE_INTERRUPTION_EDITION,
+    {
+      update: {
+        interruptionDates: {
+          from: pick(payload.interruptionFromDb, ['startDate', 'endDate']),
+          to: pick(payload, ['startDate', 'endDate']),
+        },
+      },
+    }
+  );
 
 exports.createHistoryOnSlotRestriction = (payload, userId) => {
   const pickedFields = ['startDate', 'endDate'];
