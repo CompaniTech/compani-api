@@ -6,8 +6,8 @@ const RunningTasks = require('../../../../src/helpers/assistant/runningTasks');
 
 describe('runningTasks', () => {
   const users = Array.from({ length: 5 }, () => new ObjectId());
-  // un nouvel ObjectId à chaque requête, comme les credentials
-  const as = index => ({ _id: new ObjectId(users[index - 1].toString()) });
+  // dans les credentials, l'identifiant vient du token : c'est une chaîne
+  const as = index => ({ _id: users[index - 1].toHexString() });
   const flush = () => new Promise((resolve) => { setImmediate(resolve); });
   const waiting = () => {
     const task = {};

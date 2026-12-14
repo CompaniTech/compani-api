@@ -25,7 +25,7 @@ const toError = (e) => {
 exports.start = (credentials, run) => {
   purgeExpired();
 
-  const userId = credentials._id.toHexString();
+  const userId = credentials._id.toString();
   const running = [...tasks.values()].filter(task => task.status === 'pending');
   if (running.length >= MAX_RUNNING || running.filter(task => task.userId === userId).length >= MAX_RUNNING_PER_USER) {
     throw Boom.tooManyRequests('Trop de questions en cours : réessayez dans un instant.');
@@ -49,7 +49,7 @@ exports.get = (taskId, credentials) => {
   purgeExpired();
 
   const task = tasks.get(taskId);
-  if (!task || task.userId !== credentials._id.toHexString()) throw Boom.notFound();
+  if (!task || task.userId !== credentials._id.toString()) throw Boom.notFound();
 
   const { status, response, error } = task;
 
