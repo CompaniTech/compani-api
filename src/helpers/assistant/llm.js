@@ -3,7 +3,7 @@ const Boom = require('@hapi/boom');
 
 const ANTHROPIC_URL = 'https://api.anthropic.com/v1/messages';
 const ANTHROPIC_VERSION = '2023-06-01';
-const ANTHROPIC_MAX_TOKENS = 4096;
+const ANTHROPIC_MAX_TOKENS = 16000;
 const REQUEST_TIMEOUT_MS = 90000;
 
 const settings = () => {
@@ -64,5 +64,6 @@ exports.chat = async ({ system, messages, tools }) => {
     blocks,
     text: blocks.filter(block => block.type === 'text').map(block => block.text).join(''),
     toolUses: blocks.filter(block => block.type === 'tool_use'),
+    stopReason: data.stop_reason,
   };
 };

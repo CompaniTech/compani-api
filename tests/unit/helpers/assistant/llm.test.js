@@ -36,11 +36,11 @@ describe('llm chat', () => {
 
   it('should send the conversation and the tools to Claude, and return the blocks, the text and the tool calls', async () => {
     const blocks = [{ type: 'text', text: 'Je teste' }, { type: 'tool_use', id: 'toolu_1', name: 'test_pipeline', input: { collection: 'courses' } }];
-    axiosPost.resolves({ data: { content: blocks } });
+    axiosPost.resolves({ data: { content: blocks, stop_reason: 'tool_use' } });
 
     const result = await chat();
 
-    expect(result).toEqual({ blocks, text: 'Je teste', toolUses: [blocks[1]] });
+    expect(result).toEqual({ blocks, text: 'Je teste', toolUses: [blocks[1]], stopReason: 'tool_use' });
     const [url, body, options] = axiosPost.getCall(0).args;
     expect(url).toBe('https://api.anthropic.com/v1/messages');
     expect(options).toEqual({
@@ -49,7 +49,7 @@ describe('llm chat', () => {
     });
     expect(body).toEqual({
       model: 'claude-test',
-      max_tokens: 4096,
+      max_tokens: 16000,
       cache_control: { type: 'ephemeral' },
       system: 'regles',
       messages,

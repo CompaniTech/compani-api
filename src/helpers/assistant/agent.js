@@ -16,6 +16,10 @@ const info = (message) => {
   console.log(`[assistant] ${message}`);
 };
 
+const emptyReplyError = reply => (reply.stopReason === 'max_tokens'
+  ? 'La question est trop complexe pour une seule réponse : reformulez-la ou découpez-la en plusieurs questions.'
+  : 'L\'assistant n\'a pas pu répondre à cette question.');
+
 const createToolRunner = ({ db, allowedIds, masker }) => async (call) => {
   const args = masker.unmaskDeep(call.input);
 
@@ -67,7 +71,12 @@ exports.askWithAgent = async ({ question, deps }) => {
     messages.push({ role: 'assistant', content: reply.blocks });
 
     if (!reply.toolUses.length) {
-      const error = masker.unmaskDeep(reply.text) || 'L\'assistant n\'a pas pu répondre à cette question.';
+      if (!reply.text) {
+        const types = reply.blocks.map(block => block.type).join(', ') || 'aucun';
+        info(`réponse vide au tour ${turn} : stop_reason=${reply.stopReason}, blocs=${types}`);
+      }
+
+      const error = masker.unmaskDeep(reply.text) || emptyReplyError(reply);
 
       return finish({ ok: false, error }, turn);
     }

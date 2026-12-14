@@ -5,7 +5,6 @@ const { MongoServerError } = require('mongodb');
 const Glossary = require('../../../../src/helpers/assistant/glossary');
 const { askWithAgent } = require('../../../../src/helpers/assistant/agent');
 
-// Réponses du modèle, au format de llm.chat : blocs, texte et appels d'outils
 const call = (name, input, id = `id_${name}`) => ({ type: 'tool_use', id, name, input });
 const reply = (...toolUses) => ({ blocks: toolUses, text: '', toolUses });
 const text = content => ({ blocks: [{ type: 'text', text: content }], text: content, toolUses: [] });
@@ -52,7 +51,7 @@ describe('askWithAgent', () => {
     expect(messages[0]).toEqual({ role: 'user', content: 'formations individuelles' });
     expect(tools.map(tool => tool.name)).toEqual(['list_collections', 'describe_collection', 'test_pipeline', 'submit_pipeline']);
     expect(tools[3].input_schema.required).toEqual(['collection', 'pipeline', 'scope']);
-    // ce que voit le modèle après le test : des comptages et des noms de champs, jamais les documents
+
     const toolResults = messages.filter(message => message.role === 'user' && Array.isArray(message.content)).flatMap(message => message.content);
     expect(toolResults.map(toolResult => toolResult.tool_use_id)).toEqual(['id_list_collections', 'id_describe_collection', 'id_test_pipeline']);
     expect(JSON.parse(toolResults[2].content)).toEqual({
@@ -82,7 +81,7 @@ describe('askWithAgent', () => {
     const result = await run('le compte de machin@truc.com');
 
     expect(result).toEqual({ ok: false, error: 'Impossible avec ces données.' });
-    // le tableau de messages est le même objet à chaque appel : on cherche les résultats, pas la fin du tableau
+
     const toolResults = chat.getCall(2).args[0].messages
       .filter(message => message.role === 'user' && Array.isArray(message.content))
       .flatMap(message => message.content);
@@ -92,7 +91,6 @@ describe('askWithAgent', () => {
       is_error: true,
       content: expect.stringMatching(/ERREUR : \$regex est interdit/),
     });
-    // les résultats des deux outils appelés dans le même tour arrivent dans UN seul message
     const described = toolResults.filter(toolResult => ['id_describe_collection', 'autre'].includes(toolResult.tool_use_id));
     expect(described[0].content).toMatch(/^Collection courses/);
     expect(described[1].content).toMatch(/^Collection users/);
@@ -128,6 +126,18 @@ describe('askWithAgent', () => {
     expect(result).toEqual({ ok: false, error: 'Trop long.' });
     const [{ content }] = chat.getCall(1).args[0].messages[2].content;
     expect(content).toBe('ERREUR : operation exceeded time limit');
+  });
+
+  it('should log why the model answered nothing, and say so when the answer was cut', async () => {
+    chat.onCall(0).resolves({ blocks: [{ type: 'thinking', thinking: '' }], text: '', toolUses: [], stopReason: 'max_tokens' });
+    chat.onCall(1).resolves({ blocks: [], text: '', toolUses: [], stopReason: 'end_turn' });
+
+    const cut = await run('une question');
+    const empty = await run('une question');
+
+    expect(cut).toEqual({ ok: false, error: 'La question est trop complexe pour une seule réponse : reformulez-la ou découpez-la en plusieurs questions.' });
+    expect(empty).toEqual({ ok: false, error: 'L\'assistant n\'a pas pu répondre à cette question.' });
+    expect(log.getCall(1).args[0]).toBe('[assistant] réponse vide au tour 1 : stop_reason=max_tokens, blocs=thinking');
   });
 
   it('should stop after the maximum number of turns', async () => {
