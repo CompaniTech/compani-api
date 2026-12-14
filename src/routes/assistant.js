@@ -1,0 +1,26 @@
+'use-strict';
+
+const Joi = require('joi');
+const { ask } = require('../controllers/assistantController');
+
+const QUESTION_MAX_LENGTH = 500;
+
+exports.plugin = {
+  name: 'routes-assistant',
+  register: async (server) => {
+    server.route({
+      method: 'POST',
+      path: '/ask',
+      options: {
+        auth: { scope: ['assistant:read'] },
+        validate: {
+          payload: Joi.object({
+            question: Joi.string().trim().min(3).max(QUESTION_MAX_LENGTH)
+              .required(),
+          }),
+        },
+      },
+      handler: ask,
+    });
+  },
+};
