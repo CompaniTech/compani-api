@@ -1,5 +1,5 @@
 const { expect } = require('expect');
-const { createMasker } = require('../../../../src/helpers/assistant/masking');
+const { createMasker, containsPersonalData } = require('../../../../src/helpers/assistant/masking');
 
 describe('createMasker', () => {
   it('should mask emails, phones and ibans and reuse the same token for the same value', () => {
@@ -16,5 +16,13 @@ describe('createMasker', () => {
     const real = masker.unmaskDeep({ filter: { name: { $in: ['<EMAIL_1>', '<EMAIL_9>'] } } });
 
     expect(real).toEqual({ filter: { name: { $in: ['a@b.fr', '<EMAIL_9>'] } } });
+  });
+});
+
+describe('containsPersonalData', () => {
+  it('should detect an email, a phone or an iban, in a string or in an object', () => {
+    expect(containsPersonalData('compte a@b.fr')).toBe(true);
+    expect(containsPersonalData([{ $match: { name: '0612345678' } }])).toBe(true);
+    expect(containsPersonalData('compte <EMAIL_1>')).toBe(false);
   });
 });
