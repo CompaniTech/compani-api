@@ -13,6 +13,7 @@ const {
 
 const rights = [
   { permission: 'assistant:edit', rolesConcerned: [VENDOR_ADMIN], description: 'Interroger les données, enregistrer et supprimer des requêtes de l\'assistant' },
+  { permission: 'assistant:read', rolesConcerned: [VENDOR_ADMIN, TRAINING_ORGANISATION_MANAGER], description: 'Consulter et relancer les requêtes enregistrées de l\'assistant' },
   { permission: 'attendances:edit', rolesConcerned: [VENDOR_ADMIN, TRAINING_ORGANISATION_MANAGER, TRAINER], description: 'Uploader et supprimer des feuilles d\'émargement' },
   { permission: 'attendances:read', rolesConcerned: [VENDOR_ADMIN, TRAINING_ORGANISATION_MANAGER, TRAINER, CLIENT_ADMIN, COACH, HOLDING_ADMIN], description: 'Consulter et télécharger des feuilles d\'émargement' },
   { permission: 'bills:read', rolesConcerned: [CLIENT_ADMIN, COACH], subscription: ERP, description: 'Consulter les informations de facturation' },

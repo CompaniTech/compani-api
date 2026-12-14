@@ -1,7 +1,12 @@
 const Boom = require('@hapi/boom');
+const cloneDeep = require('lodash/cloneDeep');
+const get = require('lodash/get');
 const isPlainObject = require('lodash/isPlainObject');
+const set = require('lodash/set');
+const { CompaniDate } = require('../dates/companiDates');
 const { MONTH_FORMAT } = require('./month');
 
+const MAX_TEXT_LENGTH = 200;
 const KINDS = { $month: 'month', $date: 'date', $contains: 'text' };
 
 const isParameterValue = (kind, value) => typeof value === 'string' &&
@@ -50,4 +55,35 @@ exports.select = (pipeline, chosen) => {
 
     return { label, kind, paths: candidate.paths };
   });
+};
+
+exports.withDefaults = (params, pipeline) => params
+  .map(({ label, kind, paths }) => ({ label, kind, defaultValue: get(pipeline, paths[0]) }));
+
+const isValidValue = (kind, value) => {
+  if (typeof value !== 'string' || !value.trim()) return false;
+  if (kind === 'month') return MONTH_FORMAT.test(value);
+  if (kind === 'date') {
+    try {
+      CompaniDate(value);
+    } catch {
+      return false;
+    }
+
+    return true;
+  }
+
+  return value.length <= MAX_TEXT_LENGTH;
+};
+
+exports.apply = (pipeline, params, values = {}) => {
+  const labels = Object.keys(values);
+  const applied = cloneDeep(pipeline);
+  for (const { label, kind, paths } of params) {
+    if (!labels.includes(label)) continue;
+    if (!isValidValue(kind, values[label])) throw Boom.badRequest(`Valeur invalide pour le paramètre : ${label}.`);
+    paths.forEach(path => set(applied, path, values[label]));
+  }
+
+  return applied;
 };

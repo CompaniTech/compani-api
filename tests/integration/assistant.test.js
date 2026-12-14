@@ -1,9 +1,11 @@
 /* eslint-disable max-len */
 const sinon = require('sinon');
+const { ObjectId } = require('mongodb');
 const Boom = require('@hapi/boom');
 const { expect } = require('expect');
 const app = require('../../server');
 const AssistantHelper = require('../../src/helpers/assistant');
+const { populateDB, queryWithParams, queryWithoutParams } = require('./seed/assistantSeed');
 const { getToken, getTokenByCredentials } = require('./helpers/authentication');
 const { holdingAdminFromAuthCompany } = require('../seed/authUsersSeed');
 
@@ -311,6 +313,116 @@ describe('ASSISTANT ROUTES - POST /assistant/queries', () => {
 
       expect(response.statusCode).toBe(403);
       sinon.assert.notCalled(saveQuery);
+    });
+  });
+});
+
+describe('ASSISTANT ROUTES - GET /assistant/queries', () => {
+  beforeEach(populateDB);
+
+  const inject = async token => app.inject({
+    method: 'GET',
+    url: '/assistant/queries',
+    headers: { Cookie: `${process.env.ALENVI_TOKEN}=${token}` },
+  });
+
+  ['vendor_admin', 'training_organisation_manager'].forEach((role) => {
+    it(`should return the saved queries with their params and no pipeline as user is ${role}`, async () => {
+      const response = await inject(await getToken(role));
+
+      expect(response.statusCode).toBe(200);
+      const { queries } = response.result.data;
+      expect(queries).toHaveLength(2);
+      const withParams = queries.find(q => q._id.toHexString() === queryWithParams._id.toHexString());
+      expect(withParams.params).toEqual([{ label: 'Mois', kind: 'month', defaultValue: '2026-03' }]);
+      expect(withParams.pipeline).toBeUndefined();
+    });
+  });
+
+  ['helper', 'planning_referent', 'client_admin', 'coach', 'trainer'].forEach((role) => {
+    it(`should return 403 as user is ${role}`, async () => {
+      const response = await inject(await getToken(role));
+
+      expect(response.statusCode).toBe(403);
+    });
+  });
+});
+
+describe('ASSISTANT ROUTES - POST /assistant/queries/{_id}/run', () => {
+  let runQuery;
+  beforeEach(async () => {
+    await populateDB();
+    runQuery = sinon.stub(AssistantHelper, 'runQuery').resolves({ spec: {}, result: { documents: [], scope: '' } });
+  });
+  afterEach(() => {
+    runQuery.restore();
+  });
+
+  const inject = async (token, id, payload) => app.inject({
+    method: 'POST',
+    url: `/assistant/queries/${id}/run`,
+    payload,
+    headers: { Cookie: `${process.env.ALENVI_TOKEN}=${token}` },
+  });
+
+  ['vendor_admin', 'training_organisation_manager'].forEach((role) => {
+    describe(role.toUpperCase(), () => {
+      let authToken;
+      beforeEach(async () => {
+        authToken = await getToken(role);
+      });
+
+      it('should run the query with the given values set in the pipeline', async () => {
+        const response = await inject(authToken, queryWithParams._id, { values: { Mois: '2026-05' } });
+
+        expect(response.statusCode).toBe(200);
+        sinon.assert.calledOnce(runQuery);
+        expect(runQuery.getCall(0).args[0].pipeline[0].$match.createdAt.$gte).toEqual({ $month: '2026-05' });
+        expect(runQuery.getCall(0).args[0].query._id).toEqual(queryWithParams._id);
+      });
+
+      it('should run the query with its saved values if there is no payload', async () => {
+        const response = await inject(authToken, queryWithoutParams._id);
+
+        expect(response.statusCode).toBe(200);
+        expect(runQuery.getCall(0).args[0].pipeline).toEqual([{ $count: 'n' }]);
+      });
+
+      it('should return a 404 if the query does not exist', async () => {
+        const response = await inject(authToken, new ObjectId());
+
+        expect(response.statusCode).toBe(404);
+        sinon.assert.notCalled(runQuery);
+      });
+
+      const refusedValues = [
+        { case: 'a param is unknown', values: { Autre: 'x' } },
+        { case: 'a month is invalid', values: { Mois: '2026-13' } },
+        { case: 'a value is empty', values: { Mois: '' } },
+      ];
+      refusedValues.forEach((test) => {
+        it(`should return a 400 if ${test.case}`, async () => {
+          const response = await inject(authToken, queryWithParams._id, { values: test.values });
+
+          expect(response.statusCode).toBe(400);
+          sinon.assert.notCalled(runQuery);
+        });
+      });
+
+      it('should return a 400 if values is not an object of strings', async () => {
+        const response = await inject(authToken, queryWithParams._id, { values: { Mois: 3 } });
+
+        expect(response.statusCode).toBe(400);
+      });
+    });
+  });
+
+  ['helper', 'planning_referent', 'client_admin', 'coach', 'trainer'].forEach((role) => {
+    it(`should return 403 as user is ${role}`, async () => {
+      const response = await inject(await getToken(role), queryWithParams._id);
+
+      expect(response.statusCode).toBe(403);
+      sinon.assert.notCalled(runQuery);
     });
   });
 });

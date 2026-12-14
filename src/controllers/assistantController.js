@@ -37,4 +37,26 @@ const saveQuery = async (req) => {
   }
 };
 
-module.exports = { ask, getAnswer, saveQuery };
+const listQueries = async (req) => {
+  try {
+    const queries = await AssistantHelper.listQueries();
+
+    return { message: translate[language].assistantQueriesFound, data: { queries } };
+  } catch (e) {
+    req.log('error', e);
+    return Boom.isBoom(e) ? e : Boom.badImplementation(e);
+  }
+};
+
+const runQuery = async (req) => {
+  try {
+    const data = await AssistantHelper.runQuery(req.pre.run);
+
+    return { message: translate[language].assistantQueryReceived, data };
+  } catch (e) {
+    req.log('error', e);
+    return Boom.isBoom(e) ? e : Boom.badImplementation(e);
+  }
+};
+
+module.exports = { ask, getAnswer, saveQuery, listQueries, runQuery };
