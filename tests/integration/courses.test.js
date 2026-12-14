@@ -43,6 +43,7 @@ const {
   INTER_B2C,
   VAEI_COACH,
   ARCHITECT,
+  COURSE_INTERRUPTION_EDITION,
 } = require('../../src/helpers/constants');
 const {
   populateDB,
@@ -6565,6 +6566,173 @@ describe('COURSES ROUTES - PUT /courses/{_id}/trainers/{trainerId}', () => {
           url: `/courses/${coursesList[0]._id}/trainers/${trainer._id}`,
           headers: { Cookie: `${process.env.ALENVI_TOKEN}=${authToken}` },
           payload: { roles: [ARCHITECT] },
+        });
+
+        expect(response.statusCode).toBe(role.expectedCode);
+      });
+    });
+  });
+});
+
+describe('COURSES ROUTES - PUT /courses/{_id}/interruptions/{interruptionId}', () => {
+  let authToken;
+  const interruptedCourse = coursesList[26];
+  const [endedInterruption, ongoingInterruption] = interruptedCourse.interruptions;
+
+  beforeEach(populateDB);
+
+  describe('TRAINING_ORGANISATION_MANAGER', () => {
+    beforeEach(async () => {
+      authToken = await getToken('training_organisation_manager');
+    });
+
+    it('should update interruption dates and create a course history', async () => {
+      const payload = { startDate: '2020-05-01T00:00:00.000Z', endDate: '2020-10-01T00:00:00.000Z' };
+      const response = await app.inject({
+        method: 'PUT',
+        url: `/courses/${interruptedCourse._id}/interruptions/${endedInterruption._id}`,
+        headers: { Cookie: `${process.env.ALENVI_TOKEN}=${authToken}` },
+        payload,
+      });
+
+      expect(response.statusCode).toBe(200);
+
+      const course = await Course
+        .countDocuments({ _id: interruptedCourse._id, 'interruptions.startDate': payload.startDate });
+      expect(course).toEqual(1);
+
+      const courseHistory = await CourseHistory
+        .countDocuments({ course: interruptedCourse._id, action: COURSE_INTERRUPTION_EDITION });
+      expect(courseHistory).toEqual(1);
+    });
+
+    it('should add an endDate to an ongoing interruption', async () => {
+      const response = await app.inject({
+        method: 'PUT',
+        url: `/courses/${interruptedCourse._id}/interruptions/${ongoingInterruption._id}`,
+        headers: { Cookie: `${process.env.ALENVI_TOKEN}=${authToken}` },
+        payload: { startDate: ongoingInterruption.startDate, endDate: '2021-03-01T00:00:00.000Z' },
+      });
+      expect(response.statusCode).toBe(200);
+
+      const course = await Course
+        .countDocuments({ _id: interruptedCourse._id, 'interruptions.endDate': '2021-03-01T00:00:00.000Z' });
+      expect(course).toEqual(1);
+    });
+
+    it('should remove endDate of an ended interruption', async () => {
+      const course = coursesList[15];
+      const response = await app.inject({
+        method: 'PUT',
+        url: `/courses/${course._id}/interruptions/${course.interruptions[0]._id}`,
+        headers: { Cookie: `${process.env.ALENVI_TOKEN}=${authToken}` },
+        payload: { startDate: course.interruptions[0].startDate },
+      });
+      expect(response.statusCode).toBe(200);
+
+      const courseCount = await Course
+        .countDocuments({ _id: course._id, 'interruptions.endDate': { $exists: false } });
+      expect(courseCount).toEqual(1);
+    });
+
+    it('should return 400 if startDate is missing', async () => {
+      const response = await app.inject({
+        method: 'PUT',
+        url: `/courses/${interruptedCourse._id}/interruptions/${endedInterruption._id}`,
+        headers: { Cookie: `${process.env.ALENVI_TOKEN}=${authToken}` },
+        payload: { endDate: '2020-10-01T00:00:00.000Z' },
+      });
+
+      expect(response.statusCode).toBe(400);
+    });
+
+    it('should return 400 if endDate is before startDate', async () => {
+      const response = await app.inject({
+        method: 'PUT',
+        url: `/courses/${interruptedCourse._id}/interruptions/${endedInterruption._id}`,
+        headers: { Cookie: `${process.env.ALENVI_TOKEN}=${authToken}` },
+        payload: { startDate: '2020-09-01T00:00:00.000Z', endDate: '2020-08-01T00:00:00.000Z' },
+      });
+
+      expect(response.statusCode).toBe(400);
+      expect(response.result.message)
+        .toBe('Impossible : la date de fin doit être postérieure à la date de début de la pause.');
+    });
+
+    it('should return 404 if course does not exist', async () => {
+      const response = await app.inject({
+        method: 'PUT',
+        url: `/courses/${new ObjectId()}/interruptions/${endedInterruption._id}`,
+        headers: { Cookie: `${process.env.ALENVI_TOKEN}=${authToken}` },
+        payload: { startDate: '2020-05-01T00:00:00.000Z' },
+      });
+
+      expect(response.statusCode).toBe(404);
+    });
+
+    it('should return 404 if interruption does not exist in course', async () => {
+      const response = await app.inject({
+        method: 'PUT',
+        url: `/courses/${interruptedCourse._id}/interruptions/${new ObjectId()}`,
+        headers: { Cookie: `${process.env.ALENVI_TOKEN}=${authToken}` },
+        payload: { startDate: '2020-05-01T00:00:00.000Z' },
+      });
+
+      expect(response.statusCode).toBe(404);
+    });
+
+    it('should return 403 if course is archived', async () => {
+      const archivedCourse = coursesList[18];
+      const response = await app.inject({
+        method: 'PUT',
+        url: `/courses/${archivedCourse._id}/interruptions/${archivedCourse.interruptions[0]._id}`,
+        headers: { Cookie: `${process.env.ALENVI_TOKEN}=${authToken}` },
+        payload: { startDate: '2020-05-01T00:00:00.000Z', endDate: '2020-10-01T00:00:00.000Z' },
+      });
+
+      expect(response.statusCode).toBe(403);
+    });
+
+    it('should return 409 if interruption overlaps another interruption', async () => {
+      const response = await app.inject({
+        method: 'PUT',
+        url: `/courses/${interruptedCourse._id}/interruptions/${endedInterruption._id}`,
+        headers: { Cookie: `${process.env.ALENVI_TOKEN}=${authToken}` },
+        payload: { startDate: '2020-06-01T00:00:00.000Z', endDate: '2021-02-01T00:00:00.000Z' },
+      });
+
+      expect(response.statusCode).toBe(409);
+      expect(response.result.message).toBe('Impossible : la pause chevauche une autre pause.');
+    });
+
+    it('should return 409 if endDate is removed while another interruption is ongoing', async () => {
+      const response = await app.inject({
+        method: 'PUT',
+        url: `/courses/${interruptedCourse._id}/interruptions/${endedInterruption._id}`,
+        headers: { Cookie: `${process.env.ALENVI_TOKEN}=${authToken}` },
+        payload: { startDate: endedInterruption.startDate },
+      });
+
+      expect(response.statusCode).toBe(409);
+      expect(response.result.message).toBe('Impossible : une autre pause est déjà en cours.');
+    });
+  });
+
+  describe('Other roles', () => {
+    const roles = [
+      { name: 'helper', expectedCode: 403 },
+      { name: 'planning_referent', expectedCode: 403 },
+      { name: 'client_admin', expectedCode: 403 },
+      { name: 'trainer', expectedCode: 403 },
+    ];
+    roles.forEach((role) => {
+      it(`should return ${role.expectedCode} as user is ${role.name}`, async () => {
+        authToken = await getToken(role.name);
+        const response = await app.inject({
+          method: 'PUT',
+          url: `/courses/${interruptedCourse._id}/interruptions/${endedInterruption._id}`,
+          headers: { Cookie: `${process.env.ALENVI_TOKEN}=${authToken}` },
+          payload: { startDate: '2020-05-01T00:00:00.000Z', endDate: '2020-10-01T00:00:00.000Z' },
         });
 
         expect(response.statusCode).toBe(role.expectedCode);

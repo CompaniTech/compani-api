@@ -19,6 +19,7 @@ const {
   TRAINER_DELETION,
   TRAINER_ROLE_UPDATE,
   COURSE_INTERRUPTION,
+  COURSE_INTERRUPTION_EDITION,
   SLOT_RESTRICTION,
   ARCHITECT,
   VAEI_COACH,
@@ -850,6 +851,49 @@ describe('createHistoryOnCourseInterruptionOrRestart', () => {
       userId,
       COURSE_INTERRUPTION,
       { interruptionDate: '2025-01-06T00:00:00.000Z' }
+    );
+  });
+});
+
+describe('createHistoryOnInterruptionEdition', () => {
+  let createHistory;
+
+  beforeEach(() => {
+    createHistory = sinon.stub(CourseHistoriesHelper, 'createHistory');
+  });
+
+  afterEach(() => {
+    createHistory.restore();
+  });
+
+  it('should create a courseHistory on interruption edition', async () => {
+    const courseId = new ObjectId();
+    const userId = new ObjectId();
+    const payload = {
+      courseId,
+      interruptionFromDb: {
+        _id: new ObjectId(),
+        startDate: '2025-01-06T00:00:00.000Z',
+        endDate: '2025-02-06T00:00:00.000Z',
+      },
+      startDate: '2025-01-10T00:00:00.000Z',
+    };
+
+    await CourseHistoriesHelper.createHistoryOnInterruptionEdition(payload, userId);
+
+    sinon.assert.calledOnceWithExactly(
+      createHistory,
+      courseId,
+      userId,
+      COURSE_INTERRUPTION_EDITION,
+      {
+        update: {
+          interruptionDates: {
+            from: { startDate: '2025-01-06T00:00:00.000Z', endDate: '2025-02-06T00:00:00.000Z' },
+            to: { startDate: '2025-01-10T00:00:00.000Z' },
+          },
+        },
+      }
     );
   });
 });
