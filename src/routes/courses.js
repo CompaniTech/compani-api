@@ -31,6 +31,7 @@ const {
   addTrainer,
   removeTrainer,
   updateTrainerRoles,
+  addInterruption,
   updateInterruption,
   addTutor,
   removeTutor,
@@ -75,6 +76,7 @@ const {
   authorizeUploadCollectiveCourseCSV,
   authorizeGetAllDocuments,
   authorizeTrainerBillsGet,
+  authorizeInterruptionAddition,
   authorizeInterruptionEdition,
 } = require('./preHandlers/courses');
 const {
@@ -679,6 +681,20 @@ exports.plugin = {
         pre: [{ method: authorizeGetAllDocuments }],
       },
       handler: downloadAllDocuments,
+    });
+
+    server.route({
+      method: 'POST',
+      path: '/{_id}/interruptions',
+      options: {
+        auth: { scope: ['courses:edit'] },
+        validate: {
+          params: Joi.object({ _id: Joi.objectId().required() }),
+          payload: Joi.object({ startDate: Joi.date().required(), endDate: Joi.date() }),
+        },
+        pre: [{ method: authorizeInterruptionAddition }],
+      },
+      handler: addInterruption,
     });
 
     server.route({

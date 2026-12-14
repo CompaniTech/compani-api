@@ -10113,6 +10113,36 @@ describe('updateTrainerRoles', () => {
   });
 });
 
+describe('addInterruption', () => {
+  let courseUpdateOne;
+  let createHistoryOnInterruptionAddition;
+
+  beforeEach(() => {
+    courseUpdateOne = sinon.stub(Course, 'updateOne');
+    createHistoryOnInterruptionAddition = sinon.stub(CourseHistoriesHelper, 'createHistoryOnInterruptionAddition');
+  });
+
+  afterEach(() => {
+    courseUpdateOne.restore();
+    createHistoryOnInterruptionAddition.restore();
+  });
+
+  it('should add an interruption', async () => {
+    const courseId = new ObjectId();
+    const payload = { startDate: '2026-01-05T00:00:00.000Z', endDate: '2026-03-01T00:00:00.000Z' };
+    const credentials = { _id: new ObjectId() };
+
+    await CourseHelper.addInterruption(courseId, payload, credentials);
+
+    sinon.assert.calledOnceWithExactly(courseUpdateOne, { _id: courseId }, { $push: { interruptions: payload } });
+    sinon.assert.calledOnceWithExactly(
+      createHistoryOnInterruptionAddition,
+      { courseId, ...payload },
+      credentials._id
+    );
+  });
+});
+
 describe('updateInterruptionDates', () => {
   let courseFindOne;
   let courseUpdateOne;

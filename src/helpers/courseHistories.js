@@ -18,6 +18,7 @@ const {
   COMPANY_DELETION,
   SLOT_RESTRICTION,
   TRAINER_ROLE_UPDATE,
+  COURSE_INTERRUPTION_ADDITION,
   COURSE_INTERRUPTION_EDITION,
 } = require('./constants');
 
@@ -165,6 +166,14 @@ exports.createHistoryOnTrainerRoleUpdate = (payload, userId) =>
     userId,
     TRAINER_ROLE_UPDATE,
     { trainer: payload.trainerId, roles: { from: payload.previousRoles, to: payload.roles } }
+  );
+
+exports.createHistoryOnInterruptionAddition = (payload, userId) =>
+  exports.createHistory(
+    payload.courseId,
+    userId,
+    COURSE_INTERRUPTION_ADDITION,
+    { update: { interruptionDates: { to: pick(payload, ['startDate', 'endDate']) } } }
   );
 
 exports.createHistoryOnInterruptionEdition = (payload, userId) =>

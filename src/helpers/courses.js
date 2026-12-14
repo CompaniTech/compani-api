@@ -2065,6 +2065,12 @@ exports.updateTrainerRoles = async (courseId, trainerId, payload, credentials) =
   );
 };
 
+exports.addInterruption = async (courseId, payload, credentials) => {
+  await Course.updateOne({ _id: courseId }, { $push: { interruptions: payload } });
+
+  await CourseHistoriesHelper.createHistoryOnInterruptionAddition({ courseId, ...payload }, credentials._id);
+};
+
 exports.updateInterruptionDates = async (courseId, interruptionId, payload, credentials) => {
   const course = await Course.findOne({ _id: courseId }, { interruptions: 1 }).lean();
 

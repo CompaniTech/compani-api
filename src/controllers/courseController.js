@@ -370,6 +370,17 @@ const updateTrainerRoles = async (req) => {
   }
 };
 
+const addInterruption = async (req) => {
+  try {
+    await CoursesHelper.addInterruption(req.params._id, req.payload, req.auth.credentials);
+
+    return { message: translate[language].courseUpdated };
+  } catch (e) {
+    req.log('error', e);
+    return Boom.isBoom(e) ? e : Boom.badImplementation(e);
+  }
+};
+
 const updateInterruption = async (req) => {
   try {
     const { _id: courseId, interruptionId } = req.params;
@@ -477,6 +488,7 @@ module.exports = {
   addTrainer,
   removeTrainer,
   updateTrainerRoles,
+  addInterruption,
   updateInterruption,
   addTutor,
   removeTutor,

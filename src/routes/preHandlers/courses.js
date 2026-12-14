@@ -1687,29 +1687,20 @@ exports.authorizeCourseBillingPurchaseEdition = async (req) => {
   return null;
 };
 
-exports.authorizeInterruptionEdition = async (req) => {
-  const { params: { _id: courseId, interruptionId }, payload, auth: { credentials } } = req;
-
-  const course = await Course
-    .findOne({ _id: courseId, 'interruptions._id': interruptionId }, { interruptions: 1, archivedAt: 1 })
-    .lean();
+const checkInterruptionEditionRights = (course, credentials) => {
   if (!course) throw Boom.notFound();
   if (course.archivedAt) throw Boom.forbidden();
 
   const userVendorRole = get(credentials, 'role.vendor.name');
   if (![TRAINING_ORGANISATION_MANAGER, VENDOR_ADMIN].includes(userVendorRole)) throw Boom.forbidden();
+};
 
+const checkInterruptionDates = (payload, otherInterruptions) => {
   if (payload.endDate && !CompaniDate(payload.startDate).isBefore(payload.endDate)) {
     throw Boom.badRequest(translate[language].interruptionEndDateBeforeStartDate);
   }
 
-  const interruptionFromDb = course.interruptions
-    .find(interruption => UtilsHelper.areObjectIdsEquals(interruption._id, interruptionId));
-  const otherInterruptions = course.interruptions
-    .filter(interruption => !UtilsHelper.areObjectIdsEquals(interruption._id, interruptionId));
-
-  const isEndDateRemoved = interruptionFromDb.endDate && !payload.endDate;
-  if (isEndDateRemoved && otherInterruptions.some(interruption => !interruption.endDate)) {
+  if (!payload.endDate && otherInterruptions.some(interruption => !interruption.endDate)) {
     throw Boom.conflict(translate[language].ongoingInterruptionAlreadyExists);
   }
 
@@ -1717,6 +1708,30 @@ exports.authorizeInterruptionEdition = async (req) => {
     (!interruption.endDate || CompaniDate(payload.startDate).isBefore(interruption.endDate)) &&
     (!payload.endDate || CompaniDate(interruption.startDate).isBefore(payload.endDate)));
   if (isOverlapping) throw Boom.conflict(translate[language].interruptionsOverlap);
+};
+
+exports.authorizeInterruptionAddition = async (req) => {
+  const { params: { _id: courseId }, payload, auth: { credentials } } = req;
+
+  const course = await Course.findOne({ _id: courseId }, { interruptions: 1, archivedAt: 1 }).lean();
+  checkInterruptionEditionRights(course, credentials);
+
+  checkInterruptionDates(payload, course.interruptions || []);
+
+  return null;
+};
+
+exports.authorizeInterruptionEdition = async (req) => {
+  const { params: { _id: courseId, interruptionId }, payload, auth: { credentials } } = req;
+
+  const course = await Course
+    .findOne({ _id: courseId, 'interruptions._id': interruptionId }, { interruptions: 1, archivedAt: 1 })
+    .lean();
+  checkInterruptionEditionRights(course, credentials);
+
+  const otherInterruptions = course.interruptions
+    .filter(interruption => !UtilsHelper.areObjectIdsEquals(interruption._id, interruptionId));
+  checkInterruptionDates(payload, otherInterruptions);
 
   return null;
 };

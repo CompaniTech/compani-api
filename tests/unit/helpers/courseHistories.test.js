@@ -18,6 +18,7 @@ const {
   TRAINER_ADDITION,
   TRAINER_DELETION,
   TRAINER_ROLE_UPDATE,
+  COURSE_INTERRUPTION_ADDITION,
   COURSE_INTERRUPTION_EDITION,
   SLOT_RESTRICTION,
   ARCHITECT,
@@ -822,6 +823,38 @@ describe('getCompanyAtCourseRegistrationListByCourse', () => {
         { query: 'sort', args: [{ createdAt: -1, trainee: 1 }] },
         { query: 'lean' },
       ]
+    );
+  });
+});
+
+describe('createHistoryOnInterruptionAddition', () => {
+  let createHistory;
+
+  beforeEach(() => {
+    createHistory = sinon.stub(CourseHistoriesHelper, 'createHistory');
+  });
+
+  afterEach(() => {
+    createHistory.restore();
+  });
+
+  it('should create a courseHistory on interruption addition', async () => {
+    const courseId = new ObjectId();
+    const userId = new ObjectId();
+    const payload = { courseId, startDate: '2025-01-06T00:00:00.000Z', endDate: '2025-02-06T00:00:00.000Z' };
+
+    await CourseHistoriesHelper.createHistoryOnInterruptionAddition(payload, userId);
+
+    sinon.assert.calledOnceWithExactly(
+      createHistory,
+      courseId,
+      userId,
+      COURSE_INTERRUPTION_ADDITION,
+      {
+        update: {
+          interruptionDates: { to: { startDate: '2025-01-06T00:00:00.000Z', endDate: '2025-02-06T00:00:00.000Z' } },
+        },
+      }
     );
   });
 });
