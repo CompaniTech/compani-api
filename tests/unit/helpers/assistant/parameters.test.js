@@ -41,4 +41,41 @@ describe('parameters', () => {
       }
     });
   });
+
+  describe('withDefaults', () => {
+    it('should give the saved value of each param, without its paths', () => {
+      const params = Parameters.select(pipeline, [{ kind: 'month', value: '2026-03', label: 'Mois' }]);
+
+      expect(Parameters.withDefaults(params, pipeline)).toEqual([{ label: 'Mois', kind: 'month', defaultValue: '2026-03' }]);
+    });
+  });
+
+  describe('apply', () => {
+    const params = Parameters.select(pipeline, [
+      { kind: 'month', value: '2026-03', label: 'Mois' },
+      { kind: 'text', value: 'POEI', label: 'Programme' },
+    ]);
+
+    it('should set the given values at every position of the params, keep the others and not change the saved pipeline', () => {
+      const result = Parameters.apply(pipeline, params, { Programme: 'AFEST' });
+
+      expect(result[0].$match.name).toEqual({ $contains: 'AFEST' });
+      expect(result[2].$addFields.again).toEqual({ $contains: 'AFEST' });
+      expect(result[1].$lookup.pipeline[0].$match.startDate).toEqual({ $month: '2026-03' });
+      expect(pipeline[0].$match.name).toEqual({ $contains: 'POEI' });
+    });
+
+    it('should refuse invalid values', () => {
+      for (const values of [{ Mois: '2026-13' }, { Mois: '' }, { Programme: 'a'.repeat(201) }]) {
+        expect(() => Parameters.apply(pipeline, params, values)).toThrow(/Valeur invalide/);
+      }
+    });
+
+    it('should refuse an invalid date', () => {
+      const dateParams = Parameters.select(pipeline, [{ kind: 'date', value: '2026-01-01T00:00:00Z', label: 'Début' }]);
+
+      expect(() => Parameters.apply(pipeline, dateParams, { Début: 'pas une date' })).toThrow(/Valeur invalide/);
+      expect(Parameters.apply(pipeline, dateParams, { Début: '2026-02-01' })[0].$match.createdAt.$gte.$date).toBe('2026-02-01');
+    });
+  });
 });

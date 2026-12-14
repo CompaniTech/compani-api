@@ -1,8 +1,14 @@
 'use-strict';
 
 const Joi = require('joi');
-const { ask, getAnswer, saveQuery } = require('../controllers/assistantController');
-const { authorizeQuerySave } = require('./preHandlers/assistant');
+const {
+  ask,
+  getAnswer,
+  saveQuery,
+  listQueries,
+  runQuery,
+} = require('../controllers/assistantController');
+const { authorizeQuerySave, authorizeQueryRun } = require('./preHandlers/assistant');
 
 const QUESTION_MAX_LENGTH = 500;
 const TITLE_MAX_LENGTH = 100;
@@ -62,6 +68,27 @@ exports.plugin = {
         pre: [{ method: authorizeQuerySave, assign: 'params' }],
       },
       handler: saveQuery,
+    });
+
+    server.route({
+      method: 'GET',
+      path: '/queries',
+      options: { auth: { scope: ['assistant:read'] } },
+      handler: listQueries,
+    });
+
+    server.route({
+      method: 'POST',
+      path: '/queries/{_id}/run',
+      options: {
+        auth: { scope: ['assistant:read'] },
+        validate: {
+          params: Joi.object({ _id: Joi.objectId().required() }),
+          payload: Joi.object({ values: Joi.object().pattern(Joi.string(), Joi.string()) }).allow(null),
+        },
+        pre: [{ method: authorizeQueryRun, assign: 'run' }],
+      },
+      handler: runQuery,
     });
   },
 };
