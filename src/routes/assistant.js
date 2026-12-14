@@ -1,7 +1,7 @@
 'use-strict';
 
 const Joi = require('joi');
-const { ask } = require('../controllers/assistantController');
+const { ask, getAnswer } = require('../controllers/assistantController');
 
 const QUESTION_MAX_LENGTH = 500;
 
@@ -21,6 +21,16 @@ exports.plugin = {
         },
       },
       handler: ask,
+    });
+
+    server.route({
+      method: 'GET',
+      path: '/ask/{taskId}',
+      options: {
+        auth: { scope: ['assistant:ask'] },
+        validate: { params: Joi.object({ taskId: Joi.string().uuid().required() }) },
+      },
+      handler: getAnswer,
     });
   },
 };
