@@ -167,9 +167,6 @@ exports.createHistoryOnTrainerRoleUpdate = (payload, userId) =>
     { trainer: payload.trainerId, roles: { from: payload.previousRoles, to: payload.roles } }
   );
 
-exports.createHistoryOnCourseInterruptionOrRestart = (payload, userId) =>
-  exports.createHistory(payload.courseId, userId, payload.action, { interruptionDate: payload.interruptionDate });
-
 exports.createHistoryOnInterruptionEdition = (payload, userId) =>
   exports.createHistory(
     payload.courseId,

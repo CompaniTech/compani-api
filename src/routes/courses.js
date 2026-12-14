@@ -329,7 +329,6 @@ exports.plugin = {
                 }
                 return value;
               }),
-            interruptionDate: Joi.date(),
           }),
         },
         pre: [{ method: authorizeCourseEdit }],

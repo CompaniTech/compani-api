@@ -85,8 +85,6 @@ const {
   SINGLE,
   TRAINER_ADDITION,
   TRAINER_DELETION,
-  COURSE_RESTART,
-  COURSE_INTERRUPTION,
   MONTHLY,
   PRESENT,
   MISSING,
@@ -1041,23 +1039,6 @@ exports.updateCourse = async (courseId, payload, credentials) => {
     }
   }
 
-  let historyAction;
-  if (payload.interruptionDate) {
-    setFields = omit(setFields, 'interruptionDate');
-
-    const course = await Course.findOne({ _id: courseId }, { interruptions: 1 }).lean();
-    const courseInterruptions = course.interruptions || [];
-
-    const hasOngoingInterruption = courseInterruptions.some(interruption => !interruption.endDate);
-
-    const updatedInterruptions = hasOngoingInterruption
-      ? courseInterruptions.map(i => (!i.endDate ? { ...i, endDate: payload.interruptionDate } : i))
-      : [...courseInterruptions, { startDate: payload.interruptionDate }];
-
-    setFields = { ...setFields, interruptions: updatedInterruptions };
-    historyAction = !hasOngoingInterruption ? COURSE_INTERRUPTION : COURSE_RESTART;
-  }
-
   const formattedPayload = {
     ...(!isEmpty(setFields) && { $set: { ...setFields } }),
     ...(!isEmpty(unsetFields) && { $unset: { ...unsetFields } }),
@@ -1075,14 +1056,6 @@ exports.updateCourse = async (courseId, payload, credentials) => {
       payload.estimatedStartDate,
       courseFromDb.estimatedStartDate
     );
-  }
-
-  if (has(payload, 'interruptionDate')) {
-    await CourseHistoriesHelper
-      .createHistoryOnCourseInterruptionOrRestart(
-        { courseId, action: historyAction, interruptionDate: payload.interruptionDate },
-        credentials._id
-      );
   }
 
   return courseFromDb;

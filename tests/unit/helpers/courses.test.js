@@ -82,8 +82,6 @@ const {
   TRAINER_DELETION,
   VAEI_COACH,
   ARCHITECT,
-  COURSE_RESTART,
-  COURSE_INTERRUPTION,
   MONTHLY,
   GLOBAL,
   PRESENT,
@@ -5157,7 +5155,6 @@ describe('updateCourse', () => {
   let courseFindOneAndUpdate;
   let createHistoryOnEstimatedStartDateEdition;
   let courseFindOne;
-  let createHistoryOnCourseInterruptionOrRestart;
   const credentials = { _id: new ObjectId() };
   beforeEach(() => {
     courseFindOneAndUpdate = sinon.stub(Course, 'findOneAndUpdate');
@@ -5166,14 +5163,11 @@ describe('updateCourse', () => {
       'createHistoryOnEstimatedStartDateEdition'
     );
     courseFindOne = sinon.stub(Course, 'findOne');
-    createHistoryOnCourseInterruptionOrRestart = sinon
-      .stub(CourseHistoriesHelper, 'createHistoryOnCourseInterruptionOrRestart');
   });
   afterEach(() => {
     courseFindOneAndUpdate.restore();
     createHistoryOnEstimatedStartDateEdition.restore();
     courseFindOne.restore();
-    createHistoryOnCourseInterruptionOrRestart.restore();
   });
 
   it('should update a field in intra course', async () => {
@@ -5186,7 +5180,6 @@ describe('updateCourse', () => {
     await CourseHelper.updateCourse(courseId, payload, credentials);
 
     sinon.assert.notCalled(createHistoryOnEstimatedStartDateEdition);
-    sinon.assert.notCalled(createHistoryOnCourseInterruptionOrRestart);
     SinonMongoose.calledOnceWithExactly(
       courseFindOneAndUpdate,
       [
@@ -5207,7 +5200,6 @@ describe('updateCourse', () => {
     await CourseHelper.updateCourse(courseId, payload, credentials);
 
     sinon.assert.notCalled(createHistoryOnEstimatedStartDateEdition);
-    sinon.assert.notCalled(createHistoryOnCourseInterruptionOrRestart);
     SinonMongoose.calledOnceWithExactly(
       courseFindOneAndUpdate,
       [
@@ -5230,7 +5222,6 @@ describe('updateCourse', () => {
     await CourseHelper.updateCourse(courseId, payload, credentials);
 
     sinon.assert.notCalled(createHistoryOnEstimatedStartDateEdition);
-    sinon.assert.notCalled(createHistoryOnCourseInterruptionOrRestart);
     SinonMongoose.calledOnceWithExactly(
       courseFindOneAndUpdate,
       [
@@ -5253,7 +5244,6 @@ describe('updateCourse', () => {
     await CourseHelper.updateCourse(courseId, payload, credentials);
 
     sinon.assert.notCalled(createHistoryOnEstimatedStartDateEdition);
-    sinon.assert.notCalled(createHistoryOnCourseInterruptionOrRestart);
     SinonMongoose.calledOnceWithExactly(
       courseFindOneAndUpdate,
       [
@@ -5275,7 +5265,6 @@ describe('updateCourse', () => {
 
     await CourseHelper.updateCourse(courseId, payload, credentials);
 
-    sinon.assert.notCalled(createHistoryOnCourseInterruptionOrRestart);
     SinonMongoose.calledOnceWithExactly(
       courseFindOneAndUpdate,
       [
@@ -5304,7 +5293,6 @@ describe('updateCourse', () => {
 
     await CourseHelper.updateCourse(courseId, payload, credentials);
 
-    sinon.assert.notCalled(createHistoryOnCourseInterruptionOrRestart);
     SinonMongoose.calledOnceWithExactly(
       courseFindOneAndUpdate,
       [
@@ -5328,7 +5316,6 @@ describe('updateCourse', () => {
     await CourseHelper.updateCourse(courseId, payload, credentials);
 
     sinon.assert.notCalled(createHistoryOnEstimatedStartDateEdition);
-    sinon.assert.notCalled(createHistoryOnCourseInterruptionOrRestart);
     SinonMongoose.calledOnceWithExactly(
       courseFindOneAndUpdate,
       [
@@ -5356,7 +5343,6 @@ describe('updateCourse', () => {
 
     await CourseHelper.updateCourse(courseId, payload, credentials);
 
-    sinon.assert.notCalled(createHistoryOnCourseInterruptionOrRestart);
     SinonMongoose.calledOnceWithExactly(
       courseFindOne,
       [{ query: 'findOne', args: [{ _id: courseId }, { prices: 1 }] }, { query: 'lean' }]
@@ -5385,7 +5371,6 @@ describe('updateCourse', () => {
     ));
     await CourseHelper.updateCourse(courseId, payload, credentials);
 
-    sinon.assert.notCalled(createHistoryOnCourseInterruptionOrRestart);
     SinonMongoose.calledOnceWithExactly(
       courseFindOne,
       [{ query: 'findOne', args: [{ _id: courseId }, { prices: 1 }] }, { query: 'lean' }]
@@ -5400,90 +5385,6 @@ describe('updateCourse', () => {
         },
         { query: 'lean' },
       ]
-    );
-  });
-
-  it('should interrupt the course', async () => {
-    const courseId = new ObjectId();
-    const payload = { interruptionDate: '2025-01-06T10:20:00.000Z' };
-    const courseFromDb = { _id: courseId };
-
-    courseFindOne.returns(SinonMongoose.stubChainedQueries(courseFromDb, ['lean']));
-    courseFindOneAndUpdate.returns(SinonMongoose.stubChainedQueries(courseFromDb, ['lean']));
-
-    await CourseHelper.updateCourse(courseId, payload, credentials);
-
-    sinon.assert.notCalled(createHistoryOnEstimatedStartDateEdition);
-    SinonMongoose.calledOnceWithExactly(
-      courseFindOne,
-      [
-        { query: 'findOne', args: [{ _id: courseId }, { interruptions: 1 }] },
-        { query: 'lean' },
-      ]);
-    SinonMongoose.calledOnceWithExactly(
-      courseFindOneAndUpdate,
-      [
-        {
-          query: 'findOneAndUpdate',
-          args: [{ _id: courseId }, { $set: { interruptions: [{ startDate: '2025-01-06T10:20:00.000Z' }] } }],
-        },
-        { query: 'lean' },
-      ]
-    );
-    sinon.assert.calledOnceWithExactly(
-      createHistoryOnCourseInterruptionOrRestart,
-      { courseId, action: COURSE_INTERRUPTION, interruptionDate: '2025-01-06T10:20:00.000Z' },
-      credentials._id
-    );
-  });
-
-  it('should restart an interrupted course', async () => {
-    const courseId = new ObjectId();
-    const payload = { interruptionDate: '2025-04-22T10:20:00.000Z' };
-    const courseFromDb = {
-      _id: courseId,
-      interruptions: [
-        { startDate: '2024-01-06T10:20:00.000Z', endDate: '2024-01-12T10:20:00.000Z' },
-        { startDate: '2025-03-22T10:20:00.000Z' },
-      ],
-    };
-
-    courseFindOne.returns(SinonMongoose.stubChainedQueries(courseFromDb, ['lean']));
-    courseFindOneAndUpdate.returns(SinonMongoose.stubChainedQueries(courseFromDb, ['lean']));
-
-    await CourseHelper.updateCourse(courseId, payload, credentials);
-
-    sinon.assert.notCalled(createHistoryOnEstimatedStartDateEdition);
-    SinonMongoose.calledOnceWithExactly(
-      courseFindOne,
-      [
-        { query: 'findOne', args: [{ _id: courseId }, { interruptions: 1 }] },
-        { query: 'lean' },
-      ]);
-    SinonMongoose.calledOnceWithExactly(
-      courseFindOneAndUpdate,
-      [
-        {
-          query: 'findOneAndUpdate',
-          args: [
-            { _id: courseId },
-            {
-              $set: {
-                interruptions: [
-                  { startDate: '2024-01-06T10:20:00.000Z', endDate: '2024-01-12T10:20:00.000Z' },
-                  { startDate: '2025-03-22T10:20:00.000Z', endDate: '2025-04-22T10:20:00.000Z' },
-                ],
-              },
-            },
-          ],
-        },
-        { query: 'lean' },
-      ]
-    );
-    sinon.assert.calledOnceWithExactly(
-      createHistoryOnCourseInterruptionOrRestart,
-      { courseId, action: COURSE_RESTART, interruptionDate: '2025-04-22T10:20:00.000Z' },
-      credentials._id
     );
   });
 });
