@@ -12,7 +12,7 @@ exports.plugin = {
       method: 'POST',
       path: '/ask',
       options: {
-        auth: { scope: ['assistant:read'] },
+        auth: { scope: ['assistant:ask'] },
         validate: {
           payload: Joi.object({
             question: Joi.string().trim().min(3).max(QUESTION_MAX_LENGTH)

@@ -107,7 +107,7 @@ describe('validate', () => {
           'users:edit',
           'users:exist',
           'users:list',
-          'assistant:read',
+          'assistant:ask',
           'attendances:edit',
           'companies:create',
           'companies:edit',

@@ -3,8 +3,7 @@ const Boom = require('@hapi/boom');
 const { expect } = require('expect');
 const app = require('../../server');
 const AssistantHelper = require('../../src/helpers/assistant');
-const { getToken, getTokenByCredentials } = require('./helpers/authentication');
-const { holdingAdminFromAuthCompany } = require('../seed/authUsersSeed');
+const { getToken } = require('./helpers/authentication');
 
 describe('NODE ENV', () => {
   it('should be \'test\'', () => {
@@ -28,9 +27,9 @@ describe('ASSISTANT ROUTES - POST /assistant/ask', () => {
     query.restore();
   });
 
-  describe('TRAINING_ORGANISATION_MANAGER', () => {
+  describe('VENDOR_ADMIN', () => {
     beforeEach(async () => {
-      authToken = await getToken('training_organisation_manager');
+      authToken = await getToken('vendor_admin');
     });
 
     it('should return the result of the question', async () => {
@@ -62,13 +61,13 @@ describe('ASSISTANT ROUTES - POST /assistant/ask', () => {
       expect(response.result.message).toBe('Champ non exposé');
     });
 
-    const badPayloads = [
+    const wrongPayload = [
       { case: 'question is missing', payload: {} },
       { case: 'question is too short', payload: { question: 'ab' } },
       { case: 'question is too long', payload: { question: 'a'.repeat(501) } },
       { case: 'there is an unknown field', payload: { ...payload, collection: 'users' } },
     ];
-    badPayloads.forEach((test) => {
+    wrongPayload.forEach((test) => {
       it(`should return a 400 if ${test.case}`, async () => {
         const response = await app.inject({
           method: 'POST',
@@ -83,24 +82,9 @@ describe('ASSISTANT ROUTES - POST /assistant/ask', () => {
     });
   });
 
-  describe('VENDOR_ADMIN', () => {
-    it('should return the result of the question', async () => {
-      query.resolves(queryResult);
-      authToken = await getToken('vendor_admin');
-
-      const response = await app.inject({
-        method: 'POST',
-        url: '/assistant/ask',
-        payload,
-        headers: { Cookie: `${process.env.ALENVI_TOKEN}=${authToken}` },
-      });
-
-      expect(response.statusCode).toBe(200);
-    });
-  });
-
   describe('Other roles', () => {
     const roles = [
+      { name: 'training_organisation_manager', expectedCode: 403 },
       { name: 'helper', expectedCode: 403 },
       { name: 'planning_referent', expectedCode: 403 },
       { name: 'client_admin', expectedCode: 403 },
@@ -121,20 +105,6 @@ describe('ASSISTANT ROUTES - POST /assistant/ask', () => {
         expect(response.statusCode).toBe(role.expectedCode);
         sinon.assert.notCalled(query);
       });
-    });
-
-    it('should return 403 as user is holding_admin', async () => {
-      authToken = await getTokenByCredentials(holdingAdminFromAuthCompany.local);
-
-      const response = await app.inject({
-        method: 'POST',
-        url: '/assistant/ask',
-        payload,
-        headers: { Cookie: `${process.env.ALENVI_TOKEN}=${authToken}` },
-      });
-
-      expect(response.statusCode).toBe(403);
-      sinon.assert.notCalled(query);
     });
   });
 });
