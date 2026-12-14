@@ -1549,7 +1549,7 @@ describe('createUser', () => {
     sinon.assert.notCalled(userCompanyCreate);
     sinon.assert.notCalled(userFindOne);
     sinon.assert.notCalled(roleFindById);
-    sinon.assert.calledOnceWithExactly(userCreate, { ...payload, refreshToken: sinon.match.string });
+    sinon.assert.calledOnceWithExactly(userCreate, payload);
   });
 
   it('client admin - should create a coach for his organization', async () => {
@@ -1577,7 +1577,7 @@ describe('createUser', () => {
       roleFindById,
       [{ query: 'findById', args: [payload.role, { name: 1, interface: 1 }] }, { query: 'lean' }]
     );
-    sinon.assert.calledOnceWithExactly(userCreate, { ...payload, refreshToken: sinon.match.string });
+    sinon.assert.calledOnceWithExactly(userCreate, payload);
     SinonMongoose.calledOnceWithExactly(
       userFindOne,
       [
@@ -1616,7 +1616,7 @@ describe('createUser', () => {
     );
     sinon.assert.calledOnceWithExactly(
       userCreate,
-      { ...payload, role: { client: roleId }, refreshToken: sinon.match.string }
+      { ...payload, role: { client: roleId } }
     );
     SinonMongoose.calledOnceWithExactly(
       userFindOne,
@@ -1654,7 +1654,7 @@ describe('createUser', () => {
     );
     sinon.assert.calledOnceWithExactly(
       userCreate,
-      { ...payload, role: { vendor: roleId }, refreshToken: sinon.match.string }
+      { ...payload, role: { vendor: roleId } }
     );
   });
 
@@ -1681,7 +1681,7 @@ describe('createUser', () => {
       userCompanyCreate,
       { user: userId, company: userCompanyId, startDate: '2022-12-13T16:00:12.000Z' }
     );
-    sinon.assert.calledOnceWithExactly(userCreate, { ...payload, refreshToken: sinon.match.string });
+    sinon.assert.calledOnceWithExactly(userCreate, payload);
     SinonMongoose.calledOnceWithExactly(
       userFindOne,
       [

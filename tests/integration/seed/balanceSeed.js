@@ -1,5 +1,4 @@
 const { ObjectId } = require('mongodb');
-const { v4: uuidv4 } = require('uuid');
 const moment = require('../../../src/extensions/moment');
 const { HOURLY, WEBAPP } = require('../../../src/helpers/constants');
 const Customer = require('../../../src/models/Customer');
@@ -201,7 +200,6 @@ const balanceUserList = [{
   _id: new ObjectId(),
   identity: { firstname: 'HelperForCustomer', lastname: 'Test' },
   local: { email: 'helper_for_customer_balance@alenvi.io', password: '123456!eR' },
-  refreshToken: uuidv4(),
   role: { client: helperRoleId },
   origin: WEBAPP,
 }];

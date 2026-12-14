@@ -1,5 +1,4 @@
 const { ObjectId } = require('mongodb');
-const { v4: uuidv4 } = require('uuid');
 const Company = require('../../../src/models/Company');
 const Event = require('../../../src/models/Event');
 const User = require('../../../src/models/User');
@@ -51,7 +50,6 @@ const usersList = [
   {
     _id: new ObjectId(),
     identity: { firstname: 'client_admin', lastname: 'Chef' },
-    refreshToken: uuidv4(),
     local: { email: 'client_admin@alenvi.io', password: '123456!eR' },
     role: { client: clientAdminRoleId },
     origin: MOBILE,
@@ -60,7 +58,6 @@ const usersList = [
     _id: new ObjectId(),
     identity: { firstname: 'Futur', lastname: 'Chargé de factu' },
     local: { email: 'sfjgp@tt.com', password: '123456!eR' },
-    refreshToken: uuidv4(),
     role: { client: clientAdminRoleId },
     origin: WEBAPP,
   },
@@ -68,14 +65,12 @@ const usersList = [
     _id: new ObjectId(),
     identity: { firstname: 'Sans role', lastname: 'Other' },
     local: { email: 'sr.other@tt.com', password: '123456!eR' },
-    refreshToken: uuidv4(),
     origin: WEBAPP,
   },
   {
     _id: new ObjectId(),
     identity: { firstname: 'Billing Rep', lastname: 'First Company' },
     local: { email: 'br.1@tt.com', password: '123456!eR' },
-    refreshToken: uuidv4(),
     role: { client: clientAdminRoleId },
     origin: WEBAPP,
   },
@@ -83,7 +78,6 @@ const usersList = [
     _id: new ObjectId(),
     identity: { firstname: 'Billing Rep', lastname: 'Second Company' },
     local: { email: 'br.2@tt.com', password: '123456!eR' },
-    refreshToken: uuidv4(),
     role: { client: clientAdminRoleId },
     origin: WEBAPP,
   },

@@ -86,7 +86,7 @@ describe('USERS ROUTES - POST /users', () => {
       expect(user.local.email).toBe('newuser@alenvi.io');
       expect(user.contact.phone).toBe('0606060606');
       expect(user.contact.countryCode).toBe('+33');
-      expect(res.result.data.user.refreshToken).not.toBeDefined();
+      expect(res.result.data.user.refreshSessions).not.toBeDefined();
       expect(res.result.data.user.local.password).not.toBeDefined();
     });
 

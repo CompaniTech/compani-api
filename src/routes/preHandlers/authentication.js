@@ -74,7 +74,7 @@ exports.authorizeAuthenticate = async (req) => {
     { 'local.email': email.toLowerCase() },
     'passwordLock',
     MAX_PASSWORD_ATTEMPTS,
-    { passwordLock: 1, local: 1, refreshToken: 1 }
+    { passwordLock: 1, local: 1 }
   );
 
   if (!user) {
@@ -91,7 +91,7 @@ exports.authorizeAuthenticate = async (req) => {
 
   const correctPassword = get(user, 'local.password') || '';
   const isCorrect = await bcrypt.compare(password, correctPassword);
-  if (!user.refreshToken || !correctPassword || !isCorrect) throw Boom.unauthorized();
+  if (!correctPassword || !isCorrect) throw Boom.unauthorized();
 
   return user;
 };
@@ -223,9 +223,6 @@ exports.authorizeForgotPassword = async (req) => {
 exports.authorizeRefreshToken = async (req) => {
   const refreshToken = get(req, 'payload.refreshToken') || get(req, `state.${process.env.REFRESH_TOKEN}`);
   if (!refreshToken) return Boom.unauthorized();
-
-  const user = await User.countDocuments({ refreshToken });
-  if (!user) return Boom.unauthorized();
 
   return null;
 };

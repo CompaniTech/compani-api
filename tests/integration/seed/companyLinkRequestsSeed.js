@@ -1,5 +1,4 @@
 const { ObjectId } = require('mongodb');
-const { v4: uuidv4 } = require('uuid');
 const User = require('../../../src/models/User');
 const { authCompany, otherCompany, companyWithoutSubscription } = require('../../seed/authCompaniesSeed');
 const { deleteNonAuthenticationSeeds } = require('../helpers/db');
@@ -12,7 +11,6 @@ const userWithCompanyLinkRequestList = [
   {
     _id: new ObjectId(),
     identity: { firstname: 'norole', lastname: 'nocompany' },
-    refreshToken: uuidv4(),
     local: { email: 'norolenocompany1@alenvi.io', password: 'fdsf5P56D' },
     contact: { phone: '0798640728', countryCode: '+33' },
     origin: MOBILE,
@@ -20,7 +18,6 @@ const userWithCompanyLinkRequestList = [
   {
     _id: new ObjectId(),
     identity: { firstname: 'withoutrole', lastname: 'nocompany' },
-    refreshToken: uuidv4(),
     local: { email: 'norolenocompany2@alenvi.io' },
     contact: { phone: '0798640721', countryCode: '+33' },
     origin: MOBILE,
@@ -31,7 +28,6 @@ const usersSeedList = [
   {
     _id: new ObjectId(),
     identity: { firstname: 'pasrole', lastname: 'passtructure' },
-    refreshToken: uuidv4(),
     local: { email: 'pasrole.passtructure@authuserseed.fr', password: 'fdsf5P56D' },
     contact: { phone: '0798640728', countryCode: '+33' },
     picture: { link: 'qwertyuio', pictureId: 'poiuytrew' },
@@ -40,7 +36,6 @@ const usersSeedList = [
   {
     _id: new ObjectId(),
     identity: { firstname: 'Will', lastname: 'Join' },
-    refreshToken: uuidv4(),
     local: { email: 'will.join@authuserseed.fr', password: 'fdsf5P56D' },
     contact: { phone: '0798640728', countryCode: '+33' },
     picture: { link: 'qwertyuio', pictureId: 'poiuytrew' },

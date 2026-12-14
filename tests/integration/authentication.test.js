@@ -3,9 +3,10 @@ const sinon = require('sinon');
 const app = require('../../server');
 const User = require('../../src/models/User');
 const IdentityVerification = require('../../src/models/IdentityVerification');
-const { usersSeedList, populateDB } = require('./seed/usersSeed');
+const { usersSeedList, refreshTokens, sessionIds, populateDB } = require('./seed/usersSeed');
 const { getToken, getTokenByCredentials } = require('./helpers/authentication');
 const { noRoleNoCompany } = require('../seed/authUsersSeed');
+const AuthenticationHelper = require('../../src/helpers/authentication');
 const EmailHelper = require('../../src/helpers/email');
 const SmsHelper = require('../../src/helpers/sms');
 const { MOBILE, EMAIL, PHONE, AUTHENTICATION } = require('../../src/helpers/constants');
@@ -33,6 +34,10 @@ describe('AUTHENTICATION ROUTES - POST /users/authenticate', () => {
     expect(response.statusCode).toBe(200);
     expect(response.result.data).toBeDefined();
     expect(await User.countDocuments({ 'local.email': 'carolyn@alenvi.io', passwordLock: { $exists: true } })).toBe(0);
+
+    const user = await User.findOne({ 'local.email': 'carolyn@alenvi.io' }, { refreshSessions: 1 }).lean();
+    expect(user.refreshSessions.map(session => session.tokenHash))
+      .toEqual([AuthenticationHelper.hashRefreshToken(response.result.data.refreshToken)]);
   });
 
   it('should authenticate a user and set firstMobileConnection info', async () => {
@@ -123,16 +128,6 @@ describe('AUTHENTICATION ROUTES - POST /users/authenticate', () => {
 
     expect(response.statusCode).toBe(429);
   });
-
-  it('should not authenticate a user if refreshToken is missing', async () => {
-    await User.findOneAndUpdate({ 'local.email': 'white@alenvi.io' }, { $unset: { refreshToken: '' } });
-    const res = await app.inject({
-      method: 'POST',
-      url: '/users/authenticate',
-      payload: { email: 'white@alenvi.io', password: '123456!eR' },
-    });
-    expect(res.statusCode).toBe(401);
-  });
 });
 
 describe('AUTHENTICATION ROUTES - PUT /users/:id/password', () => {
@@ -154,8 +149,39 @@ describe('AUTHENTICATION ROUTES - PUT /users/:id/password', () => {
       });
       expect(response.statusCode).toBe(200);
 
-      const user = await User.findOne({ _id: noRoleNoCompany._id }, { refreshToken: 1 }).lean();
-      expect(user.refreshToken).not.toEqual(noRoleNoCompany.refreshToken);
+      const user = await User.findOne({ _id: noRoleNoCompany._id }, { refreshSessions: 1 }).lean();
+      expect(user.refreshSessions).toEqual([]);
+    });
+
+    it('should update user password and keep the session of the device (mobile)', async () => {
+      const userId = usersSeedList[2]._id;
+      const response = await app.inject({
+        method: 'PUT',
+        url: `/users/${userId}/password`,
+        payload: { ...updatePayload, refreshToken: refreshTokens.current },
+        headers: { 'x-access-token': AuthenticationHelper.encode({ _id: userId.toHexString() }) },
+      });
+      expect(response.statusCode).toBe(200);
+
+      const user = await User.findOne({ _id: userId }, { refreshSessions: 1 }).lean();
+      expect(user.refreshSessions.map(session => session.sessionId)).toEqual([sessionIds.current]);
+    });
+
+    it('should update user password and keep the session of the device (webapp)', async () => {
+      const userId = usersSeedList[2]._id;
+      const response = await app.inject({
+        method: 'PUT',
+        url: `/users/${userId}/password`,
+        payload: updatePayload,
+        headers: {
+          'x-access-token': AuthenticationHelper.encode({ _id: userId.toHexString() }),
+          Cookie: `${process.env.REFRESH_TOKEN}=${refreshTokens.current}`,
+        },
+      });
+      expect(response.statusCode).toBe(200);
+
+      const user = await User.findOne({ _id: userId }, { refreshSessions: 1 }).lean();
+      expect(user.refreshSessions.map(session => session.sessionId)).toEqual([sessionIds.current]);
     });
 
     it('should return a 400 error if password too short', async () => {
@@ -208,12 +234,13 @@ describe('AUTHENTICATION ROUTES - PUT /users/:id/password', () => {
 
 describe('AUTHENTICATION ROUTES - POST /users/refreshToken', () => {
   beforeEach(populateDB);
+  afterEach(UtilsMock.unmockCurrentDate);
 
   it('[WEBAPP] should return refresh token', async () => {
     const res = await app.inject({
       method: 'POST',
       url: '/users/refreshToken',
-      headers: { Cookie: `${process.env.REFRESH_TOKEN}=${usersSeedList[1].refreshToken}` },
+      headers: { Cookie: `${process.env.REFRESH_TOKEN}=${refreshTokens.valid}` },
     });
 
     expect(res.statusCode).toBe(200);
@@ -224,11 +251,68 @@ describe('AUTHENTICATION ROUTES - POST /users/refreshToken', () => {
     const res = await app.inject({
       method: 'POST',
       url: '/users/refreshToken',
-      payload: { refreshToken: usersSeedList[1].refreshToken },
+      payload: { refreshToken: refreshTokens.valid },
     });
 
     expect(res.statusCode).toBe(200);
-    expect(res.result.data).toBeDefined();
+    expect(res.result.data.refreshToken).toEqual(expect.any(String));
+    expect(res.result.data.refreshToken).not.toEqual(refreshTokens.valid);
+    expect(res.result.data.refreshToken.startsWith(`${sessionIds.valid}.`)).toBe(true);
+  });
+
+  it('should return a new token but no new refresh token if the previous refresh token is used again quickly',
+    async () => {
+      UtilsMock.mockCurrentDate('2021-01-25T10:00:10.000Z');
+
+      const res = await app.inject({
+        method: 'POST',
+        url: '/users/refreshToken',
+        payload: { refreshToken: refreshTokens.previous },
+      });
+
+      expect(res.statusCode).toBe(200);
+      expect(res.result.data.token).toEqual(expect.any(String));
+      expect(res.result.data.refreshToken).toBeUndefined();
+    });
+
+  it('should return a 401 error and remove the session if the previous refresh token is used again later',
+    async () => {
+      UtilsMock.mockCurrentDate('2021-01-25T10:01:00.000Z');
+
+      const res = await app.inject({
+        method: 'POST',
+        url: '/users/refreshToken',
+        payload: { refreshToken: refreshTokens.previous },
+      });
+
+      expect(res.statusCode).toBe(401);
+
+      const user = await User.findOne({ _id: usersSeedList[2]._id }, { refreshSessions: 1 }).lean();
+      expect(user.refreshSessions.map(session => session.sessionId)).toEqual([sessionIds.otherDevice]);
+    });
+
+  it('should return a 401 error and remove the session if a refresh token older than the previous one is used',
+    async () => {
+      const res = await app.inject({
+        method: 'POST',
+        url: '/users/refreshToken',
+        payload: { refreshToken: refreshTokens.twoGenerationsOld },
+      });
+
+      expect(res.statusCode).toBe(401);
+
+      const user = await User.findOne({ _id: usersSeedList[2]._id }, { refreshSessions: 1 }).lean();
+      expect(user.refreshSessions.map(session => session.sessionId)).toEqual([sessionIds.otherDevice]);
+    });
+
+  it('should return a 401 error if the refresh token has not been used for too long', async () => {
+    const res = await app.inject({
+      method: 'POST',
+      url: '/users/refreshToken',
+      payload: { refreshToken: refreshTokens.expired },
+    });
+
+    expect(res.statusCode).toBe(401);
   });
 
   it('[WEBAPP] should return a 401 error when refresh token isn\'t good', async () => {
@@ -269,6 +353,23 @@ describe('AUTHENTICATION ROUTES - POST /users/refreshToken', () => {
     });
 
     expect(res.statusCode).toBe(401);
+  });
+});
+
+describe('AUTHENTICATION ROUTES - POST /users/logout', () => {
+  beforeEach(populateDB);
+
+  it('should remove the session of the refresh token', async () => {
+    const res = await app.inject({
+      method: 'POST',
+      url: '/users/logout',
+      headers: { Cookie: `${process.env.REFRESH_TOKEN}=${refreshTokens.valid}` },
+    });
+
+    expect(res.statusCode).toBe(200);
+
+    const user = await User.findOne({ _id: usersSeedList[1]._id }, { refreshSessions: 1 }).lean();
+    expect(user.refreshSessions).toEqual([]);
   });
 });
 
@@ -384,7 +485,7 @@ describe('AUTHENTICATION ROUTES - GET /users/passwordtoken/:token', () => {
   it('should return 200 and remove lock if token is correct and lock is over', async () => {
     const company = authCompany._id;
     const { _id, loginCode: token, loginCodeLock, identity: { lastname, firstname } } = usersSeedList[1];
-    fakeDate.returns(loginCodeLock.lockedUntil.getTime() + 60 * 1000);
+    fakeDate.returns(new Date(loginCodeLock.lockedUntil).getTime() + 60 * 1000);
 
     const response = await app.inject({
       method: 'GET',
@@ -449,7 +550,7 @@ describe('AUTHENTICATION ROUTES - GET /users/passwordtoken/:token', () => {
     const company = authCompany._id;
     const { _id, loginCodeLock, identity: { lastname, firstname } } = usersSeedList[1];
     const token = '1296';
-    const fakeNow = loginCodeLock.lockedUntil.getTime() + 3 * 24 * 60 * 60 * 1000;
+    const fakeNow = new Date(loginCodeLock.lockedUntil).getTime() + 3 * 24 * 60 * 60 * 1000;
     fakeDate.returns(fakeNow);
 
     const response = await app.inject({
@@ -469,7 +570,7 @@ describe('AUTHENTICATION ROUTES - GET /users/passwordtoken/:token', () => {
   it('should return 429 if token is correct but user is locked', async () => {
     const company = authCompany._id;
     const { loginCode: token, loginCodeLock, identity: { lastname, firstname } } = usersSeedList[1];
-    fakeDate.returns(loginCodeLock.lockedUntil.getTime() - 60 * 1000);
+    fakeDate.returns(new Date(loginCodeLock.lockedUntil).getTime() - 60 * 1000);
 
     const response = await app.inject({
       method: 'GET',
@@ -483,7 +584,7 @@ describe('AUTHENTICATION ROUTES - GET /users/passwordtoken/:token', () => {
     const company = authCompany._id;
     const { _id, loginCodeLock, identity: { lastname, firstname } } = usersSeedList[1];
     const token = '1296';
-    const fakeNow = loginCodeLock.lockedUntil.getTime() + 60 * 1000;
+    const fakeNow = new Date(loginCodeLock.lockedUntil).getTime() + 60 * 1000;
     fakeDate.returns(fakeNow);
 
     const response = await app.inject({
