@@ -26,4 +26,15 @@ const getAnswer = async (req) => {
   }
 };
 
-module.exports = { ask, getAnswer };
+const saveQuery = async (req) => {
+  try {
+    await AssistantHelper.saveQuery(req.payload, req.pre.params, req.auth.credentials);
+
+    return { message: translate[language].assistantQuerySaved };
+  } catch (e) {
+    req.log('error', e);
+    return Boom.isBoom(e) ? e : Boom.badImplementation(e);
+  }
+};
+
+module.exports = { ask, getAnswer, saveQuery };

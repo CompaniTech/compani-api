@@ -8,7 +8,7 @@ const { CompaniDate } = require('../dates/companiDates');
 const { containsPattern } = require('./contains');
 const { decryptValue } = require('./decryption');
 const { restrictFields } = require('./fieldsProjection');
-const { monthBounds } = require('./month');
+const { MONTH_FORMAT, monthBounds } = require('./month');
 const { assertReadOnlyPipeline } = require('./pipelineGuard');
 const { assertNoSecretReference, removeSecrets, secretPaths } = require('./secrets');
 const { ToolInputError } = require('./tools');
@@ -18,7 +18,6 @@ const MAX_ROWS = 5000;
 const MAX_TIME_MS = 15000;
 const COUNT_CAP = 10000;
 const MAX_SAMPLE_DEPTH = 2;
-const MONTH_FORMAT = /^\d{4}-(0[1-9]|1[0-2])$/;
 
 const isHexId = value => typeof value === 'string' && isObjectIdOrHexString(value);
 
