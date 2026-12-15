@@ -13,6 +13,8 @@ const {
   TRAINER_ROLE_UPDATE,
   COURSE_INTERRUPTION,
   COURSE_RESTART,
+  COURSE_INTERRUPTION_ADDITION,
+  COURSE_INTERRUPTION_EDITION,
   SLOT_RESTRICTION,
   STUDY_TRACK_EDITION,
   TRAINER_ROLES,
@@ -34,6 +36,8 @@ const ACTION_TYPES = [
   TRAINER_ROLE_UPDATE,
   COURSE_INTERRUPTION,
   COURSE_RESTART,
+  COURSE_INTERRUPTION_ADDITION,
+  COURSE_INTERRUPTION_EDITION,
   SLOT_RESTRICTION,
   STUDY_TRACK_EDITION,
 ];
@@ -70,6 +74,13 @@ const CourseHistorySchema = mongoose.Schema({
     estimatedStartDate: {
       type: mongoose.Schema({ from: { type: Date }, to: { type: Date } }),
       required() { return this.action === ESTIMATED_START_DATE_EDITION; },
+    },
+    interruptionDates: {
+      type: mongoose.Schema({
+        from: { startDate: { type: Date }, endDate: { type: Date } },
+        to: { startDate: { type: Date }, endDate: { type: Date } },
+      }, { _id: false }),
+      required() { return [COURSE_INTERRUPTION_ADDITION, COURSE_INTERRUPTION_EDITION].includes(this.action); },
     },
   },
   trainee: {

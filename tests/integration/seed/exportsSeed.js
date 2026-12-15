@@ -1285,7 +1285,7 @@ const coursesList = [
     prices: [{ global: 3000, company: authCompany._id }],
     tradeName: 'Nom 1',
     billingPurchaseList: [{ billingItem: courseBillingItemList[0]._id, price: 20, count: 1 }],
-    interruptionDates: [{ startDate: '2023-01-10T00:00:00.000Z', endDate: '2023-02-15T00:00:00.000Z' }],
+    interruptions: [{ startDate: '2023-01-10T00:00:00.000Z', endDate: '2023-02-15T00:00:00.000Z' }],
   },
   { // 1 with 2 bills
     _id: new ObjectId(),

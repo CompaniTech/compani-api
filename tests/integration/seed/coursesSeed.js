@@ -611,6 +611,9 @@ const coursesList = [
     expectedBillsCount: 1,
     certificateGenerationMode: GLOBAL,
     tradeName: 'nom',
+    interruptions: [
+      { _id: new ObjectId(), startDate: '2020-06-01T00:00:00.000Z', endDate: '2020-09-01T00:00:00.000Z' },
+    ],
   },
   { // 16 course without trainee and with slots to plan
     _id: new ObjectId(),
@@ -662,6 +665,9 @@ const coursesList = [
     estimatedStartDate: '2020-11-03T10:00:00.000Z',
     certificateGenerationMode: GLOBAL,
     tradeName: 'nom',
+    interruptions: [
+      { _id: new ObjectId(), startDate: '2020-06-01T00:00:00.000Z', endDate: '2020-09-01T00:00:00.000Z' },
+    ],
   },
   { // 19 course with billed and attended companies
     _id: new ObjectId(),
@@ -796,7 +802,10 @@ const coursesList = [
     maxTrainees: 8,
     expectedBillsCount: 3,
     operationsRepresentative: vendorAdmin._id,
-    interruptionDates: [{ startDate: '2021-01-01T00:00:00.000Z' }],
+    interruptions: [
+      { _id: new ObjectId(), startDate: '2020-06-01T00:00:00.000Z', endDate: '2020-09-01T00:00:00.000Z' },
+      { _id: new ObjectId(), startDate: '2021-01-01T00:00:00.000Z' },
+    ],
     estimatedStartDate: '2020-11-03T10:00:00.000Z',
     certificateGenerationMode: GLOBAL,
     tradeName: 'nom',

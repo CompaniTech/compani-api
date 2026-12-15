@@ -258,7 +258,7 @@ exports.list = async (query, credentials) => {
         ? [
           {
             path: 'course',
-            select: 'companies trainees subProgram type expectedBillsCount prices interruptionDates misc tradeName'
+            select: 'companies trainees subProgram type expectedBillsCount prices interruptions misc tradeName'
             + ' trainers archivedAt',
             populate: [
               { path: 'companies', select: 'name' },
@@ -345,7 +345,7 @@ exports.list = async (query, credentials) => {
     if (bill.course.archivedAt) return false;
     if (query.isValidated) return true;
 
-    const isCourseInterrupted = UtilsHelper.isCourseInterrupted(bill.course.interruptionDates);
+    const isCourseInterrupted = UtilsHelper.isCourseInterrupted(bill.course.interruptions);
     return !isCourseInterrupted || hasCourseAction(bill);
   });
 

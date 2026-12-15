@@ -525,6 +525,8 @@ module.exports = {
   TRAINER_ROLE_UPDATE: 'trainer_role_update',
   COURSE_INTERRUPTION: 'course_interruption',
   COURSE_RESTART: 'course_restart',
+  COURSE_INTERRUPTION_ADDITION: 'course_interruption_addition',
+  COURSE_INTERRUPTION_EDITION: 'course_interruption_edition',
   SLOT_RESTRICTION: 'slot_restriction',
   STUDY_TRACK_EDITION: 'study_track_edition',
   // MediaUpload

@@ -48,7 +48,6 @@ const {
   MONTHLY,
   GLOBAL,
   SINGLE,
-  DAY,
 } = require('../../helpers/constants');
 const translate = require('../../helpers/translate');
 const UtilsHelper = require('../../helpers/utils');
@@ -267,26 +266,6 @@ const checkInterlocutors = async (payload, course, isRofOrAdmin, req) => {
   }
 };
 
-const checkInterruptionDate = (payload, course, isRofOrAdmin) => {
-  if (!isRofOrAdmin) throw Boom.forbidden();
-
-  const courseInterruptionDates = course.interruptionDates || [];
-  const payloadInterruptionDate = CompaniDate(payload.interruptionDate);
-
-  const ongoingCourseInterruption = courseInterruptionDates.find(d => !d.endDate);
-  if (ongoingCourseInterruption) {
-    if (payloadInterruptionDate.isBefore(ongoingCourseInterruption.startDate, DAY)) {
-      throw Boom.badRequest(translate[language].interruptionEndDateBeforeStartDate);
-    }
-    return;
-  }
-
-  const lastInterruption = UtilsHelper.getLastVersion(courseInterruptionDates, 'endDate');
-  if (lastInterruption && payloadInterruptionDate.isBefore(lastInterruption.endDate, DAY)) {
-    throw Boom.badRequest(translate[language].interruptionStartDateBeforePreviousEndDate);
-  }
-};
-
 exports.authorizeCourseEdit = async (req) => {
   try {
     const { auth: { credentials }, payload, params } = req;
@@ -303,8 +282,6 @@ exports.authorizeCourseEdit = async (req) => {
 
     const unarchiveCourse = has(payload, 'archivedAt') && payload.archivedAt === '';
     if (course.archivedAt && !unarchiveCourse) throw Boom.forbidden();
-
-    if (has(payload, 'interruptionDate')) checkInterruptionDate(payload, course, isRofOrAdmin);
 
     const courseTrainerIds = get(course, 'trainers', []);
     const companies = [INTRA, INTRA_HOLDING, SINGLE].includes(course.type) ? course.companies : [];
@@ -1706,6 +1683,55 @@ exports.authorizeCourseBillingPurchaseEdition = async (req) => {
     const isPriceOrCountEdited = price !== billingPurchase.price || count !== billingPurchase.count;
     if (isPriceOrCountEdited) throw Boom.forbidden();
   }
+
+  return null;
+};
+
+const checkInterruptionEditionRights = (course, credentials) => {
+  if (!course) throw Boom.notFound();
+  if (course.archivedAt) throw Boom.forbidden();
+
+  const userVendorRole = get(credentials, 'role.vendor.name');
+  if (![TRAINING_ORGANISATION_MANAGER, VENDOR_ADMIN].includes(userVendorRole)) throw Boom.forbidden();
+};
+
+const checkInterruptionDates = (payload, otherInterruptions) => {
+  if (payload.endDate && !CompaniDate(payload.startDate).isBefore(payload.endDate)) {
+    throw Boom.badRequest(translate[language].interruptionEndDateBeforeStartDate);
+  }
+
+  if (!payload.endDate && otherInterruptions.some(interruption => !interruption.endDate)) {
+    throw Boom.conflict(translate[language].ongoingInterruptionAlreadyExists);
+  }
+
+  const isOverlapping = otherInterruptions.some(interruption =>
+    (!interruption.endDate || CompaniDate(payload.startDate).isBefore(interruption.endDate)) &&
+    (!payload.endDate || CompaniDate(interruption.startDate).isBefore(payload.endDate)));
+  if (isOverlapping) throw Boom.conflict(translate[language].interruptionsOverlap);
+};
+
+exports.authorizeInterruptionAddition = async (req) => {
+  const { params: { _id: courseId }, payload, auth: { credentials } } = req;
+
+  const course = await Course.findOne({ _id: courseId }, { interruptions: 1, archivedAt: 1 }).lean();
+  checkInterruptionEditionRights(course, credentials);
+
+  checkInterruptionDates(payload, course.interruptions || []);
+
+  return null;
+};
+
+exports.authorizeInterruptionEdition = async (req) => {
+  const { params: { _id: courseId, interruptionId }, payload, auth: { credentials } } = req;
+
+  const course = await Course
+    .findOne({ _id: courseId, 'interruptions._id': interruptionId }, { interruptions: 1, archivedAt: 1 })
+    .lean();
+  checkInterruptionEditionRights(course, credentials);
+
+  const otherInterruptions = course.interruptions
+    .filter(interruption => !UtilsHelper.areObjectIdsEquals(interruption._id, interruptionId));
+  checkInterruptionDates(payload, otherInterruptions);
 
   return null;
 };

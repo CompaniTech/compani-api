@@ -522,7 +522,7 @@ describe('list', () => {
           subProgram: { _id: singleSubProgramId },
           trainees: [{ _id: traineesIds[0], identity: { lastname: 'trainee', firstname: '0' } }],
           prices: [{ company: companies[0]._id, global: 400 }],
-          interruptionDates: [{ startDate: '2025-01-01T00:00:00.000Z' }],
+          interruptions: [{ startDate: '2025-01-01T00:00:00.000Z' }],
           slots: [],
         },
         companies: [companies[0]],
@@ -602,7 +602,7 @@ describe('list', () => {
           subProgram: { _id: singleSubProgramId },
           trainees: [{ _id: traineesIds[3], identity: { lastname: 'trainee', firstname: '3' } }],
           prices: [{ company: companies[1]._id, global: 400 }],
-          interruptionDates: [{ startDate: '2025-01-01T00:00:00.000Z' }],
+          interruptions: [{ startDate: '2025-01-01T00:00:00.000Z' }],
           slots: [
             {
               startDate: '2025-05-12T22:00:00.000Z',
@@ -846,7 +846,7 @@ describe('list', () => {
             },
           ],
           prices: [{ company: companies[1]._id, global: 400 }],
-          interruptionDates: [{ startDate: '2025-01-01T00:00:00.000Z' }],
+          interruptions: [{ startDate: '2025-01-01T00:00:00.000Z' }],
           slots: [
             {
               startDate: '2025-05-12T22:00:00.000Z',
@@ -874,7 +874,7 @@ describe('list', () => {
           args: [[
             {
               path: 'course',
-              select: 'companies trainees subProgram type expectedBillsCount prices interruptionDates misc tradeName'
+              select: 'companies trainees subProgram type expectedBillsCount prices interruptions misc tradeName'
                 + ' trainers archivedAt',
               populate: [
                 { path: 'companies', select: 'name' },
@@ -1077,7 +1077,7 @@ describe('list', () => {
           args: [[
             {
               path: 'course',
-              select: 'companies trainees subProgram type expectedBillsCount prices interruptionDates misc tradeName'
+              select: 'companies trainees subProgram type expectedBillsCount prices interruptions misc tradeName'
               + ' trainers archivedAt',
               populate: [
                 { path: 'companies', select: 'name' },
