@@ -393,6 +393,9 @@ const courseBillingItemsList = [
   { _id: new ObjectId(), name: 'article facture', type: COURSE_BILL },
   { _id: new ObjectId(), name: 'frais de formateur', type: TRAINER },
   { _id: new ObjectId(), name: 'salaire formateur', type: TRAINER_SALARY },
+  { _id: new ObjectId(), name: 'Coût salle', type: COURSE },
+  { _id: new ObjectId(), name: 'coût livret', type: COURSE },
+  { _id: new ObjectId(), name: 'coût consultant', type: COURSE },
 ];
 
 const coursesList = [

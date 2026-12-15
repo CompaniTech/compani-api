@@ -402,6 +402,10 @@ module.exports = {
     invalidTrainerFees: 'trainer fees are invalid',
     missingGlobalPrice: 'global price is missing',
     unexpectedPrice: 'course has price while type is not intra',
+    missingCostBillingItems: 'cost billing items are missing',
+    invalidRoomCost: 'room cost is invalid',
+    invalidBookCost: 'book cost is invalid',
+    invalidConsultantCost: 'consultant cost is invalid',
   },
   'fr-FR': {
     /* Token errors */
@@ -823,5 +827,9 @@ module.exports = {
     invalidTrainerFees: 'les frais de gestion sont invalides',
     missingGlobalPrice: 'le prix global est manquant',
     unexpectedPrice: 'un prix est renseigné alors que la formation n\'est pas INTRA',
+    missingCostBillingItems: 'les articles de facturation des coûts sont manquants',
+    invalidRoomCost: 'le coût salle est invalide',
+    invalidBookCost: 'le coût livret est invalide',
+    invalidConsultantCost: 'le coût consultant est invalide',
   },
 };

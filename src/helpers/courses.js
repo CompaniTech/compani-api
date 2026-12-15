@@ -2209,8 +2209,14 @@ exports.uploadSingleCourseCSV = async (learnerList, credentials) => {
 
 exports.uploadCollectiveCourseCSV = async (courseList, credentials) => {
   for (const course of courseList) {
-    const payload = { ...omit(course, 'company'), ...course.company && { companies: [course.company] } };
-    await exports.createCourse(payload, credentials);
+    const payload = {
+      ...omit(course, ['company', 'billingPurchaseList']),
+      ...course.company && { companies: [course.company] },
+    };
+    const createdCourse = await exports.createCourse(payload, credentials);
+    for (const purchase of course.billingPurchaseList || []) {
+      await exports.addBillingPurchase(createdCourse._id, purchase);
+    }
   }
 };
 

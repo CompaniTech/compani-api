@@ -10822,13 +10822,16 @@ describe('uploadSingleCourseCSV', () => {
 
 describe('uploadCollectiveCourseCSV', () => {
   let createCourse;
+  let addBillingPurchase;
 
   beforeEach(() => {
     createCourse = sinon.stub(CourseHelper, 'createCourse');
+    addBillingPurchase = sinon.stub(CourseHelper, 'addBillingPurchase');
   });
 
   afterEach(() => {
     createCourse.restore();
+    addBillingPurchase.restore();
   });
 
   it('should create multiple courses', async () => {
@@ -10838,6 +10841,9 @@ describe('uploadCollectiveCourseCSV', () => {
     const subProgramId = new ObjectId();
     const operationsRepresentativeId = new ObjectId();
     const salesRepresentativeId = new ObjectId();
+    const roomCostBillingItemId = new ObjectId();
+    const bookCostBillingItemId = new ObjectId();
+    const intraCourseId = new ObjectId();
 
     const courseList = [
       {
@@ -10853,6 +10859,10 @@ describe('uploadCollectiveCourseCSV', () => {
         misc: 'test',
         expectedBillsCount: 1,
         prices: { global: 100, trainerFees: 20 },
+        billingPurchaseList: [
+          { billingItem: roomCostBillingItemId, price: 150, count: 1 },
+          { billingItem: bookCostBillingItemId, price: 30, count: 1 },
+        ],
       },
       {
         subProgram: subProgramId,
@@ -10876,7 +10886,7 @@ describe('uploadCollectiveCourseCSV', () => {
       },
     ];
 
-    createCourse.returns({ _id: new ObjectId() });
+    createCourse.onCall(0).returns({ _id: intraCourseId });
 
     await CourseHelper.uploadCollectiveCourseCSV(courseList, credentials);
 
@@ -10900,6 +10910,17 @@ describe('uploadCollectiveCourseCSV', () => {
     );
     sinon.assert.calledWithExactly(createCourse.getCall(1), courseList[1], credentials);
     sinon.assert.calledWithExactly(createCourse.getCall(2), courseList[2], credentials);
+    sinon.assert.calledTwice(addBillingPurchase);
+    sinon.assert.calledWithExactly(
+      addBillingPurchase.getCall(0),
+      intraCourseId,
+      { billingItem: roomCostBillingItemId, price: 150, count: 1 }
+    );
+    sinon.assert.calledWithExactly(
+      addBillingPurchase.getCall(1),
+      intraCourseId,
+      { billingItem: bookCostBillingItemId, price: 30, count: 1 }
+    );
   });
 });
 
