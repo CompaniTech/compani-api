@@ -7,10 +7,11 @@ let hasWarned = false;
 exports.getAssistantDb = async () => {
   if (process.env.ASSISTANT_MONGODB_URI) {
     if (!assistantConnection) {
-      assistantConnection = await mongoose.createConnection(process.env.ASSISTANT_MONGODB_URI).asPromise();
+      assistantConnection = mongoose.createConnection(process.env.ASSISTANT_MONGODB_URI).asPromise();
+      assistantConnection.catch(() => { assistantConnection = null; });
     }
 
-    return assistantConnection.db;
+    return (await assistantConnection).db;
   }
 
   if (process.env.NODE_ENV === PRODUCTION) {

@@ -12,6 +12,36 @@ describe('secrets', () => {
     });
   });
 
+  describe('assertNoSecretReference', () => {
+    const paths = ['local.password', 'refreshSessions'];
+
+    it('should accept the other fields, the existence test of a secret and the sub-fields of a parent', () => {
+      const pipeline = [
+        { $match: { 'local.password': { $exists: true } } },
+        { $project: { email: '$local.email', first: '$identity.firstname', 'trainee.local.email': 1 } },
+      ];
+
+      expect(() => Secrets.assertNoSecretReference(pipeline, paths)).not.toThrow();
+    });
+
+    it('should refuse a secret, the whole parent of a secret and the whole document', () => {
+      const refused = [
+        [{ $project: { x: '$local.password' } }],
+        [{ $project: { x: '$refreshSessions.tokenHash' } }],
+        [{ $project: { x: '$local' } }],
+        [{ $project: { x: '$trainee.local' } }],
+        [{ $replaceRoot: { newRoot: '$local' } }],
+        [{ $project: { local: 1 } }],
+        [{ $project: { x: '$$ROOT' } }],
+        [{ $project: { x: { $objectToArray: '$$CURRENT' } } }],
+      ];
+
+      for (const pipeline of refused) {
+        expect(() => Secrets.assertNoSecretReference(pipeline, paths)).toThrow(/secret/);
+      }
+    });
+  });
+
   describe('removeSecrets', () => {
     const paths = ['local.password', 'refreshSessions'];
 
@@ -33,6 +63,12 @@ describe('secrets', () => {
         trainer: { local: { email: 'a@b.fr' }, identity: { firstname: 'Ana' } },
         trainees: [{ local: {}, identity: { firstname: 'Bob' } }, {}],
       });
+    });
+
+    it('should remove a secret that has been moved under another name', () => {
+      const document = { x: { password: 'hash', email: 'a@b.fr' }, y: [{ refreshSessions: [] }] };
+
+      expect(Secrets.removeSecrets(document, paths)).toEqual({ x: { email: 'a@b.fr' }, y: [{}] });
     });
 
     it('should leave the values that are not objects untouched', () => {
