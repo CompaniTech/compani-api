@@ -64,7 +64,6 @@ const convertExtensions = (node, allowedIds) => {
 
 exports.idsIn = text => new Set(text.split(/\W+/).filter(isHexId).map(id => id.toLowerCase()));
 
-// Erreur dont le message peut être montré (au modèle ou à l'utilisateur) : entrée invalide du modèle ou erreur MongoDB.
 exports.isPipelineError = e => e instanceof ToolInputError || e instanceof MongoError;
 
 const preview = (value, max) => String(JSON.stringify(value)).slice(0, max);

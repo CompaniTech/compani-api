@@ -1,8 +1,3 @@
-// Déchiffrement des champs chiffrés par l'API (téléphone, adresse...), avec le helper de chiffrement existant.
-//
-// Le déchiffrement se fait APRÈS la requête, sur les résultats, côté serveur : le modèle ne voit jamais
-// ces valeurs. ENCRYPTION_KEY vient de l'environnement du processus.
-
 const EncryptionHelper = require('../encryption');
 
 class EncryptionKeyError extends Error {}

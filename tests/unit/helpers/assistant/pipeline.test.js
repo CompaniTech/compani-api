@@ -9,7 +9,6 @@ const { ToolInputError } = require('../../../../src/helpers/assistant/tools');
 
 const { MAX_ROWS } = Pipeline;
 
-// Base simulée : chaque appel à aggregate renvoie, dans l'ordre, les lignes données.
 const fakeDb = (...results) => {
   const aggregate = sinon.stub();
   results.forEach((rows, index) => aggregate.onCall(index).returns({ toArray: sinon.stub().resolves(rows) }));
@@ -17,9 +16,8 @@ const fakeDb = (...results) => {
   return { aggregate, db: { collection: sinon.stub().returns({ aggregate }) } };
 };
 
-// Base simulée dont la réponse dépend de l'appel (les comptages se font en parallèle : leur ordre n'est pas à tester).
 const isCount = stages => stages[stages.length - 1].$count === 'n';
-const countedStage = stages => stages.length - 2; // après combien d'étapes du pipeline le comptage est fait
+const countedStage = stages => stages.length - 2;
 const fakeDbByCall = (handler) => {
   const aggregate = sinon.stub().callsFake(stages => ({ toArray: async () => handler(stages) }));
 
@@ -74,7 +72,7 @@ describe('pipeline', () => {
         outputFields: ['_id', 'company.name', 'name', 'slots[]', 'slots[].startDate'],
       });
       expect(db.collection.getCall(0).args).toEqual(['courses']);
-      sinon.assert.calledThrice(aggregate); // deux comptages et l'échantillon
+      sinon.assert.calledThrice(aggregate);
       const calls = aggregate.getCalls().map(call => call.args);
       const [firstStage] = calls[0][0];
       expect(firstStage.$match.tradeName.$options).toBe('i');
@@ -130,7 +128,7 @@ describe('pipeline', () => {
 
       await Pipeline.testPipeline(db, 'courses', Array.from({ length: 10 }, () => ({ $match: {} })), allowedIds);
 
-      sinon.assert.callCount(aggregate, 11); // dix comptages et l'échantillon
+      sinon.assert.callCount(aggregate, 11);
       expect(maxInFlight).toBe(4);
     });
 
