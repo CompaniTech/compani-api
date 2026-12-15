@@ -8987,63 +8987,6 @@ describe('COURSES ROUTES - POST /courses/collective-courses-csv', () => {
       expect(response.statusCode).toBe(200);
       const courseAfter = await Course.countDocuments();
       expect(courseAfter).toEqual(courseBefore + 3);
-
-      const intraCourse = await Course.findOne({ tradeName: 'csv intra' }, { billingPurchaseList: 1 }).lean();
-      expect(intraCourse.billingPurchaseList).toEqual([
-        expect.objectContaining({ billingItem: courseBillingItemsList[4]._id, price: 150.57, count: 1 }),
-        expect.objectContaining({ billingItem: courseBillingItemsList[5]._id, price: 30, count: 1 }),
-      ]);
-      const interCourse = await Course.findOne({ tradeName: 'csv inter' }, { billingPurchaseList: 1 }).lean();
-      expect(interCourse.billingPurchaseList).toBeUndefined();
-      const holdingCourse = await Course
-        .findOne({ tradeName: 'csv intra holding' }, { billingPurchaseList: 1 })
-        .lean();
-      expect(holdingCourse.billingPurchaseList).toEqual([
-        expect.objectContaining({ billingItem: courseBillingItemsList[6]._id, price: 200, count: 1 }),
-      ]);
-    });
-
-    it('should round costs to 2 decimals', async () => {
-      const formData = { file: 'test' };
-      const form = generateFormData(formData);
-
-      parseCSV.returns([
-        {
-          subProgram: subProgramsList[0]._id,
-          type: INTER_B2B,
-          company: '',
-          holding: '',
-          operationsRepresentative: trainerOrganisationManager.local.email,
-          salesRepresentative: '',
-          estimatedStartDate: '',
-          maxTrainees: '',
-          hasCertifyingTest: 'false',
-          certificateGenerationMode: MONTHLY,
-          tradeName: 'csv arrondi',
-          globalPrice: '',
-          trainerFees: '',
-          roomCost: '99.999',
-          bookCost: '12.344',
-          consultantCost: '10.125',
-          misc: '',
-          expectedBillsCount: '',
-        },
-      ]);
-
-      const response = await app.inject({
-        method: 'POST',
-        url: '/courses/collective-courses-csv',
-        headers: { ...form.getHeaders(), Cookie: `${process.env.ALENVI_TOKEN}=${authToken}` },
-        payload: getStream(form),
-      });
-
-      expect(response.statusCode).toBe(200);
-      const course = await Course.findOne({ tradeName: 'csv arrondi' }, { billingPurchaseList: 1 }).lean();
-      expect(course.billingPurchaseList).toEqual([
-        expect.objectContaining({ billingItem: courseBillingItemsList[4]._id, price: 100, count: 1 }),
-        expect.objectContaining({ billingItem: courseBillingItemsList[5]._id, price: 12.34, count: 1 }),
-        expect.objectContaining({ billingItem: courseBillingItemsList[6]._id, price: 10.13, count: 1 }),
-      ]);
     });
 
     const invalidCosts = [

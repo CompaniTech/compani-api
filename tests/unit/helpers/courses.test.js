@@ -10852,7 +10852,6 @@ describe('uploadCollectiveCourseCSV', () => {
     ];
 
     createCourse.onCall(0).returns({ _id: intraCourseId });
-    createCourse.returns({ _id: new ObjectId() });
 
     await CourseHelper.uploadCollectiveCourseCSV(courseList, credentials);
 
