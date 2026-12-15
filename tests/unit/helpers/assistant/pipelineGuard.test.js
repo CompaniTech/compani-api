@@ -43,6 +43,18 @@ describe('assertReadOnlyPipeline', () => {
     expect(() => assertReadOnlyPipeline({ $match: {} }, allowedCollections)).toThrow(PipelineGuardError);
   });
 
+  it('should refuse the operators that turn data into field names, even nested', () => {
+    const forbidden = [
+      { $replaceRoot: { newRoot: { $arrayToObject: [[{ k: '$comment', v: 1 }]] } } },
+      { $addFields: { a: { $setField: { field: '$comment', input: '$$ROOT', value: 1 } } } },
+      { $project: { a: { $map: { input: '$list', in: { $arrayToObject: [[{ k: '$$this', v: 1 }]] } } } } },
+    ];
+
+    for (const stage of forbidden) {
+      expect(() => assertReadOnlyPipeline([stage], allowedCollections)).toThrow(PipelineGuardError);
+    }
+  });
+
   it('should refuse server-side javascript, even nested', () => {
     const forbidden = [
       { $match: { $where: 'sleep(1000)' } },

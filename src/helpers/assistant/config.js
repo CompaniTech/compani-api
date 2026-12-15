@@ -511,12 +511,12 @@ module.exports = {
           description: 'Réponses, une par carte du questionnaire',
           fields: {
             card: ref('cards', 'Carte (question)'),
-            answerList: { type: 'string', description: 'Réponses du ou de la stagiaire (liste)', array: true },
+            answerList: { type: 'string', description: 'Réponses du ou de la stagiaire (liste) : note en texte (carte survey) ou texte libre (carte open_question)', array: true },
             trainerAnswerList: { type: 'string', description: 'Réponses du ou de la formateur·rice (liste)', array: true },
           },
         },
       },
-      description: 'Questionnaires remplis par les stagiaires. Les réponses et commentaires libres ne sont pas exposés : on ne sait que qui a répondu, à quoi et quand.',
+      description: 'Questionnaires remplis par les stagiaires : une réponse par carte dans questionnaireAnswersList (answerList : pour une carte survey, une note en texte, de 1 à 5 ou de 1 à 10 selon la carte ; pour une carte open_question, le texte libre) et le commentaire du ou de la formateur·rice.',
       fields: {
         _id: id('Identifiant de la réponse'),
         course: ref('courses', 'Formation'),

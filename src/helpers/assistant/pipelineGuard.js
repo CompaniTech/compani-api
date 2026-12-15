@@ -9,6 +9,7 @@ const ALLOWED_STAGES = new Set([
 const LOOKUP_KEYS = new Set(['from', 'localField', 'foreignField', 'as', 'let', 'pipeline']);
 const FORBIDDEN_KEYS = new Set([
   '$where', '$function', '$accumulator', '$out', '$merge', '$unionWith', '$graphLookup', '$jsonSchema',
+  '$arrayToObject', '$setField',
 ]);
 
 const assertNoForbiddenKeys = (node) => {

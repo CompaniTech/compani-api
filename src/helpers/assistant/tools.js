@@ -5,7 +5,7 @@ const pipelineSchema = {
   type: 'object',
   properties: {
     collection: { type: 'string', description: 'Collection de départ' },
-    pipeline: { type: 'array', items: { type: 'object' }, description: 'Étapes du pipeline d\'agrégation' },
+    pipeline: { type: 'array', items: { type: 'object' }, description: 'Étapes du pipeline d\'agrégation : un TABLEAU JSON d\'objets (jamais une chaîne de texte)' },
   },
   required: ['collection', 'pipeline'],
 };

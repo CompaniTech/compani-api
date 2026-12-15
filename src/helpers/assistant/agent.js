@@ -20,8 +20,22 @@ const emptyReplyError = reply => (reply.stopReason === 'max_tokens'
   ? 'La question est trop complexe pour une seule réponse : reformulez-la ou découpez-la en plusieurs questions.'
   : 'L\'assistant n\'a pas pu répondre à cette question.');
 
+const parsePipeline = (pipeline) => {
+  if (typeof pipeline !== 'string') return pipeline;
+
+  try {
+    return JSON.parse(pipeline);
+  } catch (e) {
+    throw new ToolInputError(
+      `pipeline est une chaîne de texte qui n'est pas du JSON valide (${e.message}) : accolades ou crochets mal `
+      + 'équilibrés ? Envoie un tableau JSON d\'étapes, pas une chaîne.'
+    );
+  }
+};
+
 const createToolRunner = ({ db, allowedIds, masker }) => async (call) => {
-  const args = masker.unmaskDeep(call.input);
+  const input = masker.unmaskDeep(call.input);
+  const args = { ...input, pipeline: parsePipeline(input.pipeline) };
 
   if (call.name === 'list_collections') return { content: listCollections() };
   if (call.name === 'describe_collection') return { content: describeCollection(args.name) };

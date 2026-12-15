@@ -36,7 +36,7 @@ describe('askWithAgent', () => {
     chat.onCall(0).resolves(reply(call('list_collections', {})));
     chat.onCall(1).resolves(reply(call('describe_collection', { name: 'courses' })));
     chat.onCall(2).resolves(reply(call('test_pipeline', { collection: 'courses', pipeline })));
-    chat.onCall(3).resolves(reply(call('submit_pipeline', { collection: 'courses', pipeline, scope: 'Formations individuelles.' })));
+    chat.onCall(3).resolves(reply(call('submit_pipeline', { collection: 'courses', pipeline: JSON.stringify(pipeline), scope: 'Formations individuelles.' })));
 
     const result = await run('formations individuelles');
 
@@ -95,6 +95,17 @@ describe('askWithAgent', () => {
     expect(described[0].content).toMatch(/^Collection courses/);
     expect(described[1].content).toMatch(/^Collection users/);
     expect(chat.getCall(2).args[0].messages[4].content.map(toolResult => toolResult.tool_use_id)).toEqual(['id_describe_collection', 'autre']);
+  });
+
+  it('should tell the model where the pipeline sent as a text is not valid JSON', async () => {
+    chat.onCall(0).resolves(reply(call('test_pipeline', { collection: 'courses', pipeline: '[{"$match": {}}}]' })));
+    chat.onCall(1).resolves(text('Impossible.'));
+
+    await run('une question');
+
+    const [{ content, is_error: isError }] = chat.getCall(1).args[0].messages[2].content;
+    expect(isError).toBe(true);
+    expect(content).toMatch(/ERREUR : pipeline est une chaîne de texte qui n'est pas du JSON valide \(.*position 15/);
   });
 
   it('should give up between two turns when the question takes too long', async () => {

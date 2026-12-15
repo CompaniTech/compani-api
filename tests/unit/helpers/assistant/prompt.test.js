@@ -10,6 +10,7 @@ describe('buildAgentPrompt', () => {
     expect(prompt).toMatch(/\$lookup \(simple, ou avec "let" et "pipeline"\).*\(40 étapes maximum\)/);
     expect(prompt).toMatch(/Pas de JavaScript \(\$function, \$where, \$accumulator\)/);
     expect(prompt).toMatch(/AVANT submit_pipeline, relis la question/);
+    expect(prompt).toMatch(/Écris les dates SANS « Z »/);
     expect(prompt).toMatch(/réduits à leurs 4 premières lettres/);
     expect(prompt).not.toMatch(/Requête de départ/);
   });
