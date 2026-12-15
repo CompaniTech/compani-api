@@ -12,7 +12,7 @@ const {
 } = require('../helpers/constants');
 
 const rights = [
-  { permission: 'assistant:ask', rolesConcerned: [VENDOR_ADMIN], description: 'Interroger les données en langage naturel' },
+  { permission: 'assistant:edit', rolesConcerned: [VENDOR_ADMIN], description: 'Interroger les données en langage naturel' },
   { permission: 'attendances:edit', rolesConcerned: [VENDOR_ADMIN, TRAINING_ORGANISATION_MANAGER, TRAINER], description: 'Uploader et supprimer des feuilles d\'émargement' },
   { permission: 'attendances:read', rolesConcerned: [VENDOR_ADMIN, TRAINING_ORGANISATION_MANAGER, TRAINER, CLIENT_ADMIN, COACH, HOLDING_ADMIN], description: 'Consulter et télécharger des feuilles d\'émargement' },
   { permission: 'bills:read', rolesConcerned: [CLIENT_ADMIN, COACH], subscription: ERP, description: 'Consulter les informations de facturation' },
