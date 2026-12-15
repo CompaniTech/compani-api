@@ -52,6 +52,7 @@ const {
 } = require('../../helpers/constants');
 const translate = require('../../helpers/translate');
 const UtilsHelper = require('../../helpers/utils');
+const NumbersHelper = require('../../helpers/numbers');
 const CourseHistoriesHelper = require('../../helpers/courseHistories');
 const { CompaniDate } = require('../../helpers/dates/companiDates');
 const UserCompaniesHelper = require('../../helpers/userCompanies');
@@ -1402,10 +1403,22 @@ exports.authorizeUploadCollectiveCourseCSV = async (req) => {
     'expectedBillsCount',
     'globalPrice',
     'trainerFees',
+    'roomCost',
+    'bookCost',
+    'consultantCost',
   ].sort();
   if (!isEqual(Object.keys(courseList[0]).sort(), allowedKeys)) {
     throw Boom.badRequest(translate[language].wrongColumnsInCsv);
   }
+
+  const costBillingItems = await CourseBillingItem.find({ type: COURSE }, { name: 1 }).lean();
+  const billingItemIdByName = Object.fromEntries(costBillingItems.map(bi => [bi.name.toLowerCase(), bi._id]));
+  const costColumns = [
+    { key: 'roomCost', billingItem: billingItemIdByName['coût salle'], error: 'invalidRoomCost' },
+    { key: 'bookCost', billingItem: billingItemIdByName['coût livret'], error: 'invalidBookCost' },
+    { key: 'consultantCost', billingItem: billingItemIdByName['coût consultant'], error: 'invalidConsultantCost' },
+  ];
+  if (costColumns.some(c => !c.billingItem)) throw Boom.notFound(translate[language].missingCostBillingItems);
 
   const formattedCourseList = [];
   const errorsByCourse = {};
@@ -1625,6 +1638,17 @@ exports.authorizeUploadCollectiveCourseCSV = async (req) => {
       else errorsByCourse[courseName] = [translate[language].missingTradeName];
     }
 
+    const billingPurchaseList = [];
+    for (const column of costColumns) {
+      if (!course[column.key]) continue;
+
+      const cost = NumbersHelper.toFixedToFloat(Number(course[column.key]));
+      if (Number.isNaN(cost) || cost <= 0) {
+        if (errorsByCourse[courseName]) errorsByCourse[courseName].push(translate[language][column.error]);
+        else errorsByCourse[courseName] = [translate[language][column.error]];
+      } else billingPurchaseList.push({ billingItem: column.billingItem, price: cost, count: 1 });
+    }
+
     if (!errorsByCourse[courseName]) {
       formattedCourseList.push({
         subProgram: course.subProgram,
@@ -1641,6 +1665,7 @@ exports.authorizeUploadCollectiveCourseCSV = async (req) => {
         hasCertifyingTest,
         certificateGenerationMode: course.certificateGenerationMode.toLowerCase(),
         tradeName: course.tradeName.slice(0, 200),
+        ...(billingPurchaseList.length && { billingPurchaseList }),
       });
     }
 

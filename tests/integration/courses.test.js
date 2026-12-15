@@ -9,6 +9,7 @@ const app = require('../../server');
 const Attendance = require('../../src/models/Attendance');
 const Company = require('../../src/models/Company');
 const Course = require('../../src/models/Course');
+const CourseBillingItem = require('../../src/models/CourseBillingItem');
 const StudyTrack = require('../../src/models/StudyTrack');
 const CourseSlot = require('../../src/models/CourseSlot');
 const Gdrive = require('../../src/models/Google/Drive');
@@ -8925,10 +8926,13 @@ describe('COURSES ROUTES - POST /courses/collective-courses-csv', () => {
           maxTrainees: '8',
           hasCertifyingTest: 'false',
           certificateGenerationMode: MONTHLY,
-          tradeName: 'nom',
+          tradeName: 'csv intra',
           expectedBillsCount: 1,
           globalPrice: 123,
           trainerFees: 23,
+          roomCost: '150.567',
+          bookCost: '30',
+          consultantCost: '',
           misc: 'truc',
         },
         {
@@ -8942,9 +8946,12 @@ describe('COURSES ROUTES - POST /courses/collective-courses-csv', () => {
           maxTrainees: '',
           hasCertifyingTest: 'false',
           certificateGenerationMode: MONTHLY,
-          tradeName: 'autre nom',
+          tradeName: 'csv inter',
           globalPrice: '',
           trainerFees: '',
+          roomCost: '',
+          bookCost: '',
+          consultantCost: '',
           misc: '',
           expectedBillsCount: '',
         },
@@ -8959,9 +8966,12 @@ describe('COURSES ROUTES - POST /courses/collective-courses-csv', () => {
           maxTrainees: '10',
           hasCertifyingTest: 'true',
           certificateGenerationMode: GLOBAL,
-          tradeName: 'encore un autre nom',
+          tradeName: 'csv intra holding',
           globalPrice: '',
           trainerFees: '',
+          roomCost: '',
+          bookCost: '',
+          consultantCost: '200',
           misc: '',
           expectedBillsCount: '',
         },
@@ -8977,6 +8987,152 @@ describe('COURSES ROUTES - POST /courses/collective-courses-csv', () => {
       expect(response.statusCode).toBe(200);
       const courseAfter = await Course.countDocuments();
       expect(courseAfter).toEqual(courseBefore + 3);
+
+      const intraCourse = await Course.findOne({ tradeName: 'csv intra' }, { billingPurchaseList: 1 }).lean();
+      expect(intraCourse.billingPurchaseList).toEqual([
+        expect.objectContaining({ billingItem: courseBillingItemsList[4]._id, price: 150.57, count: 1 }),
+        expect.objectContaining({ billingItem: courseBillingItemsList[5]._id, price: 30, count: 1 }),
+      ]);
+      const interCourse = await Course.findOne({ tradeName: 'csv inter' }, { billingPurchaseList: 1 }).lean();
+      expect(interCourse.billingPurchaseList).toBeUndefined();
+      const holdingCourse = await Course
+        .findOne({ tradeName: 'csv intra holding' }, { billingPurchaseList: 1 })
+        .lean();
+      expect(holdingCourse.billingPurchaseList).toEqual([
+        expect.objectContaining({ billingItem: courseBillingItemsList[6]._id, price: 200, count: 1 }),
+      ]);
+    });
+
+    it('should round costs to 2 decimals', async () => {
+      const formData = { file: 'test' };
+      const form = generateFormData(formData);
+
+      parseCSV.returns([
+        {
+          subProgram: subProgramsList[0]._id,
+          type: INTER_B2B,
+          company: '',
+          holding: '',
+          operationsRepresentative: trainerOrganisationManager.local.email,
+          salesRepresentative: '',
+          estimatedStartDate: '',
+          maxTrainees: '',
+          hasCertifyingTest: 'false',
+          certificateGenerationMode: MONTHLY,
+          tradeName: 'csv arrondi',
+          globalPrice: '',
+          trainerFees: '',
+          roomCost: '99.999',
+          bookCost: '12.344',
+          consultantCost: '10.125',
+          misc: '',
+          expectedBillsCount: '',
+        },
+      ]);
+
+      const response = await app.inject({
+        method: 'POST',
+        url: '/courses/collective-courses-csv',
+        headers: { ...form.getHeaders(), Cookie: `${process.env.ALENVI_TOKEN}=${authToken}` },
+        payload: getStream(form),
+      });
+
+      expect(response.statusCode).toBe(200);
+      const course = await Course.findOne({ tradeName: 'csv arrondi' }, { billingPurchaseList: 1 }).lean();
+      expect(course.billingPurchaseList).toEqual([
+        expect.objectContaining({ billingItem: courseBillingItemsList[4]._id, price: 100, count: 1 }),
+        expect.objectContaining({ billingItem: courseBillingItemsList[5]._id, price: 12.34, count: 1 }),
+        expect.objectContaining({ billingItem: courseBillingItemsList[6]._id, price: 10.13, count: 1 }),
+      ]);
+    });
+
+    const invalidCosts = [
+      { key: 'roomCost', value: '-10', errorMessage: 'le coût salle est invalide' },
+      { key: 'bookCost', value: 'abc', errorMessage: 'le coût livret est invalide' },
+      { key: 'consultantCost', value: '0', errorMessage: 'le coût consultant est invalide' },
+      { key: 'roomCost', value: '0.004', errorMessage: 'le coût salle est invalide' },
+    ];
+
+    invalidCosts.forEach((invalidCost) => {
+      it(`should return 422 if ${invalidCost.key} is invalid`, async () => {
+        const courseBefore = await Course.countDocuments();
+        const formData = { file: 'test' };
+        const form = generateFormData(formData);
+
+        parseCSV.returns([
+          {
+            subProgram: subProgramsList[0]._id,
+            type: INTER_B2B,
+            company: '',
+            holding: '',
+            operationsRepresentative: trainerOrganisationManager.local.email,
+            salesRepresentative: trainerOrganisationManager.local.email,
+            estimatedStartDate: '2025-11-01',
+            maxTrainees: '',
+            hasCertifyingTest: 'false',
+            certificateGenerationMode: MONTHLY,
+            tradeName: 'nom',
+            globalPrice: '',
+            trainerFees: '',
+            roomCost: '',
+            bookCost: '',
+            consultantCost: '',
+            misc: '',
+            expectedBillsCount: '',
+            [invalidCost.key]: invalidCost.value,
+          },
+        ]);
+
+        const response = await app.inject({
+          method: 'POST',
+          url: '/courses/collective-courses-csv',
+          headers: { ...form.getHeaders(), Cookie: `${process.env.ALENVI_TOKEN}=${authToken}` },
+          payload: getStream(form),
+        });
+
+        expect(response.statusCode).toBe(422);
+        expect(Object.values(response.result.errorsByCourse)[0]).toContain(invalidCost.errorMessage);
+        const courseAfter = await Course.countDocuments();
+        expect(courseAfter).toEqual(courseBefore);
+      });
+    });
+
+    it('should return 404 if a cost billing item does not exist', async () => {
+      await CourseBillingItem.deleteOne({ _id: courseBillingItemsList[5]._id });
+      const formData = { file: 'test' };
+      const form = generateFormData(formData);
+
+      parseCSV.returns([
+        {
+          subProgram: subProgramsList[0]._id,
+          type: INTER_B2B,
+          company: '',
+          holding: '',
+          operationsRepresentative: trainerOrganisationManager.local.email,
+          salesRepresentative: trainerOrganisationManager.local.email,
+          estimatedStartDate: '2025-11-01',
+          maxTrainees: '',
+          hasCertifyingTest: 'false',
+          certificateGenerationMode: MONTHLY,
+          tradeName: 'nom',
+          globalPrice: '',
+          trainerFees: '',
+          roomCost: '',
+          bookCost: '',
+          consultantCost: '',
+          misc: '',
+          expectedBillsCount: '',
+        },
+      ]);
+
+      const response = await app.inject({
+        method: 'POST',
+        url: '/courses/collective-courses-csv',
+        headers: { ...form.getHeaders(), Cookie: `${process.env.ALENVI_TOKEN}=${authToken}` },
+        payload: getStream(form),
+      });
+
+      expect(response.statusCode).toBe(404);
     });
 
     it('should return 400 if a required field is missing in CSV columns', async () => {
@@ -8998,6 +9154,9 @@ describe('COURSES ROUTES - POST /courses/collective-courses-csv', () => {
           expectedBillsCount: 1,
           globalPrice: 123,
           trainerFees: 23,
+          roomCost: '',
+          bookCost: '',
+          consultantCost: '',
           misc: 'truc',
         },
       ]);
@@ -9033,6 +9192,9 @@ describe('COURSES ROUTES - POST /courses/collective-courses-csv', () => {
           expectedBillsCount: 1,
           globalPrice: 123,
           trainerFees: 23,
+          roomCost: '',
+          bookCost: '',
+          consultantCost: '',
           misc: 'truc',
         },
       ]);
@@ -9077,6 +9239,9 @@ describe('COURSES ROUTES - POST /courses/collective-courses-csv', () => {
             expectedBillsCount: 1,
             globalPrice: 123,
             trainerFees: 23,
+            roomCost: '',
+            bookCost: '',
+            consultantCost: '',
             misc: 'truc',
             [missingParam.key]: '',
           },
@@ -9113,6 +9278,9 @@ describe('COURSES ROUTES - POST /courses/collective-courses-csv', () => {
           tradeName: 'nom',
           globalPrice: 123,
           trainerFees: 23,
+          roomCost: '',
+          bookCost: '',
+          consultantCost: '',
           misc: 'truc',
           expectedBillsCount: '',
         },
@@ -9149,6 +9317,9 @@ describe('COURSES ROUTES - POST /courses/collective-courses-csv', () => {
           expectedBillsCount: 1,
           globalPrice: 123,
           trainerFees: 23,
+          roomCost: '',
+          bookCost: '',
+          consultantCost: '',
           misc: 'truc',
         },
       ]);
@@ -9184,6 +9355,9 @@ describe('COURSES ROUTES - POST /courses/collective-courses-csv', () => {
           expectedBillsCount: 1,
           globalPrice: 123,
           trainerFees: 23,
+          roomCost: '',
+          bookCost: '',
+          consultantCost: '',
           misc: 'truc',
         },
       ]);
@@ -9218,6 +9392,9 @@ describe('COURSES ROUTES - POST /courses/collective-courses-csv', () => {
           tradeName: 'nom',
           globalPrice: '',
           trainerFees: '',
+          roomCost: '',
+          bookCost: '',
+          consultantCost: '',
           misc: 'truc',
           expectedBillsCount: '',
         },
@@ -9255,6 +9432,9 @@ describe('COURSES ROUTES - POST /courses/collective-courses-csv', () => {
           expectedBillsCount: 1,
           globalPrice: 123,
           trainerFees: 23,
+          roomCost: '',
+          bookCost: '',
+          consultantCost: '',
           misc: 'truc',
         },
       ]);
@@ -9289,6 +9469,9 @@ describe('COURSES ROUTES - POST /courses/collective-courses-csv', () => {
           tradeName: 'nom',
           globalPrice: '',
           trainerFees: '',
+          roomCost: '',
+          bookCost: '',
+          consultantCost: '',
           misc: 'truc',
           expectedBillsCount: '',
         },
@@ -9324,6 +9507,9 @@ describe('COURSES ROUTES - POST /courses/collective-courses-csv', () => {
           tradeName: 'nom',
           globalPrice: '',
           trainerFees: '',
+          roomCost: '',
+          bookCost: '',
+          consultantCost: '',
           misc: 'truc',
           expectedBillsCount: '',
         },
@@ -9360,6 +9546,9 @@ describe('COURSES ROUTES - POST /courses/collective-courses-csv', () => {
           tradeName: 'nom',
           globalPrice: '',
           trainerFees: '',
+          roomCost: '',
+          bookCost: '',
+          consultantCost: '',
           misc: 'truc',
           expectedBillsCount: '',
         },
@@ -9396,6 +9585,9 @@ describe('COURSES ROUTES - POST /courses/collective-courses-csv', () => {
           expectedBillsCount: 1,
           globalPrice: 123,
           trainerFees: 23,
+          roomCost: '',
+          bookCost: '',
+          consultantCost: '',
           misc: 'truc',
         },
       ]);
@@ -9431,6 +9623,9 @@ describe('COURSES ROUTES - POST /courses/collective-courses-csv', () => {
           expectedBillsCount: 1,
           globalPrice: 123,
           trainerFees: 23,
+          roomCost: '',
+          bookCost: '',
+          consultantCost: '',
           misc: 'truc',
         },
       ]);
@@ -9466,6 +9661,9 @@ describe('COURSES ROUTES - POST /courses/collective-courses-csv', () => {
           expectedBillsCount: 1,
           globalPrice: 123,
           trainerFees: 23,
+          roomCost: '',
+          bookCost: '',
+          consultantCost: '',
           misc: 'truc',
         },
       ]);
@@ -9502,6 +9700,9 @@ describe('COURSES ROUTES - POST /courses/collective-courses-csv', () => {
           expectedBillsCount: 1,
           globalPrice: 123,
           trainerFees: 23,
+          roomCost: '',
+          bookCost: '',
+          consultantCost: '',
           misc: 'truc',
         },
       ]);
@@ -9537,6 +9738,9 @@ describe('COURSES ROUTES - POST /courses/collective-courses-csv', () => {
           expectedBillsCount: 1,
           globalPrice: 123,
           trainerFees: 23,
+          roomCost: '',
+          bookCost: '',
+          consultantCost: '',
           misc: 'truc',
         },
       ]);
@@ -9572,6 +9776,9 @@ describe('COURSES ROUTES - POST /courses/collective-courses-csv', () => {
           expectedBillsCount: 1,
           globalPrice: 123,
           trainerFees: 23,
+          roomCost: '',
+          bookCost: '',
+          consultantCost: '',
           misc: 'truc',
 
         },
@@ -9609,6 +9816,9 @@ describe('COURSES ROUTES - POST /courses/collective-courses-csv', () => {
           expectedBillsCount: 1,
           globalPrice: 123,
           trainerFees: 23,
+          roomCost: '',
+          bookCost: '',
+          consultantCost: '',
           misc: 'truc',
         },
       ]);
@@ -9644,6 +9854,9 @@ describe('COURSES ROUTES - POST /courses/collective-courses-csv', () => {
           expectedBillsCount: 1,
           globalPrice: 123,
           trainerFees: 23,
+          roomCost: '',
+          bookCost: '',
+          consultantCost: '',
           misc: 'truc',
         },
       ]);
@@ -9680,6 +9893,9 @@ describe('COURSES ROUTES - POST /courses/collective-courses-csv', () => {
           expectedBillsCount: 1,
           globalPrice: 123,
           trainerFees: 23,
+          roomCost: '',
+          bookCost: '',
+          consultantCost: '',
           misc: 'truc',
         },
       ]);
@@ -9715,6 +9931,9 @@ describe('COURSES ROUTES - POST /courses/collective-courses-csv', () => {
           tradeName: 'nom',
           globalPrice: '',
           trainerFees: '',
+          roomCost: '',
+          bookCost: '',
+          consultantCost: '',
           misc: 'truc',
           expectedBillsCount: '',
         },
@@ -9753,6 +9972,9 @@ describe('COURSES ROUTES - POST /courses/collective-courses-csv', () => {
           expectedBillsCount: 1,
           globalPrice: 123,
           trainerFees: 23,
+          roomCost: '',
+          bookCost: '',
+          consultantCost: '',
           misc: 'truc',
         },
       ]);
@@ -9789,6 +10011,9 @@ describe('COURSES ROUTES - POST /courses/collective-courses-csv', () => {
           expectedBillsCount: 1,
           globalPrice: 123,
           trainerFees: 23,
+          roomCost: '',
+          bookCost: '',
+          consultantCost: '',
           misc: 'truc',
         },
       ]);
@@ -9825,6 +10050,9 @@ describe('COURSES ROUTES - POST /courses/collective-courses-csv', () => {
           expectedBillsCount: 'un',
           globalPrice: 123,
           trainerFees: 23,
+          roomCost: '',
+          bookCost: '',
+          consultantCost: '',
           misc: 'truc',
         },
       ]);
@@ -9860,6 +10088,9 @@ describe('COURSES ROUTES - POST /courses/collective-courses-csv', () => {
           expectedBillsCount: 1,
           globalPrice: '',
           trainerFees: '',
+          roomCost: '',
+          bookCost: '',
+          consultantCost: '',
           misc: 'truc',
         },
       ]);
@@ -9896,6 +10127,9 @@ describe('COURSES ROUTES - POST /courses/collective-courses-csv', () => {
           expectedBillsCount: '1',
           globalPrice: -100,
           trainerFees: 50,
+          roomCost: '',
+          bookCost: '',
+          consultantCost: '',
           misc: 'truc',
         },
       ]);
@@ -9931,6 +10165,9 @@ describe('COURSES ROUTES - POST /courses/collective-courses-csv', () => {
           expectedBillsCount: '1',
           globalPrice: 100,
           trainerFees: -50,
+          roomCost: '',
+          bookCost: '',
+          consultantCost: '',
           misc: 'truc',
         },
       ]);
@@ -9966,6 +10203,9 @@ describe('COURSES ROUTES - POST /courses/collective-courses-csv', () => {
           expectedBillsCount: '1',
           globalPrice: '',
           trainerFees: 50,
+          roomCost: '',
+          bookCost: '',
+          consultantCost: '',
           misc: 'truc',
         },
       ]);
@@ -10001,6 +10241,9 @@ describe('COURSES ROUTES - POST /courses/collective-courses-csv', () => {
           expectedBillsCount: '',
           globalPrice: 100,
           trainerFees: 50,
+          roomCost: '',
+          bookCost: '',
+          consultantCost: '',
           misc: 'truc',
         },
       ]);
