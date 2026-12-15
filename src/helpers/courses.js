@@ -2072,19 +2072,20 @@ exports.addInterruption = async (courseId, payload, credentials) => {
 };
 
 exports.updateInterruptionDates = async (courseId, interruptionId, payload, credentials) => {
-  const course = await Course.findOne({ _id: courseId }, { interruptions: 1 }).lean();
-
-  await Course.updateOne(
-    { _id: courseId, 'interruptions._id': interruptionId },
-    {
-      $set: {
-        'interruptions.$.startDate': payload.startDate,
-        'interruptions.$.updatedAt': CompaniDate().toDate(),
-        ...(payload.endDate && { 'interruptions.$.endDate': payload.endDate }),
+  const course = await Course
+    .findOneAndUpdate(
+      { _id: courseId, 'interruptions._id': interruptionId },
+      {
+        $set: {
+          'interruptions.$.startDate': payload.startDate,
+          'interruptions.$.updatedAt': CompaniDate().toDate(),
+          ...(payload.endDate && { 'interruptions.$.endDate': payload.endDate }),
+        },
+        ...(!payload.endDate && { $unset: { 'interruptions.$.endDate': '' } }),
       },
-      ...(!payload.endDate && { $unset: { 'interruptions.$.endDate': '' } }),
-    }
-  );
+      { projection: { interruptions: 1 } }
+    )
+    .lean();
 
   const interruptionFromDb = course.interruptions
     .find(interruption => UtilsHelper.areObjectIdsEquals(interruption._id, interruptionId));

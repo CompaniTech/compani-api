@@ -10144,21 +10144,18 @@ describe('addInterruption', () => {
 });
 
 describe('updateInterruptionDates', () => {
-  let courseFindOne;
-  let courseUpdateOne;
+  let courseFindOneAndUpdate;
   let createHistoryOnInterruptionEdition;
   let fakeDate;
 
   beforeEach(() => {
-    courseFindOne = sinon.stub(Course, 'findOne');
-    courseUpdateOne = sinon.stub(Course, 'updateOne');
+    courseFindOneAndUpdate = sinon.stub(Course, 'findOneAndUpdate');
     createHistoryOnInterruptionEdition = sinon.stub(CourseHistoriesHelper, 'createHistoryOnInterruptionEdition');
     fakeDate = sinon.useFakeTimers(new Date('2026-12-14T10:00:00.000Z'));
   });
 
   afterEach(() => {
-    courseFindOne.restore();
-    courseUpdateOne.restore();
+    courseFindOneAndUpdate.restore();
     createHistoryOnInterruptionEdition.restore();
     fakeDate.restore();
   });
@@ -10175,24 +10172,29 @@ describe('updateInterruptionDates', () => {
     const payload = { startDate: '2026-01-05T00:00:00.000Z', endDate: '2026-03-01T00:00:00.000Z' };
     const credentials = { _id: new ObjectId() };
 
-    courseFindOne.returns(SinonMongoose.stubChainedQueries(course, ['lean']));
+    courseFindOneAndUpdate.returns(SinonMongoose.stubChainedQueries(course, ['lean']));
 
     await CourseHelper.updateInterruptionDates(courseId, interruptionId, payload, credentials);
 
     SinonMongoose.calledOnceWithExactly(
-      courseFindOne,
-      [{ query: 'findOne', args: [{ _id: courseId }, { interruptions: 1 }] }, { query: 'lean' }]
-    );
-    sinon.assert.calledOnceWithExactly(
-      courseUpdateOne,
-      { _id: courseId, 'interruptions._id': interruptionId },
-      {
-        $set: {
-          'interruptions.$.startDate': payload.startDate,
-          'interruptions.$.updatedAt': new Date('2026-12-14T10:00:00.000Z'),
-          'interruptions.$.endDate': payload.endDate,
+      courseFindOneAndUpdate,
+      [
+        {
+          query: 'findOneAndUpdate',
+          args: [
+            { _id: courseId, 'interruptions._id': interruptionId },
+            {
+              $set: {
+                'interruptions.$.startDate': payload.startDate,
+                'interruptions.$.updatedAt': new Date('2026-12-14T10:00:00.000Z'),
+                'interruptions.$.endDate': payload.endDate,
+              },
+            },
+            { projection: { interruptions: 1 } },
+          ],
         },
-      }
+        { query: 'lean' },
+      ]
     );
     sinon.assert.calledOnceWithExactly(
       createHistoryOnInterruptionEdition,
@@ -10213,24 +10215,29 @@ describe('updateInterruptionDates', () => {
     const payload = { startDate: '2026-01-05T00:00:00.000Z' };
     const credentials = { _id: new ObjectId() };
 
-    courseFindOne.returns(SinonMongoose.stubChainedQueries(course, ['lean']));
+    courseFindOneAndUpdate.returns(SinonMongoose.stubChainedQueries(course, ['lean']));
 
     await CourseHelper.updateInterruptionDates(courseId, interruptionId, payload, credentials);
 
     SinonMongoose.calledOnceWithExactly(
-      courseFindOne,
-      [{ query: 'findOne', args: [{ _id: courseId }, { interruptions: 1 }] }, { query: 'lean' }]
-    );
-    sinon.assert.calledOnceWithExactly(
-      courseUpdateOne,
-      { _id: courseId, 'interruptions._id': interruptionId },
-      {
-        $set: {
-          'interruptions.$.startDate': payload.startDate,
-          'interruptions.$.updatedAt': new Date('2026-12-14T10:00:00.000Z'),
+      courseFindOneAndUpdate,
+      [
+        {
+          query: 'findOneAndUpdate',
+          args: [
+            { _id: courseId, 'interruptions._id': interruptionId },
+            {
+              $set: {
+                'interruptions.$.startDate': payload.startDate,
+                'interruptions.$.updatedAt': new Date('2026-12-14T10:00:00.000Z'),
+              },
+              $unset: { 'interruptions.$.endDate': '' },
+            },
+            { projection: { interruptions: 1 } },
+          ],
         },
-        $unset: { 'interruptions.$.endDate': '' },
-      }
+        { query: 'lean' },
+      ]
     );
     sinon.assert.calledOnceWithExactly(
       createHistoryOnInterruptionEdition,
