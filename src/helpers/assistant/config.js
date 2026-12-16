@@ -45,7 +45,7 @@ module.exports = {
     courses: {
       model: 'Course',
       arrays: {
-        interruptionDates: {
+        interruptions: {
           description: 'Interruptions (pauses) de la formation (une interruption sans endDate est en cours)',
           fields: {
             startDate: date('Début de l’interruption'),
