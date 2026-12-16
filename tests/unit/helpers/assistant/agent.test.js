@@ -146,8 +146,8 @@ describe('askWithAgent', () => {
     const cut = await run('une question');
     const empty = await run('une question');
 
-    expect(cut).toEqual({ ok: false, error: 'La question est trop complexe pour une seule réponse : reformulez-la ou découpez-la en plusieurs questions.' });
-    expect(empty).toEqual({ ok: false, error: 'L\'assistant n\'a pas pu répondre à cette question.' });
+    expect(cut).toEqual({ ok: false, error: 'La demande est trop complexe pour une seule réponse : reformulez-la ou découpez-la en plusieurs demandes.' });
+    expect(empty).toEqual({ ok: false, error: 'L\'assistant n\'a pas pu répondre à cette demande.' });
     expect(log.getCall(1).args[0]).toBe('[assistant] réponse vide au tour 1 : stop_reason=max_tokens, blocs=thinking');
   });
 

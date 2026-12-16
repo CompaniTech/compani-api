@@ -17,7 +17,7 @@ const submitSchema = {
     scope: {
       type: 'string',
       description: 'UNE phrase pour l\'utilisateur : ce que contient le résultat (périmètre, filtres appliqués) et, s\'il y en a, '
-        + 'les éléments de la question que tu n\'as pas pu fournir.',
+        + 'les éléments de la demande que tu n\'as pas pu fournir.',
     },
   },
   required: ['collection', 'pipeline', 'scope'],

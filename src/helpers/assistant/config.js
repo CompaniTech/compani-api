@@ -252,7 +252,7 @@ module.exports = {
 
     users: {
       model: 'User',
-      description: 'Comptes utilisateur.rice.s (apprenant.e.s, formateur.rice.s, équipe). Contient des données personnelles : à renvoyer uniquement si la question les demande.',
+      description: 'Comptes utilisateur.rice.s (apprenant.e.s, formateur.rice.s, équipe). Contient des données personnelles : à renvoyer uniquement si la demande les réclame.',
       fields: {
         _id: id('Identifiant du compte'),
         'identity.firstname': str('Prénom'),

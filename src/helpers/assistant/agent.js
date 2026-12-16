@@ -17,8 +17,8 @@ const info = (message) => {
 };
 
 const emptyReplyError = reply => (reply.stopReason === 'max_tokens'
-  ? 'La question est trop complexe pour une seule réponse : reformulez-la ou découpez-la en plusieurs questions.'
-  : 'L\'assistant n\'a pas pu répondre à cette question.');
+  ? 'La demande est trop complexe pour une seule réponse : reformulez-la ou découpez-la en plusieurs demandes.'
+  : 'L\'assistant n\'a pas pu répondre à cette demande.');
 
 const parsePipeline = (pipeline) => {
   if (typeof pipeline !== 'string') return pipeline;
@@ -76,7 +76,7 @@ exports.askWithAgent = async ({ question, deps }) => {
 
   for (let turn = 1; turn <= maxTurns; turn += 1) {
     if (Date.now() - startedAt > MAX_DURATION_MS) {
-      const error = 'L\'assistant n\'a pas pu répondre dans le temps imparti : reformulez ou précisez la question.';
+      const error = 'L\'assistant n\'a pas pu répondre dans le temps imparti : reformulez ou précisez la demande.';
 
       return finish({ ok: false, error }, turn - 1);
     }

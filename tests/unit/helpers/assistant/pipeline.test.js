@@ -159,7 +159,7 @@ describe('pipeline', () => {
       { case: 'there are too many stages', pipeline: Array.from({ length: 41 }, () => ({ $limit: 1 })), message: /trop long \(40 étapes/ },
       { case: 'a stage is not allowed', pipeline: [{ $unionWith: 'users' }], message: /Étape de pipeline interdite/ },
       { case: 'a regex is used', pipeline: [{ $match: { name: { $regex: '.*' } } }], message: /\$regex est interdit/ },
-      { case: 'an identifier is invented', pipeline: [{ $match: { _id: { $oid: '5f8d0d55b54764421b7156c3' } } }], message: /Identifiant absent de la question/ },
+      { case: 'an identifier is invented', pipeline: [{ $match: { _id: { $oid: '5f8d0d55b54764421b7156c3' } } }], message: /Identifiant absent de la demande/ },
       { case: 'an identifier is written as a string', pipeline: [{ $match: { _id: '5f8d0d55b54764421b7156c3' } }], message: /écris \{"\$oid"/ },
       { case: 'a month is invalid', pipeline: [{ $match: { date: { $month: '2026-13' } } }], message: /Mois invalide/ },
       { case: 'a date is invalid', pipeline: [{ $match: { date: { $date: 'demain' } } }], message: /Date invalide/ },

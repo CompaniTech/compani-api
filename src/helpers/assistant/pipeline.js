@@ -45,7 +45,7 @@ const convertExtensions = (node, allowedIds) => {
     if (key === '$oid') {
       if (!isHexId(value)) throw new ToolInputError(`Identifiant invalide : ${value}`);
       if (!allowedIds.has(value.toLowerCase())) {
-        throw new ToolInputError('Identifiant absent de la question : n\'invente jamais d\'identifiant. Cherche par nom.');
+        throw new ToolInputError('Identifiant absent de la demande : n\'invente jamais d\'identifiant. Cherche par nom.');
       }
 
       return new ObjectId(value);
