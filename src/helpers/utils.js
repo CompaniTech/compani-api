@@ -324,44 +324,60 @@ exports.formatRumNumber = (companyPrefixNumber, prefix, seq) => {
 
 exports.removeDiacritics = str => str.replace(/[^\u0020-\u007E]/g, a => diacriticsMap[a] || a);
 
+const splitCsvLine = (line, delimiter) => {
+  const values = [];
+  let current = '';
+  let inQuotes = false;
+
+  for (let i = 0; i < line.length; i++) {
+    const char = line[i];
+    if (char === '"') {
+      if (inQuotes && line[i + 1] === '"') {
+        current += '"';
+        i += 1;
+      } else inQuotes = !inQuotes;
+    } else if (char === delimiter && !inQuotes) {
+      values.push(current.trim());
+      current = '';
+    } else current += char;
+  }
+  values.push(current.trim());
+
+  return values;
+};
+
 exports.parseCsv = file => new Promise((resolve, reject) => {
   let leftover = '';
   let headers = [];
+  let delimiter = ',';
   const csvData = [];
 
-  file.on('data', (chunk) => {
-    const str = chunk.toString('utf8');
-    const lines = (leftover + str).split('\n');
-    leftover = lines.pop();
+  const parseLine = (l) => {
+    const line = l.replace(/\r$/, '').trim();
+    if (!line) return;
 
-    lines.forEach((l) => {
-      const line = l.replace(/\r$/, '').trim();
-      if (!line) return;
-
-      const values = line.split(/[,;]/).map(v => v.trim());
-
-      if (!headers.length) {
-        headers = values.map(v => exports.uncapitalize(v));
-      } else {
-        const obj = {};
-        headers.forEach((header, i) => {
-          obj[header] = values[i] || '';
-        });
-        csvData.push(obj);
-      }
-    });
-  });
-
-  file.on('end', () => {
-    if (leftover) {
-      leftover = leftover.replace(/\r$/, '').trim();
-      const values = leftover.split(/[,;]/).map(v => v.trim());
+    if (!headers.length) {
+      delimiter = line.includes(';') ? ';' : ',';
+      headers = splitCsvLine(line, delimiter).map(v => exports.uncapitalize(v));
+    } else {
+      const values = splitCsvLine(line, delimiter).map(v => (/^-?\d+,\d+$/.test(v) ? v.replace(',', '.') : v));
       const obj = {};
       headers.forEach((header, i) => {
         obj[header] = values[i] || '';
       });
       csvData.push(obj);
     }
+  };
+
+  file.on('data', (chunk) => {
+    const lines = (leftover + chunk.toString('utf8')).split('\n');
+    leftover = lines.pop();
+
+    lines.forEach(parseLine);
+  });
+
+  file.on('end', () => {
+    if (leftover) parseLine(leftover);
     resolve(csvData);
   });
 
