@@ -8,7 +8,7 @@ module.exports = {
   COPPER_100: '#D7F4F6',
   COPPER_500: '#004D66',
   COPPER_GREY_200: '#E5E9EA',
-  PEACH_100: '#FFF3EB',
+  PEACH: '#FCE3C9',
   ORANGE_500: '#FF6A00',
   SENDER_MAIL: 'nepasrepondre@compani.fr',
   REJECTED: 'rejected',
@@ -19,6 +19,9 @@ module.exports = {
   LOGIN_CODE_LOCK_DELAYS: ['PT5M', 'PT15M', 'PT1H', 'PT24H'],
   MIN_PASSWORD_LENGTH: 8,
   MAX_PASSWORD_BYTES: 72, // bcrypt only uses the first 72 bytes
+  MAX_REFRESH_SESSIONS: 5,
+  REFRESH_SESSION_DURATION: 'P90D',
+  REFRESH_TOKEN_REUSE_TOLERANCE: 'PT30S',
   MAX_PASSWORD_ATTEMPTS: 5,
   PASSWORD_LOCK_DELAYS: ['PT1M', 'PT5M', 'PT15M', 'PT1H'],
   // COMPANIDURATION
@@ -522,6 +525,8 @@ module.exports = {
   TRAINER_ROLE_UPDATE: 'trainer_role_update',
   COURSE_INTERRUPTION: 'course_interruption',
   COURSE_RESTART: 'course_restart',
+  COURSE_INTERRUPTION_ADDITION: 'course_interruption_addition',
+  COURSE_INTERRUPTION_EDITION: 'course_interruption_edition',
   SLOT_RESTRICTION: 'slot_restriction',
   STUDY_TRACK_EDITION: 'study_track_edition',
   // MediaUpload

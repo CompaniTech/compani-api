@@ -85,8 +85,6 @@ const {
   SINGLE,
   TRAINER_ADDITION,
   TRAINER_DELETION,
-  COURSE_RESTART,
-  COURSE_INTERRUPTION,
   MONTHLY,
   PRESENT,
   MISSING,
@@ -1041,23 +1039,6 @@ exports.updateCourse = async (courseId, payload, credentials) => {
     }
   }
 
-  let historyAction;
-  if (payload.interruptionDate) {
-    setFields = omit(setFields, 'interruptionDate');
-
-    const course = await Course.findOne({ _id: courseId }, { interruptionDates: 1 }).lean();
-    const courseInterruptionDates = course.interruptionDates || [];
-
-    const hasOngoingInterruption = courseInterruptionDates.some(d => !d.endDate);
-
-    const updatedInterruptionDates = hasOngoingInterruption
-      ? courseInterruptionDates.map(d => (!d.endDate ? { ...d, endDate: payload.interruptionDate } : d))
-      : [...courseInterruptionDates, { startDate: payload.interruptionDate }];
-
-    setFields = { ...setFields, interruptionDates: updatedInterruptionDates };
-    historyAction = !hasOngoingInterruption ? COURSE_INTERRUPTION : COURSE_RESTART;
-  }
-
   const formattedPayload = {
     ...(!isEmpty(setFields) && { $set: { ...setFields } }),
     ...(!isEmpty(unsetFields) && { $unset: { ...unsetFields } }),
@@ -1075,14 +1056,6 @@ exports.updateCourse = async (courseId, payload, credentials) => {
       payload.estimatedStartDate,
       courseFromDb.estimatedStartDate
     );
-  }
-
-  if (has(payload, 'interruptionDate')) {
-    await CourseHistoriesHelper
-      .createHistoryOnCourseInterruptionOrRestart(
-        { courseId, action: historyAction, interruptionDate: payload.interruptionDate },
-        credentials._id
-      );
   }
 
   return courseFromDb;
@@ -2092,6 +2065,37 @@ exports.updateTrainerRoles = async (courseId, trainerId, payload, credentials) =
   );
 };
 
+exports.addInterruption = async (courseId, payload, credentials) => {
+  await Course.updateOne({ _id: courseId }, { $push: { interruptions: payload } });
+
+  await CourseHistoriesHelper.createHistoryOnInterruptionAddition({ courseId, ...payload }, credentials._id);
+};
+
+exports.updateInterruptionDates = async (courseId, interruptionId, payload, credentials) => {
+  const course = await Course
+    .findOneAndUpdate(
+      { _id: courseId, 'interruptions._id': interruptionId },
+      {
+        $set: {
+          'interruptions.$.startDate': payload.startDate,
+          'interruptions.$.updatedAt': CompaniDate().toDate(),
+          ...(payload.endDate && { 'interruptions.$.endDate': payload.endDate }),
+        },
+        ...(!payload.endDate && { $unset: { 'interruptions.$.endDate': '' } }),
+      },
+      { projection: { interruptions: 1 } }
+    )
+    .lean();
+
+  const interruptionFromDb = course.interruptions
+    .find(interruption => UtilsHelper.areObjectIdsEquals(interruption._id, interruptionId));
+
+  await CourseHistoriesHelper.createHistoryOnInterruptionEdition(
+    { courseId, interruptionFromDb, ...payload },
+    credentials._id
+  );
+};
+
 exports.addTutor = async (courseId, payload) => {
   const course = await Course.findOneAndUpdate({ _id: courseId }, { $addToSet: { tutors: payload.tutor } }).lean();
 
@@ -2205,8 +2209,14 @@ exports.uploadSingleCourseCSV = async (learnerList, credentials) => {
 
 exports.uploadCollectiveCourseCSV = async (courseList, credentials) => {
   for (const course of courseList) {
-    const payload = { ...omit(course, 'company'), ...course.company && { companies: [course.company] } };
-    await exports.createCourse(payload, credentials);
+    const payload = {
+      ...omit(course, ['company', 'billingPurchaseList']),
+      ...course.company && { companies: [course.company] },
+    };
+    const createdCourse = await exports.createCourse(payload, credentials);
+    for (const purchase of course.billingPurchaseList || []) {
+      await exports.addBillingPurchase(createdCourse._id, purchase);
+    }
   }
 };
 

@@ -177,8 +177,8 @@ module.exports = {
     maxTraineesSmallerThanRegistered: 'Max. number of trainees can\'t be smaller than actual registered number.',
     courseTraineeNotFromCourseCompany: 'Course trainee not connected to course company.',
     interruptionEndDateBeforeStartDate: 'Impossible: the end date must be after the start date of the interruption.',
-    interruptionStartDateBeforePreviousEndDate: 'Impossible: the start date must be after the end date of the previous '
-      + 'interruption.',
+    interruptionsOverlap: 'Impossible: the interruption overlaps another interruption.',
+    ongoingInterruptionAlreadyExists: 'Impossible: another interruption is ongoing.',
     courseAccessRuleAdded: 'Access rule added.',
     courseAccessRuleDeleted: 'Access rule deleted.',
     courseQuestionnairesFound: 'Questionnaires found.',
@@ -402,6 +402,10 @@ module.exports = {
     invalidTrainerFees: 'trainer fees are invalid',
     missingGlobalPrice: 'global price is missing',
     unexpectedPrice: 'course has price while type is not intra',
+    missingCostBillingItems: 'cost billing items are missing',
+    invalidRoomCost: 'room cost is invalid',
+    invalidBookCost: 'book cost is invalid',
+    invalidConsultantCost: 'consultant cost is invalid',
   },
   'fr-FR': {
     /* Token errors */
@@ -584,8 +588,8 @@ module.exports = {
     courseTraineeNotFromCourseCompany: 'Ce compte n\'est pas relié à la structure de la formation.',
     interruptionEndDateBeforeStartDate: 'Impossible : la date de fin doit être postérieure à la date de début de la '
       + 'pause.',
-    interruptionStartDateBeforePreviousEndDate: 'Impossible : la date de début doit être postérieure à la date de '
-      + 'fin de la pause précédente.',
+    interruptionsOverlap: 'Impossible : la pause chevauche une autre pause.',
+    ongoingInterruptionAlreadyExists: 'Impossible : une autre pause est déjà en cours.',
     courseAccessRuleAdded: 'Règle d\'accès ajoutée.',
     courseAccessRuleDeleted: 'Règle d\'accès supprimée.',
     courseQuestionnairesFound: 'Questionnaires trouvés.',
@@ -823,5 +827,9 @@ module.exports = {
     invalidTrainerFees: 'les frais de gestion sont invalides',
     missingGlobalPrice: 'le prix global est manquant',
     unexpectedPrice: 'un prix est renseigné alors que la formation n\'est pas INTRA',
+    missingCostBillingItems: 'les articles de facturation des coûts sont manquants',
+    invalidRoomCost: 'le coût salle est invalide',
+    invalidBookCost: 'le coût livret est invalide',
+    invalidConsultantCost: 'le coût consultant est invalide',
   },
 };

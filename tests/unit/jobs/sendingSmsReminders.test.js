@@ -84,7 +84,7 @@ describe('method', () => {
       {
         startDate: '2026-01-18T15:00:00.000Z',
         step: new ObjectId(process.env.EVALUATION_STEP_IDS),
-        course: { interruptionDates: [{ startDate: '2026-01-01T15:00:00.000Z' }], trainees: [{ _id: traineeIds[2] }] },
+        course: { interruptions: [{ startDate: '2026-01-01T15:00:00.000Z' }], trainees: [{ _id: traineeIds[2] }] },
       },
       {
         startDate: '2026-01-18T15:00:00.000Z',
@@ -143,7 +143,7 @@ describe('method', () => {
           contact: { countryCode: '+33', phone: '0987654321' },
         }],
         course: {
-          interruptionDates: [{ startDate: '2026-01-01T15:00:00.000Z' }],
+          interruptions: [{ startDate: '2026-01-01T15:00:00.000Z' }],
           trainees: [{ _id: traineeIds[2], identity: { lastname: 'App3', firstname: 'Alice' } }],
         },
       },
@@ -327,7 +327,7 @@ describe('method', () => {
           contact: { countryCode: '+33', phone: '0987654321' },
         }],
         course: {
-          interruptionDates: [{ startDate: '2026-01-01T15:00:00.000Z' }],
+          interruptions: [{ startDate: '2026-01-01T15:00:00.000Z' }],
           trainees: [{ _id: traineeIds[2] }],
           slots: [{ startDate: '2026-01-11T15:00:00.000Z', step: new ObjectId(process.env.CODEV_STEP_IDS) }],
         },
@@ -446,7 +446,7 @@ describe('method', () => {
           query: 'populate',
           args: [{
             path: 'course',
-            select: 'trainees interruptionDates archivedAt subProgram',
+            select: 'trainees interruptions archivedAt subProgram',
             populate: { path: 'trainees', select: 'contact' },
           }],
         },
@@ -475,7 +475,7 @@ describe('method', () => {
           query: 'populate',
           args: [{
             path: 'course',
-            select: 'trainees tutors trainers rolesPerTrainer interruptionDates archivedAt subProgram',
+            select: 'trainees tutors trainers rolesPerTrainer interruptions archivedAt subProgram',
             populate: [{ path: 'trainees', select: 'contact identity' }, { path: 'tutors', select: 'contact' }],
           }],
         },
@@ -501,7 +501,7 @@ describe('method', () => {
           query: 'populate',
           args: [{
             path: 'course',
-            select: 'trainees interruptionDates archivedAt subProgram',
+            select: 'trainees interruptions archivedAt subProgram',
             populate: [
               { path: 'trainees', select: 'contact' },
               {
@@ -552,9 +552,9 @@ describe('method', () => {
             subProgram: { $in: [new ObjectId(process.env.POEI_SUBPROGRAM_IDS)] },
             archivedAt: { $exists: false },
             $or: [
-              { interruptionDates: { $exists: false } },
+              { interruptions: { $exists: false } },
               {
-                interruptionDates: {
+                interruptions: {
                   $not: {
                     $elemMatch: {
                       startDate: { $lt: '2026-01-04T15:00:00.000Z' },
@@ -751,7 +751,7 @@ describe('method', () => {
           query: 'populate',
           args: [{
             path: 'course',
-            select: 'trainees interruptionDates archivedAt subProgram',
+            select: 'trainees interruptions archivedAt subProgram',
             populate: { path: 'trainees', select: 'contact' },
           }],
         },
@@ -780,7 +780,7 @@ describe('method', () => {
           query: 'populate',
           args: [{
             path: 'course',
-            select: 'trainees tutors trainers rolesPerTrainer interruptionDates archivedAt subProgram',
+            select: 'trainees tutors trainers rolesPerTrainer interruptions archivedAt subProgram',
             populate: [{ path: 'trainees', select: 'contact identity' }, { path: 'tutors', select: 'contact' }],
           }],
         },
@@ -806,7 +806,7 @@ describe('method', () => {
           query: 'populate',
           args: [{
             path: 'course',
-            select: 'trainees interruptionDates archivedAt subProgram',
+            select: 'trainees interruptions archivedAt subProgram',
             populate: [
               { path: 'trainees', select: 'contact' },
               {
@@ -857,9 +857,9 @@ describe('method', () => {
             subProgram: { $in: [new ObjectId(process.env.POEI_SUBPROGRAM_IDS)] },
             archivedAt: { $exists: false },
             $or: [
-              { interruptionDates: { $exists: false } },
+              { interruptions: { $exists: false } },
               {
-                interruptionDates: {
+                interruptions: {
                   $not: {
                     $elemMatch: {
                       startDate: { $lt: '2026-01-04T15:00:00.000Z' },

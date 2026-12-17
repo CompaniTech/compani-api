@@ -37,7 +37,7 @@ const getEvaluationSlotsIn2W = async () => {
     })
     .populate({
       path: 'course',
-      select: 'trainees interruptionDates archivedAt subProgram',
+      select: 'trainees interruptions archivedAt subProgram',
       populate: { path: 'trainees', select: 'contact' },
     })
     .lean();
@@ -46,7 +46,7 @@ const getEvaluationSlotsIn2W = async () => {
   const evaluationSlotsIn2WSentReminders = [];
   const evaluationSlotsIn2WNotSentReminders = [];
   for (const slot of evaluationSlotsIn2W) {
-    const isCourseInterrupted = UtilsHelper.isCourseInterrupted(slot.course.interruptionDates);
+    const isCourseInterrupted = UtilsHelper.isCourseInterrupted(slot.course.interruptions);
     const isCourseSubProgramVAE = UtilsHelper.doesArrayIncludeId(VAESubProgramIds, slot.course.subProgram);
     if (isCourseInterrupted || slot.course.archivedAt || isCourseSubProgramVAE) continue;
     const trainee = slot.course.trainees[0];
@@ -88,7 +88,7 @@ const getSlotsIn1D = async () => {
     })
     .populate({
       path: 'course',
-      select: 'trainees tutors trainers rolesPerTrainer interruptionDates archivedAt subProgram',
+      select: 'trainees tutors trainers rolesPerTrainer interruptions archivedAt subProgram',
       populate: [{ path: 'trainees', select: 'contact identity' }, { path: 'tutors', select: 'contact' }],
     })
     .populate({ path: 'trainers', select: 'identity contact' })
@@ -108,7 +108,7 @@ const getSlotsIn1D = async () => {
   const tutorQuadripartiteSlotsIn1DSentReminders = [];
   const tutorQuadripartiteSlotsIn1DNotSentReminders = [];
   for (const slot of slotsIn1D) {
-    const isCourseInterrupted = UtilsHelper.isCourseInterrupted(slot.course.interruptionDates);
+    const isCourseInterrupted = UtilsHelper.isCourseInterrupted(slot.course.interruptions);
     const isCourseSubProgramVAE = UtilsHelper.doesArrayIncludeId(VAESubProgramIds, slot.course.subProgram);
     if (isCourseInterrupted || slot.course.archivedAt || isCourseSubProgramVAE) continue;
     const trainee = slot.course.trainees[0];
@@ -250,7 +250,7 @@ const getCodevSlotsIn1W = async () => {
     })
     .populate({
       path: 'course',
-      select: 'trainees interruptionDates archivedAt subProgram',
+      select: 'trainees interruptions archivedAt subProgram',
       populate: [
         { path: 'trainees', select: 'contact' },
         {
@@ -264,7 +264,7 @@ const getCodevSlotsIn1W = async () => {
     .populate({ path: 'trainers', select: 'identity contact' })
     .lean();
   const filteredSlots = codevSlotsIn1W.filter((s) => {
-    const isCourseInterrupted = UtilsHelper.isCourseInterrupted(s.course.interruptionDates);
+    const isCourseInterrupted = UtilsHelper.isCourseInterrupted(s.course.interruptions);
     const isCourseStopped = isCourseInterrupted || s.course.archivedAt;
     const isCourseSubProgramVAE = UtilsHelper.doesArrayIncludeId(VAESubProgramIds, s.course.subProgram);
     return !isCourseStopped && !isCourseSubProgramVAE && CompaniDate(s.startDate).isSame(s.course.slots[0].startDate);
@@ -306,9 +306,9 @@ const getPOEIFirstSingleSlot = async () => {
       subProgram: { $in: POEISubProgramIds },
       archivedAt: { $exists: false },
       $or: [
-        { interruptionDates: { $exists: false } },
+        { interruptions: { $exists: false } },
         {
-          interruptionDates: {
+          interruptions: {
             $not: {
               $elemMatch: {
                 startDate: { $lt: now },

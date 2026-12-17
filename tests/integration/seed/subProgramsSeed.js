@@ -1,5 +1,4 @@
 const { ObjectId } = require('mongodb');
-const { v4: uuidv4 } = require('uuid');
 const Program = require('../../../src/models/Program');
 const SubProgram = require('../../../src/models/SubProgram');
 const Step = require('../../../src/models/Step');
@@ -28,7 +27,6 @@ const { authCompany } = require('../../seed/authCompaniesSeed');
 const tester = {
   _id: new ObjectId(),
   identity: { firstname: 'tester', lastname: 'without role' },
-  refreshToken: uuidv4(),
   local: { email: 'tester.withoutrole@compani.fr', password: 'zxcvbnm1' },
   contact: { phone: '0798640728', countryCode: '+33' },
   origin: WEBAPP,
@@ -37,7 +35,6 @@ const tester = {
 const userFromAuthCompany = {
   _id: new ObjectId(),
   identity: { firstname: 'user', lastname: 'fromAuth' },
-  refreshToken: uuidv4(),
   local: { email: 'user.fromAuth@authuserseed.fr', password: 'fdsf5P56D' },
   origin: WEBAPP,
   formationExpoTokenList: ['ExponentPushToken[1234]'],

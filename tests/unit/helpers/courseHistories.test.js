@@ -18,7 +18,8 @@ const {
   TRAINER_ADDITION,
   TRAINER_DELETION,
   TRAINER_ROLE_UPDATE,
-  COURSE_INTERRUPTION,
+  COURSE_INTERRUPTION_ADDITION,
+  COURSE_INTERRUPTION_EDITION,
   SLOT_RESTRICTION,
   ARCHITECT,
   VAEI_COACH,
@@ -826,7 +827,7 @@ describe('getCompanyAtCourseRegistrationListByCourse', () => {
   });
 });
 
-describe('createHistoryOnCourseInterruptionOrRestart', () => {
+describe('createHistoryOnInterruptionAddition', () => {
   let createHistory;
 
   beforeEach(() => {
@@ -837,19 +838,66 @@ describe('createHistoryOnCourseInterruptionOrRestart', () => {
     createHistory.restore();
   });
 
-  it('should create a courseHistory on course interruption', async () => {
+  it('should create a courseHistory on interruption addition', async () => {
     const courseId = new ObjectId();
     const userId = new ObjectId();
-    const payload = { courseId, action: COURSE_INTERRUPTION, interruptionDate: '2025-01-06T00:00:00.000Z' };
+    const payload = { courseId, startDate: '2025-01-06T00:00:00.000Z', endDate: '2025-02-06T00:00:00.000Z' };
 
-    await CourseHistoriesHelper.createHistoryOnCourseInterruptionOrRestart(payload, userId);
+    await CourseHistoriesHelper.createHistoryOnInterruptionAddition(payload, userId);
 
     sinon.assert.calledOnceWithExactly(
       createHistory,
       courseId,
       userId,
-      COURSE_INTERRUPTION,
-      { interruptionDate: '2025-01-06T00:00:00.000Z' }
+      COURSE_INTERRUPTION_ADDITION,
+      {
+        update: {
+          interruptionDates: { to: { startDate: '2025-01-06T00:00:00.000Z', endDate: '2025-02-06T00:00:00.000Z' } },
+        },
+      }
+    );
+  });
+});
+
+describe('createHistoryOnInterruptionEdition', () => {
+  let createHistory;
+
+  beforeEach(() => {
+    createHistory = sinon.stub(CourseHistoriesHelper, 'createHistory');
+  });
+
+  afterEach(() => {
+    createHistory.restore();
+  });
+
+  it('should create a courseHistory on interruption edition', async () => {
+    const courseId = new ObjectId();
+    const userId = new ObjectId();
+    const payload = {
+      courseId,
+      interruptionFromDb: {
+        _id: new ObjectId(),
+        startDate: '2025-01-06T00:00:00.000Z',
+        endDate: '2025-02-06T00:00:00.000Z',
+      },
+      startDate: '2025-01-10T00:00:00.000Z',
+    };
+
+    await CourseHistoriesHelper.createHistoryOnInterruptionEdition(payload, userId);
+
+    sinon.assert.calledOnceWithExactly(
+      createHistory,
+      courseId,
+      userId,
+      COURSE_INTERRUPTION_EDITION,
+      {
+        update: {
+          interruptionDates: {
+            from: { startDate: '2025-01-06T00:00:00.000Z', endDate: '2025-02-06T00:00:00.000Z' },
+            to: { startDate: '2025-01-10T00:00:00.000Z' },
+          },
+        },
+      }
     );
   });
 });

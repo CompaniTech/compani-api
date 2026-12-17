@@ -1,5 +1,4 @@
 const { ObjectId } = require('mongodb');
-const { v4: uuidv4 } = require('uuid');
 const Activity = require('../../../src/models/Activity');
 const ActivityHistory = require('../../../src/models/ActivityHistory');
 const Attendance = require('../../../src/models/Attendance');
@@ -89,7 +88,6 @@ const traineeFromOtherCompany = {
   identity: { firstname: 'Fred', lastname: 'Astaire' },
   local: { email: 'traineeOtherCompany@alenvi.io', password: '123456!eR' },
   contact: { phone: '0734856751', countryCode: '+33' },
-  refreshToken: uuidv4(),
   origin: WEBAPP,
 };
 
@@ -98,7 +96,6 @@ const traineeFromCompanyWithoutSubscription = {
   identity: { firstname: 'Trainee', lastname: 'WithExpoToken' },
   local: { email: 'traineeFromCompanyWithoutSubscription@alenvi.io' },
   contact: { phone: '0734856751', countryCode: '+33' },
-  refreshToken: uuidv4(),
   origin: WEBAPP,
   formationExpoTokenList: ['ExponentPushToken[jeSuisUnTokenExpo]', 'ExponentPushToken[jeSuisUnAutreTokenExpo]'],
 };

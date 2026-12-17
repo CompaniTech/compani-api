@@ -3442,7 +3442,7 @@ describe('exportDraftCourseBillHistory', () => {
           query: 'populate',
           args: [{
             path: 'course',
-            select: 'subProgram type trainees archivedAt interruptionDates',
+            select: 'subProgram type trainees archivedAt interruptions',
             populate: [
               {
                 path: 'subProgram',
@@ -3483,7 +3483,7 @@ describe('exportDraftCourseBillHistory', () => {
         type: SINGLE,
         trainees: [{ _id: traineeId, identity: { firstname: 'Austin', lastname: 'Butler' } }],
         archivedAt: '2022-02-01T00:00:00.000Z',
-        interruptionDates: [{ startDate: '2022-01-01T00:00:00.000Z' }],
+        interruptions: [{ startDate: '2022-01-01T00:00:00.000Z' }],
       },
       { _id: courseIds[1], subProgram, type: INTRA, trainees: [] },
       {
@@ -3491,7 +3491,7 @@ describe('exportDraftCourseBillHistory', () => {
         subProgram,
         type: INTRA,
         trainees: [],
-        interruptionDates: [{ startDate: '2022-04-01T00:00:00.000Z', endDate: '2022-05-01T00:00:00.000Z' }],
+        interruptions: [{ startDate: '2022-04-01T00:00:00.000Z', endDate: '2022-05-01T00:00:00.000Z' }],
       },
     ];
     const companies = [
@@ -3615,7 +3615,7 @@ describe('exportDraftCourseBillHistory', () => {
           query: 'populate',
           args: [{
             path: 'course',
-            select: 'subProgram type trainees archivedAt interruptionDates',
+            select: 'subProgram type trainees archivedAt interruptions',
             populate: [
               {
                 path: 'subProgram',

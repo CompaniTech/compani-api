@@ -1,5 +1,4 @@
 const { ObjectId } = require('mongodb');
-const { v4: uuidv4 } = require('uuid');
 const moment = require('../../../src/extensions/moment');
 const Activity = require('../../../src/models/Activity');
 const ActivityHistory = require('../../../src/models/ActivityHistory');
@@ -220,7 +219,6 @@ const auxiliaryList = [
     },
     role: { client: auxiliaryRoleId },
     local: { email: 'export_auxiliary_1@alenvi.io' },
-    refreshToken: uuidv4(),
     contracts: [contract1Id, contract2Id],
     origin: WEBAPP,
   },
@@ -251,7 +249,6 @@ const auxiliaryList = [
     },
     role: { client: auxiliaryRoleId },
     local: { email: 'export_auxiliary_2@alenvi.io' },
-    refreshToken: uuidv4(),
     contracts: [contract3Id],
     origin: WEBAPP,
     administrative: { transportInvoice: { transportType: 'private' } },
@@ -1070,7 +1067,6 @@ const user = {
   contact: { phone: '0123456789', countryCode: '+33' },
   identity: { firstname: 'test', lastname: 'Toto' },
   local: { email: 'toto@alenvi.io' },
-  refreshToken: uuidv4(),
   role: { client: helperRoleId },
   origin: WEBAPP,
 };
@@ -1289,7 +1285,7 @@ const coursesList = [
     prices: [{ global: 3000, company: authCompany._id }],
     tradeName: 'Nom 1',
     billingPurchaseList: [{ billingItem: courseBillingItemList[0]._id, price: 20, count: 1 }],
-    interruptionDates: [{ startDate: '2023-01-10T00:00:00.000Z', endDate: '2023-02-15T00:00:00.000Z' }],
+    interruptions: [{ startDate: '2023-01-10T00:00:00.000Z', endDate: '2023-02-15T00:00:00.000Z' }],
   },
   { // 1 with 2 bills
     _id: new ObjectId(),

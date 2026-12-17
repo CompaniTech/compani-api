@@ -1,5 +1,4 @@
 const { ObjectId } = require('mongodb');
-const { v4: uuidv4 } = require('uuid');
 const Activity = require('../../../src/models/Activity');
 const Step = require('../../../src/models/Step');
 const SubProgram = require('../../../src/models/SubProgram');
@@ -32,7 +31,6 @@ const userList = [
   {
     _id: new ObjectId(),
     identity: { firstname: 'operations', lastname: 'representative' },
-    refreshToken: uuidv4(),
     local: { email: 'operationsrep@compani.fr', password: '654321!eR' },
     role: { vendor: vendorAdminRoleId },
     origin: WEBAPP,
@@ -40,7 +38,6 @@ const userList = [
   {
     _id: new ObjectId(),
     identity: { firstname: 'learner', lastname: 'nocompany' },
-    refreshToken: uuidv4(),
     local: { email: 'learner@compani.fr', password: '123456!eR' },
     origin: WEBAPP,
   },

@@ -1,5 +1,4 @@
 const { ObjectId } = require('mongodb');
-const { v4: uuidv4 } = require('uuid');
 const { WEBAPP } = require('../../../src/helpers/constants');
 const User = require('../../../src/models/User');
 const UserCompany = require('../../../src/models/UserCompany');
@@ -15,7 +14,6 @@ const auxiliary = {
     driveFolder: { driveId: '1234567890' },
     passport: { driveId: '1234567890', link: 'https://test.com/1234567890' },
   },
-  refreshToken: uuidv4(),
   role: { client: clientAdminRoleId },
   origin: WEBAPP,
 };

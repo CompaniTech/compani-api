@@ -1,4 +1,3 @@
-const { v4: uuidv4 } = require('uuid');
 const { ObjectId } = require('mongodb');
 const {
   INTRA,
@@ -92,7 +91,6 @@ const traineeFromAuthCompany = {
   local: { email: 'traineeAuthCompany@alenvi.io' },
   role: { client: auxiliaryRoleId },
   contact: { phone: '0734856751', countryCode: '+33' },
-  refreshToken: uuidv4(),
   origin: WEBAPP,
 };
 
@@ -102,7 +100,6 @@ const traineeFromOtherCompany = {
   local: { email: 'tomdesavoie@alenvi.io' },
   role: { client: auxiliaryRoleId },
   contact: { phone: '0734856752', countryCode: '+33' },
-  refreshToken: uuidv4(),
   origin: WEBAPP,
 };
 
@@ -346,7 +343,7 @@ const coursesList = [
     maxTrainees: 8,
     expectedBillsCount: 3,
     operationsRepresentative: vendorAdmin._id,
-    interruptionDates: [{ startDate: '2021-01-01T00:00:00.000Z' }],
+    interruptions: [{ startDate: '2021-01-01T00:00:00.000Z' }],
     estimatedStartDate: '2020-11-03T10:00:00.000Z',
     certificateGenerationMode: GLOBAL,
     prices: [

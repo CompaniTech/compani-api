@@ -391,10 +391,10 @@ exports.sanitizeFileName = (name) => {
   return sanitized;
 };
 
-exports.isCourseInterrupted = (interruptionDates = []) => {
+exports.isCourseInterrupted = (interruptions = []) => {
   const now = CompaniDate();
 
-  return interruptionDates
+  return interruptions
     .some(d => CompaniDate(d.startDate).isBefore(now) && (!d.endDate || CompaniDate(d.endDate).isAfter(now)));
 };
 

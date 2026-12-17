@@ -9,6 +9,7 @@ const app = require('../../server');
 const Attendance = require('../../src/models/Attendance');
 const Company = require('../../src/models/Company');
 const Course = require('../../src/models/Course');
+const CourseBillingItem = require('../../src/models/CourseBillingItem');
 const StudyTrack = require('../../src/models/StudyTrack');
 const CourseSlot = require('../../src/models/CourseSlot');
 const Gdrive = require('../../src/models/Google/Drive');
@@ -43,6 +44,8 @@ const {
   INTER_B2C,
   VAEI_COACH,
   ARCHITECT,
+  COURSE_INTERRUPTION_ADDITION,
+  COURSE_INTERRUPTION_EDITION,
 } = require('../../src/helpers/constants');
 const {
   populateDB,
@@ -2245,74 +2248,6 @@ describe('COURSES ROUTES - PUT /courses/{_id}', () => {
       expect(course).toBeTruthy();
     });
 
-    it('should interrupt a blended course', async () => {
-      const payload = { interruptionDate: '2020-03-25T09:00:00.000Z' };
-      const response = await app.inject({
-        method: 'PUT',
-        url: `/courses/${coursesList[0]._id}`,
-        headers: { Cookie: `${process.env.ALENVI_TOKEN}=${authToken}` },
-        payload,
-      });
-
-      expect(response.statusCode).toBe(200);
-
-      const course = await Course
-        .countDocuments({ _id: coursesList[0]._id, 'interruptionDates.startDate': '2020-03-25T09:00:00.000Z' });
-
-      expect(course).toBeTruthy();
-    });
-
-    it('should restart an interrupted blended course', async () => {
-      const payload = { interruptionDate: '2021-06-01T00:00:00.000Z' };
-      const response = await app.inject({
-        method: 'PUT',
-        url: `/courses/${coursesList[26]._id}`,
-        headers: { Cookie: `${process.env.ALENVI_TOKEN}=${authToken}` },
-        payload,
-      });
-
-      expect(response.statusCode).toBe(200);
-
-      const course = await Course
-        .countDocuments({ _id: coursesList[26]._id, 'interruptionDates.endDate': '2021-06-01T00:00:00.000Z' });
-      expect(course).toBeTruthy();
-    });
-
-    it('should return 400 if restart date is before interruption start date', async () => {
-      const payload = { interruptionDate: '2020-12-31T00:00:00.000Z' };
-      const response = await app.inject({
-        method: 'PUT',
-        url: `/courses/${coursesList[26]._id}`,
-        headers: { Cookie: `${process.env.ALENVI_TOKEN}=${authToken}` },
-        payload,
-      });
-
-      expect(response.statusCode).toBe(400);
-      expect(response.result.message)
-        .toBe('Impossible : la date de fin doit être postérieure à la date de début de la pause.');
-    });
-
-    it('should return 400 if new interruption date is before previous interruption end date', async () => {
-      const restartResponse = await app.inject({
-        method: 'PUT',
-        url: `/courses/${coursesList[26]._id}`,
-        headers: { Cookie: `${process.env.ALENVI_TOKEN}=${authToken}` },
-        payload: { interruptionDate: '2021-06-01T00:00:00.000Z' },
-      });
-      expect(restartResponse.statusCode).toBe(200);
-
-      const response = await app.inject({
-        method: 'PUT',
-        url: `/courses/${coursesList[26]._id}`,
-        headers: { Cookie: `${process.env.ALENVI_TOKEN}=${authToken}` },
-        payload: { interruptionDate: '2021-05-31T00:00:00.000Z' },
-      });
-
-      expect(response.statusCode).toBe(400);
-      expect(response.result.message)
-        .toBe('Impossible : la date de début doit être postérieure à la date de fin de la pause précédente.');
-    });
-
     it('should update salesRepresentative for a blended course', async () => {
       const payload = { salesRepresentative: trainerOrganisationManager._id };
       const response = await app.inject({
@@ -2423,7 +2358,6 @@ describe('COURSES ROUTES - PUT /courses/{_id}', () => {
       { maxTrainees: 15 },
       { expectedBillsCount: 10 },
       { archivedAt: CompaniDate('2020-03-25T09:00:00.000Z').toDate() },
-      { interruptionDate: '2025-06-01T09:00:00.000Z' },
     ];
     payloads.forEach((payload) => {
       it(`should return 403 if course is archived (update ${Object.keys(payload)})`, async () => {
@@ -2880,18 +2814,6 @@ describe('COURSES ROUTES - PUT /courses/{_id}', () => {
 
       expect(response.statusCode).toBe(403);
     });
-
-    it('should return 403 if try to interrupt course', async () => {
-      const payload = { interruptionDate: '2020-03-25T09:00:00.000Z' };
-      const response = await app.inject({
-        method: 'PUT',
-        url: `/courses/${coursesList[0]._id}`,
-        headers: { Cookie: `${process.env.ALENVI_TOKEN}=${authToken}` },
-        payload,
-      });
-
-      expect(response.statusCode).toBe(403);
-    });
   });
 
   describe('HOLDING_ADMIN', () => {
@@ -2975,18 +2897,6 @@ describe('COURSES ROUTES - PUT /courses/{_id}', () => {
       const response = await app.inject({
         method: 'PUT',
         url: `/courses/${coursesList[2]._id}`,
-        headers: { Cookie: `${process.env.ALENVI_TOKEN}=${authToken}` },
-        payload,
-      });
-
-      expect(response.statusCode).toBe(403);
-    });
-
-    it('should return 403 if try to interrupt course', async () => {
-      const payload = { interruptionDate: '2020-03-25T09:00:00.000Z' };
-      const response = await app.inject({
-        method: 'PUT',
-        url: `/courses/${coursesList[22]._id}`,
         headers: { Cookie: `${process.env.ALENVI_TOKEN}=${authToken}` },
         payload,
       });
@@ -3121,18 +3031,6 @@ describe('COURSES ROUTES - PUT /courses/{_id}', () => {
 
       expect(response.statusCode).toBe(403);
     });
-
-    it('should return 403 if try to interrupt course', async () => {
-      const payload = { interruptionDate: '2020-03-25T09:00:00.000Z' };
-      const response = await app.inject({
-        method: 'PUT',
-        url: `/courses/${coursesList[0]._id}`,
-        headers: { Cookie: `${process.env.ALENVI_TOKEN}=${authToken}` },
-        payload,
-      });
-
-      expect(response.statusCode).toBe(403);
-    });
   });
 
   describe('Other roles', () => {
@@ -3176,18 +3074,6 @@ describe('COURSES ROUTES - PUT /courses/{_id}', () => {
           url: `/courses/${coursesList[4]._id}`,
           headers: { Cookie: `${process.env.ALENVI_TOKEN}=${authToken}` },
           payload: { certifiedTrainees: [coach._id] },
-        });
-
-        expect(response.statusCode).toBe(403);
-      });
-
-      it('should return 403 if try to interrupt course', async () => {
-        const payload = { interruptionDate: '2020-03-25T09:00:00.000Z' };
-        const response = await app.inject({
-          method: 'PUT',
-          url: `/courses/${coursesList[0]._id}`,
-          headers: { Cookie: `${process.env.ALENVI_TOKEN}=${authToken}` },
-          payload,
         });
 
         expect(response.statusCode).toBe(403);
@@ -6573,6 +6459,316 @@ describe('COURSES ROUTES - PUT /courses/{_id}/trainers/{trainerId}', () => {
   });
 });
 
+describe('COURSES ROUTES - POST /courses/{_id}/interruptions', () => {
+  let authToken;
+  const interruptedCourse = coursesList[26];
+
+  beforeEach(populateDB);
+
+  describe('TRAINING_ORGANISATION_MANAGER', () => {
+    beforeEach(async () => {
+      authToken = await getToken('training_organisation_manager');
+    });
+
+    it('should add an interruption and create a course history', async () => {
+      const payload = { startDate: '2020-10-01T00:00:00.000Z', endDate: '2020-12-01T00:00:00.000Z' };
+      const response = await app.inject({
+        method: 'POST',
+        url: `/courses/${interruptedCourse._id}/interruptions`,
+        headers: { Cookie: `${process.env.ALENVI_TOKEN}=${authToken}` },
+        payload,
+      });
+
+      expect(response.statusCode).toBe(200);
+
+      const course = await Course
+        .countDocuments({ _id: interruptedCourse._id, 'interruptions.startDate': payload.startDate });
+      expect(course).toEqual(1);
+
+      const courseHistory = await CourseHistory
+        .countDocuments({ course: interruptedCourse._id, action: COURSE_INTERRUPTION_ADDITION });
+      expect(courseHistory).toEqual(1);
+    });
+
+    it('should add an ongoing interruption', async () => {
+      const course = coursesList[15];
+      const response = await app.inject({
+        method: 'POST',
+        url: `/courses/${course._id}/interruptions`,
+        headers: { Cookie: `${process.env.ALENVI_TOKEN}=${authToken}` },
+        payload: { startDate: '2021-01-01T00:00:00.000Z' },
+      });
+
+      expect(response.statusCode).toBe(200);
+
+      const courseCount = await Course.countDocuments({
+        _id: course._id,
+        interruptions: { $elemMatch: { startDate: '2021-01-01T00:00:00.000Z', endDate: { $exists: false } } },
+      });
+      expect(courseCount).toEqual(1);
+    });
+
+    it('should return 400 if startDate is missing', async () => {
+      const response = await app.inject({
+        method: 'POST',
+        url: `/courses/${interruptedCourse._id}/interruptions`,
+        headers: { Cookie: `${process.env.ALENVI_TOKEN}=${authToken}` },
+        payload: { endDate: '2020-12-01T00:00:00.000Z' },
+      });
+
+      expect(response.statusCode).toBe(400);
+    });
+
+    it('should return 400 if startDate is not before endDate', async () => {
+      const response = await app.inject({
+        method: 'POST',
+        url: `/courses/${interruptedCourse._id}/interruptions`,
+        headers: { Cookie: `${process.env.ALENVI_TOKEN}=${authToken}` },
+        payload: { startDate: '2020-12-01T00:00:00.000Z', endDate: '2020-10-01T00:00:00.000Z' },
+      });
+
+      expect(response.statusCode).toBe(400);
+      expect(response.result.message)
+        .toBe('Impossible : la date de fin doit être postérieure à la date de début de la pause.');
+    });
+
+    it('should return 404 if course does not exist', async () => {
+      const response = await app.inject({
+        method: 'POST',
+        url: `/courses/${new ObjectId()}/interruptions`,
+        headers: { Cookie: `${process.env.ALENVI_TOKEN}=${authToken}` },
+        payload: { startDate: '2020-10-01T00:00:00.000Z', endDate: '2020-12-01T00:00:00.000Z' },
+      });
+
+      expect(response.statusCode).toBe(404);
+    });
+
+    it('should return 403 if course is archived', async () => {
+      const response = await app.inject({
+        method: 'POST',
+        url: `/courses/${coursesList[18]._id}/interruptions`,
+        headers: { Cookie: `${process.env.ALENVI_TOKEN}=${authToken}` },
+        payload: { startDate: '2020-10-01T00:00:00.000Z', endDate: '2020-12-01T00:00:00.000Z' },
+      });
+
+      expect(response.statusCode).toBe(403);
+    });
+
+    it('should return 409 if another interruption is ongoing and endDate is missing', async () => {
+      const response = await app.inject({
+        method: 'POST',
+        url: `/courses/${interruptedCourse._id}/interruptions`,
+        headers: { Cookie: `${process.env.ALENVI_TOKEN}=${authToken}` },
+        payload: { startDate: '2022-01-01T00:00:00.000Z' },
+      });
+
+      expect(response.statusCode).toBe(409);
+      expect(response.result.message).toBe('Impossible : une autre pause est déjà en cours.');
+    });
+
+    it('should return 409 if interruption overlaps another interruption', async () => {
+      const response = await app.inject({
+        method: 'POST',
+        url: `/courses/${interruptedCourse._id}/interruptions`,
+        headers: { Cookie: `${process.env.ALENVI_TOKEN}=${authToken}` },
+        payload: { startDate: '2020-08-01T00:00:00.000Z', endDate: '2020-10-01T00:00:00.000Z' },
+      });
+
+      expect(response.statusCode).toBe(409);
+      expect(response.result.message).toBe('Impossible : la pause chevauche une autre pause.');
+    });
+  });
+
+  describe('Other roles', () => {
+    const roles = [
+      { name: 'helper', expectedCode: 403 },
+      { name: 'planning_referent', expectedCode: 403 },
+      { name: 'client_admin', expectedCode: 403 },
+      { name: 'trainer', expectedCode: 403 },
+    ];
+    roles.forEach((role) => {
+      it(`should return ${role.expectedCode} as user is ${role.name}`, async () => {
+        authToken = await getToken(role.name);
+        const response = await app.inject({
+          method: 'POST',
+          url: `/courses/${interruptedCourse._id}/interruptions`,
+          headers: { Cookie: `${process.env.ALENVI_TOKEN}=${authToken}` },
+          payload: { startDate: '2020-10-01T00:00:00.000Z', endDate: '2020-12-01T00:00:00.000Z' },
+        });
+
+        expect(response.statusCode).toBe(role.expectedCode);
+      });
+    });
+  });
+});
+
+describe('COURSES ROUTES - PUT /courses/{_id}/interruptions/{interruptionId}', () => {
+  let authToken;
+  const interruptedCourse = coursesList[26];
+  const [endedInterruption, ongoingInterruption] = interruptedCourse.interruptions;
+
+  beforeEach(populateDB);
+
+  describe('TRAINING_ORGANISATION_MANAGER', () => {
+    beforeEach(async () => {
+      authToken = await getToken('training_organisation_manager');
+    });
+
+    it('should update interruption dates and create a course history', async () => {
+      const payload = { startDate: '2020-05-01T00:00:00.000Z', endDate: '2020-10-01T00:00:00.000Z' };
+      const response = await app.inject({
+        method: 'PUT',
+        url: `/courses/${interruptedCourse._id}/interruptions/${endedInterruption._id}`,
+        headers: { Cookie: `${process.env.ALENVI_TOKEN}=${authToken}` },
+        payload,
+      });
+
+      expect(response.statusCode).toBe(200);
+
+      const course = await Course
+        .countDocuments({ _id: interruptedCourse._id, 'interruptions.startDate': payload.startDate });
+      expect(course).toEqual(1);
+
+      const courseHistory = await CourseHistory
+        .countDocuments({ course: interruptedCourse._id, action: COURSE_INTERRUPTION_EDITION });
+      expect(courseHistory).toEqual(1);
+    });
+
+    it('should add an endDate to an ongoing interruption', async () => {
+      const response = await app.inject({
+        method: 'PUT',
+        url: `/courses/${interruptedCourse._id}/interruptions/${ongoingInterruption._id}`,
+        headers: { Cookie: `${process.env.ALENVI_TOKEN}=${authToken}` },
+        payload: { startDate: ongoingInterruption.startDate, endDate: '2021-03-01T00:00:00.000Z' },
+      });
+      expect(response.statusCode).toBe(200);
+
+      const course = await Course
+        .countDocuments({ _id: interruptedCourse._id, 'interruptions.endDate': '2021-03-01T00:00:00.000Z' });
+      expect(course).toEqual(1);
+    });
+
+    it('should remove endDate of an ended interruption', async () => {
+      const course = coursesList[15];
+      const response = await app.inject({
+        method: 'PUT',
+        url: `/courses/${course._id}/interruptions/${course.interruptions[0]._id}`,
+        headers: { Cookie: `${process.env.ALENVI_TOKEN}=${authToken}` },
+        payload: { startDate: course.interruptions[0].startDate },
+      });
+      expect(response.statusCode).toBe(200);
+
+      const courseCount = await Course
+        .countDocuments({ _id: course._id, 'interruptions.endDate': { $exists: false } });
+      expect(courseCount).toEqual(1);
+    });
+
+    it('should return 400 if startDate is missing', async () => {
+      const response = await app.inject({
+        method: 'PUT',
+        url: `/courses/${interruptedCourse._id}/interruptions/${endedInterruption._id}`,
+        headers: { Cookie: `${process.env.ALENVI_TOKEN}=${authToken}` },
+        payload: { endDate: '2020-10-01T00:00:00.000Z' },
+      });
+
+      expect(response.statusCode).toBe(400);
+    });
+
+    it('should return 400 if endDate is before startDate', async () => {
+      const response = await app.inject({
+        method: 'PUT',
+        url: `/courses/${interruptedCourse._id}/interruptions/${endedInterruption._id}`,
+        headers: { Cookie: `${process.env.ALENVI_TOKEN}=${authToken}` },
+        payload: { startDate: '2020-09-01T00:00:00.000Z', endDate: '2020-08-01T00:00:00.000Z' },
+      });
+
+      expect(response.statusCode).toBe(400);
+      expect(response.result.message)
+        .toBe('Impossible : la date de fin doit être postérieure à la date de début de la pause.');
+    });
+
+    it('should return 404 if course does not exist', async () => {
+      const response = await app.inject({
+        method: 'PUT',
+        url: `/courses/${new ObjectId()}/interruptions/${endedInterruption._id}`,
+        headers: { Cookie: `${process.env.ALENVI_TOKEN}=${authToken}` },
+        payload: { startDate: '2020-05-01T00:00:00.000Z' },
+      });
+
+      expect(response.statusCode).toBe(404);
+    });
+
+    it('should return 404 if interruption does not exist in course', async () => {
+      const response = await app.inject({
+        method: 'PUT',
+        url: `/courses/${interruptedCourse._id}/interruptions/${new ObjectId()}`,
+        headers: { Cookie: `${process.env.ALENVI_TOKEN}=${authToken}` },
+        payload: { startDate: '2020-05-01T00:00:00.000Z' },
+      });
+
+      expect(response.statusCode).toBe(404);
+    });
+
+    it('should return 403 if course is archived', async () => {
+      const archivedCourse = coursesList[18];
+      const response = await app.inject({
+        method: 'PUT',
+        url: `/courses/${archivedCourse._id}/interruptions/${archivedCourse.interruptions[0]._id}`,
+        headers: { Cookie: `${process.env.ALENVI_TOKEN}=${authToken}` },
+        payload: { startDate: '2020-05-01T00:00:00.000Z', endDate: '2020-10-01T00:00:00.000Z' },
+      });
+
+      expect(response.statusCode).toBe(403);
+    });
+
+    it('should return 409 if interruption overlaps another interruption', async () => {
+      const response = await app.inject({
+        method: 'PUT',
+        url: `/courses/${interruptedCourse._id}/interruptions/${endedInterruption._id}`,
+        headers: { Cookie: `${process.env.ALENVI_TOKEN}=${authToken}` },
+        payload: { startDate: '2020-06-01T00:00:00.000Z', endDate: '2021-02-01T00:00:00.000Z' },
+      });
+
+      expect(response.statusCode).toBe(409);
+      expect(response.result.message).toBe('Impossible : la pause chevauche une autre pause.');
+    });
+
+    it('should return 409 if endDate is removed while another interruption is ongoing', async () => {
+      const response = await app.inject({
+        method: 'PUT',
+        url: `/courses/${interruptedCourse._id}/interruptions/${endedInterruption._id}`,
+        headers: { Cookie: `${process.env.ALENVI_TOKEN}=${authToken}` },
+        payload: { startDate: endedInterruption.startDate },
+      });
+
+      expect(response.statusCode).toBe(409);
+      expect(response.result.message).toBe('Impossible : une autre pause est déjà en cours.');
+    });
+  });
+
+  describe('Other roles', () => {
+    const roles = [
+      { name: 'helper', expectedCode: 403 },
+      { name: 'planning_referent', expectedCode: 403 },
+      { name: 'client_admin', expectedCode: 403 },
+      { name: 'trainer', expectedCode: 403 },
+    ];
+    roles.forEach((role) => {
+      it(`should return ${role.expectedCode} as user is ${role.name}`, async () => {
+        authToken = await getToken(role.name);
+        const response = await app.inject({
+          method: 'PUT',
+          url: `/courses/${interruptedCourse._id}/interruptions/${endedInterruption._id}`,
+          headers: { Cookie: `${process.env.ALENVI_TOKEN}=${authToken}` },
+          payload: { startDate: '2020-05-01T00:00:00.000Z', endDate: '2020-10-01T00:00:00.000Z' },
+        });
+
+        expect(response.statusCode).toBe(role.expectedCode);
+      });
+    });
+  });
+});
+
 describe('COURSES ROUTES - PUT /courses/{_id}/tutors', () => {
   let authToken;
   let sendinBlueTransporter;
@@ -8925,10 +9121,13 @@ describe('COURSES ROUTES - POST /courses/collective-courses-csv', () => {
           maxTrainees: '8',
           hasCertifyingTest: 'false',
           certificateGenerationMode: MONTHLY,
-          tradeName: 'nom',
+          tradeName: 'csv intra',
           expectedBillsCount: 1,
           globalPrice: 123,
           trainerFees: 23,
+          roomCost: '150.567',
+          bookCost: '30',
+          consultantCost: '',
           misc: 'truc',
         },
         {
@@ -8942,9 +9141,12 @@ describe('COURSES ROUTES - POST /courses/collective-courses-csv', () => {
           maxTrainees: '',
           hasCertifyingTest: 'false',
           certificateGenerationMode: MONTHLY,
-          tradeName: 'autre nom',
+          tradeName: 'csv inter',
           globalPrice: '',
           trainerFees: '',
+          roomCost: '',
+          bookCost: '',
+          consultantCost: '',
           misc: '',
           expectedBillsCount: '',
         },
@@ -8959,9 +9161,12 @@ describe('COURSES ROUTES - POST /courses/collective-courses-csv', () => {
           maxTrainees: '10',
           hasCertifyingTest: 'true',
           certificateGenerationMode: GLOBAL,
-          tradeName: 'encore un autre nom',
+          tradeName: 'csv intra holding',
           globalPrice: '',
           trainerFees: '',
+          roomCost: '',
+          bookCost: '',
+          consultantCost: '200',
           misc: '',
           expectedBillsCount: '',
         },
@@ -8977,6 +9182,95 @@ describe('COURSES ROUTES - POST /courses/collective-courses-csv', () => {
       expect(response.statusCode).toBe(200);
       const courseAfter = await Course.countDocuments();
       expect(courseAfter).toEqual(courseBefore + 3);
+    });
+
+    const invalidCosts = [
+      { key: 'roomCost', value: '-10', errorMessage: 'le coût salle est invalide' },
+      { key: 'bookCost', value: 'abc', errorMessage: 'le coût livret est invalide' },
+      { key: 'consultantCost', value: '0', errorMessage: 'le coût consultant est invalide' },
+      { key: 'roomCost', value: '0.004', errorMessage: 'le coût salle est invalide' },
+    ];
+
+    invalidCosts.forEach((invalidCost) => {
+      it(`should return 422 if ${invalidCost.key} is invalid`, async () => {
+        const courseBefore = await Course.countDocuments();
+        const formData = { file: 'test' };
+        const form = generateFormData(formData);
+
+        parseCSV.returns([
+          {
+            subProgram: subProgramsList[0]._id,
+            type: INTER_B2B,
+            company: '',
+            holding: '',
+            operationsRepresentative: trainerOrganisationManager.local.email,
+            salesRepresentative: trainerOrganisationManager.local.email,
+            estimatedStartDate: '2025-11-01',
+            maxTrainees: '',
+            hasCertifyingTest: 'false',
+            certificateGenerationMode: MONTHLY,
+            tradeName: 'nom',
+            globalPrice: '',
+            trainerFees: '',
+            roomCost: '',
+            bookCost: '',
+            consultantCost: '',
+            misc: '',
+            expectedBillsCount: '',
+            [invalidCost.key]: invalidCost.value,
+          },
+        ]);
+
+        const response = await app.inject({
+          method: 'POST',
+          url: '/courses/collective-courses-csv',
+          headers: { ...form.getHeaders(), Cookie: `${process.env.ALENVI_TOKEN}=${authToken}` },
+          payload: getStream(form),
+        });
+
+        expect(response.statusCode).toBe(422);
+        expect(Object.values(response.result.errorsByCourse)[0]).toContain(invalidCost.errorMessage);
+        const courseAfter = await Course.countDocuments();
+        expect(courseAfter).toEqual(courseBefore);
+      });
+    });
+
+    it('should return 404 if a cost billing item does not exist', async () => {
+      await CourseBillingItem.deleteOne({ _id: courseBillingItemsList[5]._id });
+      const formData = { file: 'test' };
+      const form = generateFormData(formData);
+
+      parseCSV.returns([
+        {
+          subProgram: subProgramsList[0]._id,
+          type: INTER_B2B,
+          company: '',
+          holding: '',
+          operationsRepresentative: trainerOrganisationManager.local.email,
+          salesRepresentative: trainerOrganisationManager.local.email,
+          estimatedStartDate: '2025-11-01',
+          maxTrainees: '',
+          hasCertifyingTest: 'false',
+          certificateGenerationMode: MONTHLY,
+          tradeName: 'nom',
+          globalPrice: '',
+          trainerFees: '',
+          roomCost: '',
+          bookCost: '',
+          consultantCost: '',
+          misc: '',
+          expectedBillsCount: '',
+        },
+      ]);
+
+      const response = await app.inject({
+        method: 'POST',
+        url: '/courses/collective-courses-csv',
+        headers: { ...form.getHeaders(), Cookie: `${process.env.ALENVI_TOKEN}=${authToken}` },
+        payload: getStream(form),
+      });
+
+      expect(response.statusCode).toBe(404);
     });
 
     it('should return 400 if a required field is missing in CSV columns', async () => {
@@ -8998,6 +9292,9 @@ describe('COURSES ROUTES - POST /courses/collective-courses-csv', () => {
           expectedBillsCount: 1,
           globalPrice: 123,
           trainerFees: 23,
+          roomCost: '',
+          bookCost: '',
+          consultantCost: '',
           misc: 'truc',
         },
       ]);
@@ -9033,6 +9330,9 @@ describe('COURSES ROUTES - POST /courses/collective-courses-csv', () => {
           expectedBillsCount: 1,
           globalPrice: 123,
           trainerFees: 23,
+          roomCost: '',
+          bookCost: '',
+          consultantCost: '',
           misc: 'truc',
         },
       ]);
@@ -9077,6 +9377,9 @@ describe('COURSES ROUTES - POST /courses/collective-courses-csv', () => {
             expectedBillsCount: 1,
             globalPrice: 123,
             trainerFees: 23,
+            roomCost: '',
+            bookCost: '',
+            consultantCost: '',
             misc: 'truc',
             [missingParam.key]: '',
           },
@@ -9113,6 +9416,9 @@ describe('COURSES ROUTES - POST /courses/collective-courses-csv', () => {
           tradeName: 'nom',
           globalPrice: 123,
           trainerFees: 23,
+          roomCost: '',
+          bookCost: '',
+          consultantCost: '',
           misc: 'truc',
           expectedBillsCount: '',
         },
@@ -9149,6 +9455,9 @@ describe('COURSES ROUTES - POST /courses/collective-courses-csv', () => {
           expectedBillsCount: 1,
           globalPrice: 123,
           trainerFees: 23,
+          roomCost: '',
+          bookCost: '',
+          consultantCost: '',
           misc: 'truc',
         },
       ]);
@@ -9184,6 +9493,9 @@ describe('COURSES ROUTES - POST /courses/collective-courses-csv', () => {
           expectedBillsCount: 1,
           globalPrice: 123,
           trainerFees: 23,
+          roomCost: '',
+          bookCost: '',
+          consultantCost: '',
           misc: 'truc',
         },
       ]);
@@ -9218,6 +9530,9 @@ describe('COURSES ROUTES - POST /courses/collective-courses-csv', () => {
           tradeName: 'nom',
           globalPrice: '',
           trainerFees: '',
+          roomCost: '',
+          bookCost: '',
+          consultantCost: '',
           misc: 'truc',
           expectedBillsCount: '',
         },
@@ -9255,6 +9570,9 @@ describe('COURSES ROUTES - POST /courses/collective-courses-csv', () => {
           expectedBillsCount: 1,
           globalPrice: 123,
           trainerFees: 23,
+          roomCost: '',
+          bookCost: '',
+          consultantCost: '',
           misc: 'truc',
         },
       ]);
@@ -9289,6 +9607,9 @@ describe('COURSES ROUTES - POST /courses/collective-courses-csv', () => {
           tradeName: 'nom',
           globalPrice: '',
           trainerFees: '',
+          roomCost: '',
+          bookCost: '',
+          consultantCost: '',
           misc: 'truc',
           expectedBillsCount: '',
         },
@@ -9324,6 +9645,9 @@ describe('COURSES ROUTES - POST /courses/collective-courses-csv', () => {
           tradeName: 'nom',
           globalPrice: '',
           trainerFees: '',
+          roomCost: '',
+          bookCost: '',
+          consultantCost: '',
           misc: 'truc',
           expectedBillsCount: '',
         },
@@ -9360,6 +9684,9 @@ describe('COURSES ROUTES - POST /courses/collective-courses-csv', () => {
           tradeName: 'nom',
           globalPrice: '',
           trainerFees: '',
+          roomCost: '',
+          bookCost: '',
+          consultantCost: '',
           misc: 'truc',
           expectedBillsCount: '',
         },
@@ -9396,6 +9723,9 @@ describe('COURSES ROUTES - POST /courses/collective-courses-csv', () => {
           expectedBillsCount: 1,
           globalPrice: 123,
           trainerFees: 23,
+          roomCost: '',
+          bookCost: '',
+          consultantCost: '',
           misc: 'truc',
         },
       ]);
@@ -9431,6 +9761,9 @@ describe('COURSES ROUTES - POST /courses/collective-courses-csv', () => {
           expectedBillsCount: 1,
           globalPrice: 123,
           trainerFees: 23,
+          roomCost: '',
+          bookCost: '',
+          consultantCost: '',
           misc: 'truc',
         },
       ]);
@@ -9466,6 +9799,9 @@ describe('COURSES ROUTES - POST /courses/collective-courses-csv', () => {
           expectedBillsCount: 1,
           globalPrice: 123,
           trainerFees: 23,
+          roomCost: '',
+          bookCost: '',
+          consultantCost: '',
           misc: 'truc',
         },
       ]);
@@ -9502,6 +9838,9 @@ describe('COURSES ROUTES - POST /courses/collective-courses-csv', () => {
           expectedBillsCount: 1,
           globalPrice: 123,
           trainerFees: 23,
+          roomCost: '',
+          bookCost: '',
+          consultantCost: '',
           misc: 'truc',
         },
       ]);
@@ -9537,6 +9876,9 @@ describe('COURSES ROUTES - POST /courses/collective-courses-csv', () => {
           expectedBillsCount: 1,
           globalPrice: 123,
           trainerFees: 23,
+          roomCost: '',
+          bookCost: '',
+          consultantCost: '',
           misc: 'truc',
         },
       ]);
@@ -9572,6 +9914,9 @@ describe('COURSES ROUTES - POST /courses/collective-courses-csv', () => {
           expectedBillsCount: 1,
           globalPrice: 123,
           trainerFees: 23,
+          roomCost: '',
+          bookCost: '',
+          consultantCost: '',
           misc: 'truc',
 
         },
@@ -9609,6 +9954,9 @@ describe('COURSES ROUTES - POST /courses/collective-courses-csv', () => {
           expectedBillsCount: 1,
           globalPrice: 123,
           trainerFees: 23,
+          roomCost: '',
+          bookCost: '',
+          consultantCost: '',
           misc: 'truc',
         },
       ]);
@@ -9644,6 +9992,9 @@ describe('COURSES ROUTES - POST /courses/collective-courses-csv', () => {
           expectedBillsCount: 1,
           globalPrice: 123,
           trainerFees: 23,
+          roomCost: '',
+          bookCost: '',
+          consultantCost: '',
           misc: 'truc',
         },
       ]);
@@ -9680,6 +10031,9 @@ describe('COURSES ROUTES - POST /courses/collective-courses-csv', () => {
           expectedBillsCount: 1,
           globalPrice: 123,
           trainerFees: 23,
+          roomCost: '',
+          bookCost: '',
+          consultantCost: '',
           misc: 'truc',
         },
       ]);
@@ -9715,6 +10069,9 @@ describe('COURSES ROUTES - POST /courses/collective-courses-csv', () => {
           tradeName: 'nom',
           globalPrice: '',
           trainerFees: '',
+          roomCost: '',
+          bookCost: '',
+          consultantCost: '',
           misc: 'truc',
           expectedBillsCount: '',
         },
@@ -9753,6 +10110,9 @@ describe('COURSES ROUTES - POST /courses/collective-courses-csv', () => {
           expectedBillsCount: 1,
           globalPrice: 123,
           trainerFees: 23,
+          roomCost: '',
+          bookCost: '',
+          consultantCost: '',
           misc: 'truc',
         },
       ]);
@@ -9789,6 +10149,9 @@ describe('COURSES ROUTES - POST /courses/collective-courses-csv', () => {
           expectedBillsCount: 1,
           globalPrice: 123,
           trainerFees: 23,
+          roomCost: '',
+          bookCost: '',
+          consultantCost: '',
           misc: 'truc',
         },
       ]);
@@ -9825,6 +10188,9 @@ describe('COURSES ROUTES - POST /courses/collective-courses-csv', () => {
           expectedBillsCount: 'un',
           globalPrice: 123,
           trainerFees: 23,
+          roomCost: '',
+          bookCost: '',
+          consultantCost: '',
           misc: 'truc',
         },
       ]);
@@ -9860,6 +10226,9 @@ describe('COURSES ROUTES - POST /courses/collective-courses-csv', () => {
           expectedBillsCount: 1,
           globalPrice: '',
           trainerFees: '',
+          roomCost: '',
+          bookCost: '',
+          consultantCost: '',
           misc: 'truc',
         },
       ]);
@@ -9896,6 +10265,9 @@ describe('COURSES ROUTES - POST /courses/collective-courses-csv', () => {
           expectedBillsCount: '1',
           globalPrice: -100,
           trainerFees: 50,
+          roomCost: '',
+          bookCost: '',
+          consultantCost: '',
           misc: 'truc',
         },
       ]);
@@ -9931,6 +10303,9 @@ describe('COURSES ROUTES - POST /courses/collective-courses-csv', () => {
           expectedBillsCount: '1',
           globalPrice: 100,
           trainerFees: -50,
+          roomCost: '',
+          bookCost: '',
+          consultantCost: '',
           misc: 'truc',
         },
       ]);
@@ -9966,6 +10341,9 @@ describe('COURSES ROUTES - POST /courses/collective-courses-csv', () => {
           expectedBillsCount: '1',
           globalPrice: '',
           trainerFees: 50,
+          roomCost: '',
+          bookCost: '',
+          consultantCost: '',
           misc: 'truc',
         },
       ]);
@@ -10001,6 +10379,9 @@ describe('COURSES ROUTES - POST /courses/collective-courses-csv', () => {
           expectedBillsCount: '',
           globalPrice: 100,
           trainerFees: 50,
+          roomCost: '',
+          bookCost: '',
+          consultantCost: '',
           misc: 'truc',
         },
       ]);
