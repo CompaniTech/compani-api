@@ -1568,7 +1568,7 @@ exports.authorizeUploadCollectiveCourseCSV = async (req) => {
     if (courseType === INTRA) {
       if (course.globalPrice) {
         const globalPrice = Number(course.globalPrice);
-        if (globalPrice <= 0) {
+        if (Number.isNaN(globalPrice) || globalPrice <= 0) {
           if (errorsByCourse[courseName]) errorsByCourse[courseName].push(translate[language].invalidGlobalPrice);
           else errorsByCourse[courseName] = [translate[language].invalidGlobalPrice];
         } else prices.global = globalPrice;
@@ -1579,7 +1579,7 @@ exports.authorizeUploadCollectiveCourseCSV = async (req) => {
           else errorsByCourse[courseName] = [translate[language].missingGlobalPrice];
         }
         const trainerFees = Number(course.trainerFees);
-        if (trainerFees <= 0) {
+        if (Number.isNaN(trainerFees) || trainerFees <= 0) {
           if (errorsByCourse[courseName]) errorsByCourse[courseName].push(translate[language].invalidTrainerFees);
           else errorsByCourse[courseName] = [translate[language].invalidTrainerFees];
         } else prices.trainerFees = trainerFees;

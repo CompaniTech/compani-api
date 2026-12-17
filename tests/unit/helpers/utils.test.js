@@ -765,7 +765,7 @@ describe('parseCsv', () => {
       `Firstname;Lastname;email;phone;countryCode;company;suffix
       Jean;Leclerc;jean@compani.fr;0609876543;;Alenvi Paris - Home SAS;
       Pierre;Lalouche;;0609876544;;Alenvi Paris - Home SAS;@compani.fr
-      Tom;Leclerc;tom@compani.fr;0609876545;;Alenvi Paris - Home SAS;`;
+      Tom;Leclerc;tom@compani.fr;0609876545;;Alenvi, Paris - Home SAS;12,5`;
 
     const mockFile = new Readable();
     mockFile.push(csvContent);
@@ -798,8 +798,8 @@ describe('parseCsv', () => {
         email: 'tom@compani.fr',
         phone: '0609876545',
         countryCode: '',
-        company: 'Alenvi Paris - Home SAS',
-        suffix: '',
+        company: 'Alenvi, Paris - Home SAS',
+        suffix: '12.5',
       },
     ]);
   });
@@ -807,9 +807,9 @@ describe('parseCsv', () => {
   it('should parse CSV content into an array of objects (with comma)', async () => {
     const csvContent =
       `Firstname,Lastname,email,phone,countryCode,company,suffix
-      Jean,Leclerc,jean@compani.fr,0609876543,,Alenvi Paris - Home SAS,
+      Jean,Leclerc,jean@compani.fr,0609876543,,Alenvi Paris - Home SAS,"Dit ""bonjour"""
       Pierre,Lalouche,,0609876544,,Alenvi Paris - Home SAS,@compani.fr
-      Tom,Leclerc,tom@compani.fr,0609876545,,Alenvi Paris - Home SAS,`;
+      Tom,Leclerc,tom@compani.fr,0609876545,,"Alenvi, Paris - Home SAS","12,5"`;
 
     const mockFile = new Readable();
     mockFile.push(csvContent);
@@ -825,7 +825,7 @@ describe('parseCsv', () => {
         phone: '0609876543',
         countryCode: '',
         company: 'Alenvi Paris - Home SAS',
-        suffix: '',
+        suffix: 'Dit "bonjour"',
       },
       {
         firstname: 'Pierre',
@@ -842,8 +842,8 @@ describe('parseCsv', () => {
         email: 'tom@compani.fr',
         phone: '0609876545',
         countryCode: '',
-        company: 'Alenvi Paris - Home SAS',
-        suffix: '',
+        company: 'Alenvi, Paris - Home SAS',
+        suffix: '12.5',
       },
     ]);
   });
