@@ -371,6 +371,19 @@ describe('AUTHENTICATION ROUTES - POST /users/logout', () => {
     const user = await User.findOne({ _id: usersSeedList[1]._id }, { refreshSessions: 1 }).lean();
     expect(user.refreshSessions).toEqual([]);
   });
+
+  it('should remove the session even if the refresh token is two generations old', async () => {
+    const res = await app.inject({
+      method: 'POST',
+      url: '/users/logout',
+      headers: { Cookie: `${process.env.REFRESH_TOKEN}=${refreshTokens.twoGenerationsOld}` },
+    });
+
+    expect(res.statusCode).toBe(200);
+
+    const user = await User.findOne({ _id: usersSeedList[2]._id }, { refreshSessions: 1 }).lean();
+    expect(user.refreshSessions.map(s => s.sessionId)).toEqual([sessionIds.otherDevice]);
+  });
 });
 
 describe('AUTHENTICATION ROUTES - GET /users/passwordtoken/:token', () => {

@@ -157,10 +157,12 @@ exports.formatRefreshResponse = (userId, refreshToken) => {
 exports.logout = async (refreshToken) => {
   if (!refreshToken) return;
 
+  const sessionId = getSessionId(refreshToken);
   const tokenHash = exports.hashRefreshToken(refreshToken);
+  const matchingSession = { $or: [...(sessionId ? [{ sessionId }] : []), { tokenHash }] };
   await User.updateOne(
-    { 'refreshSessions.tokenHash': tokenHash },
-    { $pull: { refreshSessions: { tokenHash } } },
+    { refreshSessions: { $elemMatch: matchingSession } },
+    { $pull: { refreshSessions: matchingSession } },
     { timestamps: false }
   );
 };

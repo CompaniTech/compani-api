@@ -304,15 +304,30 @@ describe('logout', () => {
     updateOne.restore();
   });
 
-  it('should remove the session of the refresh token', async () => {
+  it('should remove the session of the refresh token, found with its sessionId', async () => {
+    const tokenHash = AuthenticationHelper.hashRefreshToken('sessionId.secret');
+
+    await AuthenticationHelper.logout('sessionId.secret');
+
+    const matchingSession = { $or: [{ sessionId: 'sessionId' }, { tokenHash }] };
+    sinon.assert.calledOnceWithExactly(
+      updateOne,
+      { refreshSessions: { $elemMatch: matchingSession } },
+      { $pull: { refreshSessions: matchingSession } },
+      { timestamps: false }
+    );
+  });
+
+  it('should remove the session of a refresh token without sessionId, found with its hash', async () => {
     const tokenHash = AuthenticationHelper.hashRefreshToken('refreshToken');
 
     await AuthenticationHelper.logout('refreshToken');
 
+    const matchingSession = { $or: [{ tokenHash }] };
     sinon.assert.calledOnceWithExactly(
       updateOne,
-      { 'refreshSessions.tokenHash': tokenHash },
-      { $pull: { refreshSessions: { tokenHash } } },
+      { refreshSessions: { $elemMatch: matchingSession } },
+      { $pull: { refreshSessions: matchingSession } },
       { timestamps: false }
     );
   });
