@@ -7,6 +7,7 @@ const config = require('./config');
 const { CompaniDate } = require('../dates/companiDates');
 const { containsPattern } = require('./contains');
 const { decryptValue } = require('./decryption');
+const { restrictFields } = require('./fieldsProjection');
 const { monthBounds } = require('./month');
 const { assertReadOnlyPipeline } = require('./pipelineGuard');
 const { assertNoSecretReference, removeSecrets, secretPaths } = require('./secrets');
@@ -143,12 +144,12 @@ exports.testPipeline = async (db, collection, rawPipeline, allowedIds) => {
     .filter(({ stage, operator }) => COUNTED_STAGES.has(operator) || stage === pipeline.length);
   const countTasks = countedStages.map(({ stage }) => async () => {
     const rows = await target
-      .aggregate([...pipeline.slice(0, stage), { $limit: COUNT_CAP }, { $count: 'n' }], { maxTimeMS: MAX_TIME_MS })
+      .aggregate([...restrictFields(collection, pipeline.slice(0, stage)), { $limit: COUNT_CAP }, { $count: 'n' }], { maxTimeMS: MAX_TIME_MS })
       .toArray();
 
     return rows[0] ? rows[0].n : 0;
   });
-  const sampleTask = () => target.aggregate([...pipeline, { $limit: 5 }], { maxTimeMS: MAX_TIME_MS }).toArray();
+  const sampleTask = () => target.aggregate([...restrictFields(collection, pipeline), { $limit: 5 }], { maxTimeMS: MAX_TIME_MS }).toArray();
 
   const results = await runWithLimit([...countTasks, sampleTask], MAX_PARALLEL_QUERIES);
 
@@ -179,7 +180,7 @@ const decryptValues = (node) => {
 exports.runPipeline = async (db, collection, rawPipeline, allowedIds) => {
   const pipeline = exports.preparePipeline(collection, rawPipeline, allowedIds);
   const docs = await db.collection(collection)
-    .aggregate([...pipeline, { $limit: MAX_ROWS + 1 }], { maxTimeMS: MAX_TIME_MS })
+    .aggregate([...restrictFields(collection, pipeline), { $limit: MAX_ROWS + 1 }], { maxTimeMS: MAX_TIME_MS })
     .toArray();
   const paths = secretPaths();
 

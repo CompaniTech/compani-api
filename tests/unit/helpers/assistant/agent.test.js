@@ -69,7 +69,7 @@ describe('askWithAgent', () => {
     const result = await run('le compte de machin@truc.com');
 
     expect(chat.getCall(0).args[0].messages[0].content).toBe('le compte de <EMAIL_1>');
-    expect(aggregate.getCall(0).args[0][0]).toEqual({ $match: { 'local.email': 'machin@truc.com' } });
+    expect(aggregate.getCall(0).args[0][1]).toEqual({ $match: { 'local.email': 'machin@truc.com' } });
     expect(result.spec.pipeline[0].$match['local.email']).toBe('machin@truc.com');
   });
 

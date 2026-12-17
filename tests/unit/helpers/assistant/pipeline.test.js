@@ -17,7 +17,7 @@ const fakeDb = (...results) => {
 };
 
 const isCount = stages => stages[stages.length - 1].$count === 'n';
-const countedStage = stages => stages.length - 2;
+const countedStage = stages => stages.length - 3;
 const fakeDbByCall = (handler) => {
   const aggregate = sinon.stub().callsFake(stages => ({ toArray: async () => handler(stages) }));
 
@@ -74,14 +74,18 @@ describe('pipeline', () => {
       expect(db.collection.getCall(0).args).toEqual(['courses']);
       sinon.assert.calledThrice(aggregate);
       const calls = aggregate.getCalls().map(call => call.args);
-      const [firstStage] = calls[0][0];
+      const [fieldsStage, firstStage] = calls[0][0];
+      expect(fieldsStage.$project).toMatchObject({ _id: 1, tradeName: 1, 'interruptions.startDate': 1 });
+      expect(fieldsStage.$project.secretField).toBeUndefined();
+      calls.forEach(([stages]) => expect(Object.keys(stages[0])).toEqual(['$project']));
       expect(firstStage.$match.tradeName.$options).toBe('i');
       expect(new RegExp(firstStage.$match.tradeName.$regex, 'i').test('Accompagnement-Conseil')).toBe(true);
       expect(firstStage.$match.createdAt.$gte).toEqual(new Date('2026-01-01T00:00:00Z'));
       const countAfterThree = calls.map(([stages]) => stages).find(stages => isCount(stages) && countedStage(stages) === 3);
       expect(countAfterThree.slice(-2)).toEqual([{ $limit: 10000 }, { $count: 'n' }]);
-      expect(countAfterThree[2].$match._id).toEqual(id);
-      expect(countAfterThree[2].$match['slots.startDate']).toEqual({ $gte: new Date('2026-02-28T23:00:00Z'), $lt: new Date('2026-03-31T22:00:00Z') });
+      expect(countAfterThree[2].$lookup.pipeline).toEqual([{ $project: expect.objectContaining({ course: 1, startDate: 1 }) }]);
+      expect(countAfterThree[3].$match._id).toEqual(id);
+      expect(countAfterThree[3].$match['slots.startDate']).toEqual({ $gte: new Date('2026-02-28T23:00:00Z'), $lt: new Date('2026-03-31T22:00:00Z') });
       const sample = calls.map(([stages]) => stages).find(stages => !isCount(stages));
       expect(sample.slice(-1)).toEqual([{ $limit: 5 }]);
       expect(calls[0][1]).toEqual({ maxTimeMS: 15000 });
@@ -193,9 +197,10 @@ describe('pipeline', () => {
       await Pipeline.testPipeline(db, 'courses', pipeline, new Set([course.toString()]));
 
       const sent = aggregate.getCall(2).args[0];
-      expect(sent[0].$lookup.pipeline[0].$match.$expr).toEqual({ $eq: ['$course', '$$c'] });
-      expect(sent[2].$addFields.monthOfCreation).toEqual({ $month: '$createdAt' });
-      expect(sent[2].$addFields.inMarch).toEqual({ $gte: new Date('2026-02-28T23:00:00Z'), $lt: new Date('2026-03-31T22:00:00Z') });
+      expect(sent[1].$lookup.pipeline[0].$project).toMatchObject({ course: 1 });
+      expect(sent[1].$lookup.pipeline[1].$match.$expr).toEqual({ $eq: ['$course', '$$c'] });
+      expect(sent[3].$addFields.monthOfCreation).toEqual({ $month: '$createdAt' });
+      expect(sent[3].$addFields.inMarch).toEqual({ $gte: new Date('2026-02-28T23:00:00Z'), $lt: new Date('2026-03-31T22:00:00Z') });
     });
 
     it('should accept a test of existence on a secret field', async () => {
@@ -245,6 +250,7 @@ describe('pipeline', () => {
           createdAt: new Date('2026-01-01'),
         },
       }]);
+      expect(Object.keys(aggregate.getCall(0).args[0][0])).toEqual(['$project']);
       expect(aggregate.getCall(0).args[0].slice(-1)).toEqual([{ $limit: MAX_ROWS + 1 }]);
       expect(aggregate.getCall(0).args[1]).toEqual({ maxTimeMS: 15000 });
     });
