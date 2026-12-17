@@ -8,7 +8,7 @@ module.exports = {
   COPPER_100: '#D7F4F6',
   COPPER_500: '#004D66',
   COPPER_GREY_200: '#E5E9EA',
-  PEACH_100: '#FFF3EB',
+  PEACH: '#FCE3C9',
   ORANGE_500: '#FF6A00',
   SENDER_MAIL: 'nepasrepondre@compani.fr',
   REJECTED: 'rejected',

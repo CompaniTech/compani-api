@@ -4,7 +4,7 @@ const { ObjectId } = require('mongodb');
 const FileHelper = require('../../../src/helpers/file');
 const PdfHelper = require('../../../src/helpers/pdf');
 const InterAttendanceSheet = require('../../../src/data/pdf/attendanceSheet/interAttendanceSheet');
-const { PEACH_100, COPPER_500 } = require('../../../src/helpers/constants');
+const { PEACH, COPPER_500 } = require('../../../src/helpers/constants');
 
 describe('getPdfContent', () => {
   let downloadImages;
@@ -90,7 +90,7 @@ describe('getPdfContent', () => {
           marginBottom: 20,
         },
         {
-          canvas: [{ type: 'rect', x: 0, y: 0, w: 515, h: 108, r: 0, color: PEACH_100 }],
+          canvas: [{ type: 'rect', x: 0, y: 0, w: 515, h: 108, r: 0, color: PEACH }],
           absolutePosition: { x: 40, y: 150 },
         },
         {
@@ -118,7 +118,7 @@ describe('getPdfContent', () => {
           marginBottom: 20,
         },
         {
-          canvas: [{ type: 'rect', x: 0, y: 0, w: 515, h: 108, r: 0, color: PEACH_100 }],
+          canvas: [{ type: 'rect', x: 0, y: 0, w: 515, h: 108, r: 0, color: PEACH }],
           absolutePosition: { x: 40, y: 150 },
         },
         {
@@ -262,7 +262,7 @@ describe('getPdfContent', () => {
           marginBottom: 20,
         },
         {
-          canvas: [{ type: 'rect', x: 0, y: 0, w: 515, h: 108, r: 0, color: PEACH_100 }],
+          canvas: [{ type: 'rect', x: 0, y: 0, w: 515, h: 108, r: 0, color: PEACH }],
           absolutePosition: { x: 40, y: 150 },
         },
         {
@@ -290,7 +290,7 @@ describe('getPdfContent', () => {
           marginBottom: 20,
         },
         {
-          canvas: [{ type: 'rect', x: 0, y: 0, w: 515, h: 108, r: 0, color: PEACH_100 }],
+          canvas: [{ type: 'rect', x: 0, y: 0, w: 515, h: 108, r: 0, color: PEACH }],
           absolutePosition: { x: 40, y: 150 },
         },
         {
@@ -397,11 +397,11 @@ describe('getPdf', () => {
     const template = {
       content: [
         {
-          canvas: [{ type: 'rect', x: 0, y: 0, w: 515, h: 108, r: 0, color: PEACH_100 }],
+          canvas: [{ type: 'rect', x: 0, y: 0, w: 515, h: 108, r: 0, color: PEACH }],
           absolutePosition: { x: 40, y: 150 },
         },
         {
-          canvas: [{ type: 'rect', x: 0, y: 0, w: 515, h: 108, r: 0, color: PEACH_100 }],
+          canvas: [{ type: 'rect', x: 0, y: 0, w: 515, h: 108, r: 0, color: PEACH }],
           absolutePosition: { x: 40, y: 150 },
         },
       ],

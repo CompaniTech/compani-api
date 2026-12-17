@@ -1,4 +1,4 @@
-const { PEACH_100 } = require('../../../helpers/constants');
+const { PEACH } = require('../../../helpers/constants');
 const FileHelper = require('../../../helpers/file');
 
 exports.getImages = async () => {
@@ -24,7 +24,7 @@ exports.getHeader = (compani, conscience, title, columns) => [
     marginBottom: 20,
   },
   {
-    canvas: [{ type: 'rect', x: 0, y: 0, w: 515, h: 108, r: 0, color: PEACH_100 }],
+    canvas: [{ type: 'rect', x: 0, y: 0, w: 515, h: 108, r: 0, color: PEACH }],
     absolutePosition: { x: 40, y: 150 },
   },
   {
