@@ -6,6 +6,12 @@ const PATTERNS = [
 
 const TOKEN_REGEX = /<(?:EMAIL|IBAN|PHONE)_\d+>/g;
 
+exports.containsPersonalData = (value) => {
+  const text = typeof value === 'string' ? value : JSON.stringify(value);
+
+  return PATTERNS.some(([, source]) => new RegExp(source).test(text));
+};
+
 const mapStrings = (node, fn) => {
   if (typeof node === 'string') return fn(node);
   if (Array.isArray(node)) return node.map(n => mapStrings(n, fn));
