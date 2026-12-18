@@ -127,7 +127,7 @@ module.exports = {
       model: 'CourseSlot',
       arrays: {
         trainerBillings: {
-          description: 'Facturation du créneau par formateur·rice',
+          description: 'Facturation du créneau par formateur·rice : uniquement pour les créneaux de formation individuelle (un créneau qui en a un est facturé). Pour une formation collective, la facture est rattachée à la formation : voir trainerbills.course',
           fields: {
             trainer: ref('users', 'Formateur·rice'),
             trainerBill: ref('trainerbills', 'Facture du ou de la formateur·rice'),
@@ -641,8 +641,8 @@ module.exports = {
       fields: {
         _id: id('Identifiant de la facture formateur.rice'),
         trainer: ref('users', 'Formateur.rice'),
-        course: ref('courses', 'Formation (rarement renseignée : passer par courseSlots)'),
-        courseSlots: ref('courseslots', 'Créneaux facturés, qui rattachent la facture à ses formations', { array: true }),
+        course: ref('courses', 'Formation facturée : renseignée pour une facture de formation collective (absente sinon)'),
+        courseSlots: ref('courseslots', 'Créneaux facturés : renseignés pour une facture de formation individuelle (absents sinon)', { array: true }),
         number: str('Numéro de facture'),
         amount: num('Montant'),
         submittedAt: date('Date de dépôt (envoi) de la facture par le ou la formateur·rice'),
