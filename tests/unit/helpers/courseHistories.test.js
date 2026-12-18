@@ -613,6 +613,34 @@ describe('list', () => {
       ]
     );
   });
+
+  it('should return all requested course histories with action COURSE_INTERRUPTION_DELETION', async () => {
+    const courseId = new ObjectId();
+    const returnedList = [{
+      course: courseId,
+      action: COURSE_INTERRUPTION_DELETION,
+      interruption: { startDate: '2019-02-03T00:00:00.000Z', endDate: '2019-03-03T00:00:00.000Z' },
+    }];
+    const query = { course: courseId, action: COURSE_INTERRUPTION_DELETION };
+
+    find.returns(SinonMongoose.stubChainedQueries(returnedList, ['populate', 'sort', 'lean']));
+
+    const result = await CourseHistoriesHelper.list(query);
+
+    expect(result).toMatchObject(returnedList);
+    SinonMongoose.calledOnceWithExactly(
+      find,
+      [
+        { query: 'find', args: [{ course: courseId, action: COURSE_INTERRUPTION_DELETION }] },
+        { query: 'populate', args: [{ path: 'createdBy', select: '_id identity picture' }] },
+        { query: 'populate', args: [{ path: 'trainee', select: '_id identity' }] },
+        { query: 'populate', args: [{ path: 'company', select: '_id name' }] },
+        { query: 'populate', args: [{ path: 'trainer', select: '_id identity' }] },
+        { query: 'sort', args: [{ createdAt: -1 }] },
+        { query: 'lean' },
+      ]
+    );
+  });
 });
 
 describe('createHistoryOnCompanyAddition', () => {
