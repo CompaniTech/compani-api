@@ -396,7 +396,7 @@ const updateInterruption = async (req) => {
 const deleteInterruption = async (req) => {
   try {
     const { _id: courseId, interruptionId } = req.params;
-    await CoursesHelper.deleteInterruption(courseId, interruptionId);
+    await CoursesHelper.deleteInterruption(courseId, interruptionId, req.auth.credentials);
 
     return { message: translate[language].courseUpdated };
   } catch (e) {

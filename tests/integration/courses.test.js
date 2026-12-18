@@ -46,6 +46,7 @@ const {
   ARCHITECT,
   COURSE_INTERRUPTION_ADDITION,
   COURSE_INTERRUPTION_EDITION,
+  COURSE_INTERRUPTION_DELETION,
 } = require('../../src/helpers/constants');
 const {
   populateDB,
@@ -6781,7 +6782,7 @@ describe('COURSES ROUTES - DELETE /courses/{_id}/interruptions/{interruptionId}'
       authToken = await getToken('training_organisation_manager');
     });
 
-    it('should delete interruption', async () => {
+    it('should delete interruption and create a course history', async () => {
       const response = await app.inject({
         method: 'DELETE',
         url: `/courses/${interruptedCourse._id}/interruptions/${endedInterruption._id}`,
@@ -6792,6 +6793,14 @@ describe('COURSES ROUTES - DELETE /courses/{_id}/interruptions/{interruptionId}'
 
       const course = await Course.findOne({ _id: interruptedCourse._id }, { interruptions: 1 }).lean();
       expect(course.interruptions.length).toEqual(interruptedCourse.interruptions.length - 1);
+
+      const courseHistory = await CourseHistory.countDocuments({
+        course: interruptedCourse._id,
+        action: COURSE_INTERRUPTION_DELETION,
+        'interruption.startDate': endedInterruption.startDate,
+        'interruption.endDate': endedInterruption.endDate,
+      });
+      expect(courseHistory).toEqual(1);
     });
 
     it('should return 404 if course does not exist', async () => {
