@@ -33,6 +33,7 @@ const {
   updateTrainerRoles,
   addInterruption,
   updateInterruption,
+  deleteInterruption,
   addTutor,
   removeTutor,
   uploadTraineeCSV,
@@ -78,6 +79,7 @@ const {
   authorizeTrainerBillsGet,
   authorizeInterruptionAddition,
   authorizeInterruptionEdition,
+  authorizeInterruptionDeletion,
 } = require('./preHandlers/courses');
 const {
   INTRA,
@@ -709,6 +711,19 @@ exports.plugin = {
         pre: [{ method: authorizeInterruptionEdition }],
       },
       handler: updateInterruption,
+    });
+
+    server.route({
+      method: 'DELETE',
+      path: '/{_id}/interruptions/{interruptionId}',
+      options: {
+        auth: { scope: ['courses:edit'] },
+        validate: {
+          params: Joi.object({ _id: Joi.objectId().required(), interruptionId: Joi.objectId().required() }),
+        },
+        pre: [{ method: authorizeInterruptionDeletion }],
+      },
+      handler: deleteInterruption,
     });
   },
 };

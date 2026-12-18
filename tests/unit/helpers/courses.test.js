@@ -10247,6 +10247,31 @@ describe('updateInterruptionDates', () => {
   });
 });
 
+describe('deleteInterruption', () => {
+  let courseUpdateOne;
+
+  beforeEach(() => {
+    courseUpdateOne = sinon.stub(Course, 'updateOne');
+  });
+
+  afterEach(() => {
+    courseUpdateOne.restore();
+  });
+
+  it('should remove interruption from course', async () => {
+    const courseId = new ObjectId();
+    const interruptionId = new ObjectId();
+
+    await CourseHelper.deleteInterruption(courseId, interruptionId);
+
+    sinon.assert.calledOnceWithExactly(
+      courseUpdateOne,
+      { _id: courseId },
+      { $pull: { interruptions: { _id: interruptionId } } }
+    );
+  });
+});
+
 describe('addTutor', () => {
   let courseFindOneAndUpdate;
   let userFindOne;

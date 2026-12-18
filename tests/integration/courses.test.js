@@ -6769,6 +6769,85 @@ describe('COURSES ROUTES - PUT /courses/{_id}/interruptions/{interruptionId}', (
   });
 });
 
+describe('COURSES ROUTES - DELETE /courses/{_id}/interruptions/{interruptionId}', () => {
+  let authToken;
+  const interruptedCourse = coursesList[26];
+  const [endedInterruption] = interruptedCourse.interruptions;
+
+  beforeEach(populateDB);
+
+  describe('TRAINING_ORGANISATION_MANAGER', () => {
+    beforeEach(async () => {
+      authToken = await getToken('training_organisation_manager');
+    });
+
+    it('should delete interruption', async () => {
+      const response = await app.inject({
+        method: 'DELETE',
+        url: `/courses/${interruptedCourse._id}/interruptions/${endedInterruption._id}`,
+        headers: { Cookie: `${process.env.ALENVI_TOKEN}=${authToken}` },
+      });
+
+      expect(response.statusCode).toBe(200);
+
+      const course = await Course.findOne({ _id: interruptedCourse._id }, { interruptions: 1 }).lean();
+      expect(course.interruptions.length).toEqual(interruptedCourse.interruptions.length - 1);
+    });
+
+    it('should return 404 if course does not exist', async () => {
+      const response = await app.inject({
+        method: 'DELETE',
+        url: `/courses/${new ObjectId()}/interruptions/${endedInterruption._id}`,
+        headers: { Cookie: `${process.env.ALENVI_TOKEN}=${authToken}` },
+      });
+
+      expect(response.statusCode).toBe(404);
+    });
+
+    it('should return 404 if interruption does not exist in course', async () => {
+      const response = await app.inject({
+        method: 'DELETE',
+        url: `/courses/${interruptedCourse._id}/interruptions/${new ObjectId()}`,
+        headers: { Cookie: `${process.env.ALENVI_TOKEN}=${authToken}` },
+      });
+
+      expect(response.statusCode).toBe(404);
+    });
+
+    it('should return 403 if course is archived', async () => {
+      const archivedCourse = coursesList[18];
+      const response = await app.inject({
+        method: 'DELETE',
+        url: `/courses/${archivedCourse._id}/interruptions/${archivedCourse.interruptions[0]._id}`,
+        headers: { Cookie: `${process.env.ALENVI_TOKEN}=${authToken}` },
+      });
+
+      expect(response.statusCode).toBe(403);
+    });
+  });
+
+  describe('Other roles', () => {
+    const roles = [
+      { name: 'helper', expectedCode: 403 },
+      { name: 'planning_referent', expectedCode: 403 },
+      { name: 'client_admin', expectedCode: 403 },
+      { name: 'trainer', expectedCode: 403 },
+    ];
+    roles.forEach((role) => {
+      it(`should return ${role.expectedCode} as user is ${role.name}`, async () => {
+        authToken = await getToken(role.name);
+        const response = await app.inject({
+          method: 'DELETE',
+          url: `/courses/${interruptedCourse._id}/interruptions/${endedInterruption._id}`,
+          headers: { Cookie: `${process.env.ALENVI_TOKEN}=${authToken}` },
+        });
+
+        expect(response.statusCode).toBe(role.expectedCode);
+      });
+    });
+  });
+});
+
 describe('COURSES ROUTES - PUT /courses/{_id}/tutors', () => {
   let authToken;
   let sendinBlueTransporter;

@@ -2096,6 +2096,9 @@ exports.updateInterruptionDates = async (courseId, interruptionId, payload, cred
   );
 };
 
+exports.deleteInterruption = async (courseId, interruptionId) => Course
+  .updateOne({ _id: courseId }, { $pull: { interruptions: { _id: interruptionId } } });
+
 exports.addTutor = async (courseId, payload) => {
   const course = await Course.findOneAndUpdate({ _id: courseId }, { $addToSet: { tutors: payload.tutor } }).lean();
 
