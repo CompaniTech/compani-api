@@ -20,6 +20,7 @@ const {
   TRAINER_ROLE_UPDATE,
   COURSE_INTERRUPTION_ADDITION,
   COURSE_INTERRUPTION_EDITION,
+  COURSE_INTERRUPTION_DELETION,
 } = require('./constants');
 
 exports.createHistory = async (course, createdBy, action, payload = {}) =>
@@ -107,15 +108,18 @@ exports.createHistoryOnEstimatedStartDateEdition = (
 exports.list = async (query) => {
   const findQuery = { course: query.course };
   if (query.createdAt) findQuery.createdAt = { $lt: query.createdAt };
+  if (query.action) findQuery.action = query.action;
 
-  return CourseHistory.find(findQuery)
+  const courseHistories = CourseHistory.find(findQuery)
     .populate({ path: 'createdBy', select: '_id identity picture' })
     .populate({ path: 'trainee', select: '_id identity' })
     .populate({ path: 'company', select: '_id name' })
     .populate({ path: 'trainer', select: '_id identity' })
-    .sort({ createdAt: -1 })
-    .limit(20)
-    .lean();
+    .sort({ createdAt: -1 });
+
+  if (!query.action) courseHistories.limit(20);
+
+  return courseHistories.lean();
 };
 
 exports.createHistoryOnCompanyAddition = (payload, userId) =>
@@ -189,6 +193,14 @@ exports.createHistoryOnInterruptionEdition = (payload, userId) =>
         },
       },
     }
+  );
+
+exports.createHistoryOnInterruptionDeletion = (payload, userId) =>
+  exports.createHistory(
+    payload.courseId,
+    userId,
+    COURSE_INTERRUPTION_DELETION,
+    { interruption: pick(payload.interruptionFromDb, ['startDate', 'endDate']) }
   );
 
 exports.createHistoryOnSlotRestriction = (payload, userId) => {

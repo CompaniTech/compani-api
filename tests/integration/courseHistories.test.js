@@ -4,6 +4,7 @@ const { populateDB, coursesList, courseHistoriesList, userList } = require('./se
 const { trainerAndCoach, holdingAdminFromOtherCompany, holdingAdminFromAuthCompany } = require('../seed/authUsersSeed');
 const { getToken, getTokenByCredentials } = require('./helpers/authentication');
 const { CompaniDate } = require('../../src/helpers/dates/companiDates');
+const { COURSE_INTERRUPTION_DELETION } = require('../../src/helpers/constants');
 
 describe('NODE ENV', () => {
   it('should be \'test\'', () => {
@@ -46,6 +47,28 @@ describe('COURSE HISTORIES ROUTES - GET /coursehistories', () => {
 
       expect(response.statusCode).toBe(200);
       expect(response.result.data.courseHistories.length).toEqual(courseHistoriesFromCourse.length);
+    });
+
+    it('should return courseHistories from course with action', async () => {
+      const response = await app.inject({
+        method: 'GET',
+        url: `/coursehistories?course=${coursesList[0]._id}&action=${COURSE_INTERRUPTION_DELETION}`,
+        headers: { Cookie: `${process.env.ALENVI_TOKEN}=${authToken}` },
+      });
+
+      expect(response.statusCode).toBe(200);
+      expect(response.result.data.courseHistories.every(ch => ch.action === COURSE_INTERRUPTION_DELETION))
+        .toBe(true);
+    });
+
+    it('should return 400 if action is invalid', async () => {
+      const response = await app.inject({
+        method: 'GET',
+        url: `/coursehistories?course=${coursesList[0]._id}&action=wrong_action`,
+        headers: { Cookie: `${process.env.ALENVI_TOKEN}=${authToken}` },
+      });
+
+      expect(response.statusCode).toEqual(400);
     });
 
     it('should return 400 if no query', async () => {

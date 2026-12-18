@@ -15,6 +15,7 @@ const {
   INTRA_HOLDING,
   GLOBAL,
   SINGLE,
+  COURSE_INTERRUPTION_DELETION,
 } = require('../../../src/helpers/constants');
 const { deleteNonAuthenticationSeeds } = require('../helpers/db');
 const { vendorAdminRoleId, trainerRoleId } = require('../../seed/authRolesSeed');
@@ -183,6 +184,13 @@ const courseHistoriesList = [{
     },
   },
   createdAt: '2020-06-25T05:00:00',
+},
+{
+  createdBy: trainerOrganisationManager._id,
+  action: COURSE_INTERRUPTION_DELETION,
+  course: coursesList[0]._id,
+  interruption: { startDate: '2020-07-01T00:00:00', endDate: '2020-08-01T00:00:00' },
+  createdAt: '2020-08-05T05:00:00',
 }];
 
 const populateDB = async () => {

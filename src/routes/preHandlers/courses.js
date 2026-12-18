@@ -1761,6 +1761,17 @@ exports.authorizeInterruptionEdition = async (req) => {
   return null;
 };
 
+exports.authorizeInterruptionDeletion = async (req) => {
+  const { params: { _id: courseId, interruptionId }, auth: { credentials } } = req;
+
+  const course = await Course
+    .findOne({ _id: courseId, 'interruptions._id': interruptionId }, { archivedAt: 1 })
+    .lean();
+  checkInterruptionEditionRights(course, credentials);
+
+  return null;
+};
+
 exports.authorizeTrainerBillsGet = async (req) => {
   try {
     const { trainer: trainerId } = req.query;

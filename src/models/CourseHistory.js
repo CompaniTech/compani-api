@@ -15,6 +15,7 @@ const {
   COURSE_RESTART,
   COURSE_INTERRUPTION_ADDITION,
   COURSE_INTERRUPTION_EDITION,
+  COURSE_INTERRUPTION_DELETION,
   SLOT_RESTRICTION,
   STUDY_TRACK_EDITION,
   TRAINER_ROLES,
@@ -38,6 +39,7 @@ const ACTION_TYPES = [
   COURSE_RESTART,
   COURSE_INTERRUPTION_ADDITION,
   COURSE_INTERRUPTION_EDITION,
+  COURSE_INTERRUPTION_DELETION,
   SLOT_RESTRICTION,
   STUDY_TRACK_EDITION,
 ];
@@ -109,6 +111,10 @@ const CourseHistorySchema = mongoose.Schema({
     type: Date,
     required() { return [COURSE_INTERRUPTION, COURSE_RESTART].includes(this.action); },
     immutable: true,
+  },
+  interruption: {
+    type: mongoose.Schema({ startDate: { type: Date }, endDate: { type: Date } }, { _id: false }),
+    required() { return this.action === COURSE_INTERRUPTION_DELETION; },
   },
 }, { timestamps: true });
 
