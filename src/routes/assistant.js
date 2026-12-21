@@ -27,7 +27,7 @@ exports.plugin = {
       method: 'GET',
       path: '/ask/{taskId}',
       options: {
-        auth: { scope: ['assistant:ask'] },
+        auth: { scope: ['assistant:edit'] },
         validate: { params: Joi.object({ taskId: Joi.string().uuid().required() }) },
       },
       handler: getAnswer,

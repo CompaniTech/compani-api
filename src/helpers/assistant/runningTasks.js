@@ -1,5 +1,7 @@
 const crypto = require('crypto');
 const Boom = require('@hapi/boom');
+const UtilsHelper = require('../utils');
+const { PENDING } = require('../constants');
 
 const MAX_RUNNING_PER_USER = 2;
 const MAX_RUNNING = 5;
@@ -10,7 +12,7 @@ const tasks = new Map();
 const purgeExpired = () => {
   const now = Date.now();
   for (const [id, task] of tasks) {
-    if (task.status !== 'pending' && now - task.finishedAt > RESULT_TTL_MS) tasks.delete(id);
+    if (task.status !== PENDING && now - task.finishedAt > RESULT_TTL_MS) tasks.delete(id);
   }
 };
 
@@ -25,14 +27,15 @@ const toError = (e) => {
 exports.start = (credentials, run) => {
   purgeExpired();
 
-  const userId = credentials._id.toString();
-  const running = [...tasks.values()].filter(task => task.status === 'pending');
-  if (running.length >= MAX_RUNNING || running.filter(task => task.userId === userId).length >= MAX_RUNNING_PER_USER) {
+  const userId = credentials._id;
+  const runningTasks = [...tasks.values()].filter(task => task.status === PENDING);
+  const userTasks = runningTasks.filter(task => UtilsHelper.areObjectIdsEquals(task.userId, userId));
+  if (runningTasks.length >= MAX_RUNNING || userTasks.length >= MAX_RUNNING_PER_USER) {
     throw Boom.tooManyRequests('Trop de questions en cours : réessayez dans un instant.');
   }
 
   const taskId = crypto.randomUUID();
-  const task = { userId, status: 'pending' };
+  const task = { userId, status: PENDING };
   tasks.set(taskId, task);
 
   Promise.resolve()
@@ -49,7 +52,7 @@ exports.get = (taskId, credentials) => {
   purgeExpired();
 
   const task = tasks.get(taskId);
-  if (!task || task.userId !== credentials._id.toString()) throw Boom.notFound();
+  if (!task || !UtilsHelper.areObjectIdsEquals(task.userId, credentials._id)) throw Boom.notFound();
 
   const { status, response, error } = task;
 

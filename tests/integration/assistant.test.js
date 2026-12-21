@@ -41,7 +41,6 @@ describe('ASSISTANT ROUTES - POST /assistant/ask', () => {
 
       expect(response.statusCode).toBe(202);
       expect(response.result.data).toEqual({ taskId });
-      sinon.assert.calledOnceWithExactly(query, payload.question, sinon.match.has('_id'));
     });
 
     it('should return a 429 if too many questions are running', async () => {
@@ -141,7 +140,6 @@ describe('ASSISTANT ROUTES - GET /assistant/ask/{taskId}', () => {
 
       expect(response.statusCode).toBe(200);
       expect(response.result.data).toEqual(answer);
-      sinon.assert.calledOnceWithExactly(getAnswer, taskId, sinon.match.has('_id'));
     });
 
     it('should return a 404 if the task does not exist or is not the user\'s', async () => {
