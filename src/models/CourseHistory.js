@@ -82,7 +82,10 @@ const CourseHistorySchema = mongoose.Schema({
         from: { startDate: { type: Date }, endDate: { type: Date } },
         to: { startDate: { type: Date }, endDate: { type: Date } },
       }, { _id: false }),
-      required() { return [COURSE_INTERRUPTION_ADDITION, COURSE_INTERRUPTION_EDITION].includes(this.action); },
+      required() {
+        return [COURSE_INTERRUPTION_ADDITION, COURSE_INTERRUPTION_EDITION, COURSE_INTERRUPTION_DELETION]
+          .includes(this.action);
+      },
     },
   },
   trainee: {
@@ -111,10 +114,6 @@ const CourseHistorySchema = mongoose.Schema({
     type: Date,
     required() { return [COURSE_INTERRUPTION, COURSE_RESTART].includes(this.action); },
     immutable: true,
-  },
-  interruption: {
-    type: mongoose.Schema({ startDate: { type: Date }, endDate: { type: Date } }, { _id: false }),
-    required() { return this.action === COURSE_INTERRUPTION_DELETION; },
   },
 }, { timestamps: true });
 

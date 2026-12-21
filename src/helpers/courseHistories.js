@@ -200,7 +200,7 @@ exports.createHistoryOnInterruptionDeletion = (payload, userId) =>
     payload.courseId,
     userId,
     COURSE_INTERRUPTION_DELETION,
-    { interruption: pick(payload.interruptionFromDb, ['startDate', 'endDate']) }
+    { update: { interruptionDates: { from: pick(payload.interruptionFromDb, ['startDate', 'endDate']) } } }
   );
 
 exports.createHistoryOnSlotRestriction = (payload, userId) => {

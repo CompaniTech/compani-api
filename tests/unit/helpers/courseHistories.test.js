@@ -619,7 +619,9 @@ describe('list', () => {
     const returnedList = [{
       course: courseId,
       action: COURSE_INTERRUPTION_DELETION,
-      interruption: { startDate: '2019-02-03T00:00:00.000Z', endDate: '2019-03-03T00:00:00.000Z' },
+      update: {
+        interruptionDates: { from: { startDate: '2019-02-03T00:00:00.000Z', endDate: '2019-03-03T00:00:00.000Z' } },
+      },
     }];
     const query = { course: courseId, action: COURSE_INTERRUPTION_DELETION };
 
@@ -962,7 +964,11 @@ describe('createHistoryOnInterruptionDeletion', () => {
       courseId,
       userId,
       COURSE_INTERRUPTION_DELETION,
-      { interruption: { startDate: '2025-01-06T00:00:00.000Z', endDate: '2025-02-06T00:00:00.000Z' } }
+      {
+        update: {
+          interruptionDates: { from: { startDate: '2025-01-06T00:00:00.000Z', endDate: '2025-02-06T00:00:00.000Z' } },
+        },
+      }
     );
   });
 });

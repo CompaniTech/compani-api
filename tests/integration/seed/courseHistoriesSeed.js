@@ -189,7 +189,7 @@ const courseHistoriesList = [{
   createdBy: trainerOrganisationManager._id,
   action: COURSE_INTERRUPTION_DELETION,
   course: coursesList[0]._id,
-  interruption: { startDate: '2020-07-01T00:00:00', endDate: '2020-08-01T00:00:00' },
+  update: { interruptionDates: { from: { startDate: '2020-07-01T00:00:00', endDate: '2020-08-01T00:00:00' } } },
   createdAt: '2020-08-05T05:00:00',
 }];
 

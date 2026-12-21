@@ -6797,8 +6797,8 @@ describe('COURSES ROUTES - DELETE /courses/{_id}/interruptions/{interruptionId}'
       const courseHistory = await CourseHistory.countDocuments({
         course: interruptedCourse._id,
         action: COURSE_INTERRUPTION_DELETION,
-        'interruption.startDate': endedInterruption.startDate,
-        'interruption.endDate': endedInterruption.endDate,
+        'update.interruptionDates.from.startDate': endedInterruption.startDate,
+        'update.interruptionDates.from.endDate': endedInterruption.endDate,
       });
       expect(courseHistory).toEqual(1);
     });
