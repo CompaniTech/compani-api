@@ -20,6 +20,7 @@ const {
   TRAINER_ROLE_UPDATE,
   COURSE_INTERRUPTION_ADDITION,
   COURSE_INTERRUPTION_EDITION,
+  COURSE_INTERRUPTION_DELETION,
   SLOT_RESTRICTION,
   ARCHITECT,
   VAEI_COACH,
@@ -612,6 +613,36 @@ describe('list', () => {
       ]
     );
   });
+
+  it('should return all requested course histories with action COURSE_INTERRUPTION_DELETION', async () => {
+    const courseId = new ObjectId();
+    const returnedList = [{
+      course: courseId,
+      action: COURSE_INTERRUPTION_DELETION,
+      update: {
+        interruptionDates: { from: { startDate: '2019-02-03T00:00:00.000Z', endDate: '2019-03-03T00:00:00.000Z' } },
+      },
+    }];
+    const query = { course: courseId, action: COURSE_INTERRUPTION_DELETION };
+
+    find.returns(SinonMongoose.stubChainedQueries(returnedList, ['populate', 'sort', 'lean']));
+
+    const result = await CourseHistoriesHelper.list(query);
+
+    expect(result).toMatchObject(returnedList);
+    SinonMongoose.calledOnceWithExactly(
+      find,
+      [
+        { query: 'find', args: [{ course: courseId, action: COURSE_INTERRUPTION_DELETION }] },
+        { query: 'populate', args: [{ path: 'createdBy', select: '_id identity picture' }] },
+        { query: 'populate', args: [{ path: 'trainee', select: '_id identity' }] },
+        { query: 'populate', args: [{ path: 'company', select: '_id name' }] },
+        { query: 'populate', args: [{ path: 'trainer', select: '_id identity' }] },
+        { query: 'sort', args: [{ createdAt: -1 }] },
+        { query: 'lean' },
+      ]
+    );
+  });
 });
 
 describe('createHistoryOnCompanyAddition', () => {
@@ -896,6 +927,46 @@ describe('createHistoryOnInterruptionEdition', () => {
             from: { startDate: '2025-01-06T00:00:00.000Z', endDate: '2025-02-06T00:00:00.000Z' },
             to: { startDate: '2025-01-10T00:00:00.000Z' },
           },
+        },
+      }
+    );
+  });
+});
+
+describe('createHistoryOnInterruptionDeletion', () => {
+  let createHistory;
+
+  beforeEach(() => {
+    createHistory = sinon.stub(CourseHistoriesHelper, 'createHistory');
+  });
+
+  afterEach(() => {
+    createHistory.restore();
+  });
+
+  it('should create a courseHistory on interruption deletion', async () => {
+    const courseId = new ObjectId();
+    const userId = new ObjectId();
+    const payload = {
+      courseId,
+      interruptionFromDb: {
+        _id: new ObjectId(),
+        startDate: '2025-01-06T00:00:00.000Z',
+        endDate: '2025-02-06T00:00:00.000Z',
+        updatedAt: '2025-01-10T00:00:00.000Z',
+      },
+    };
+
+    await CourseHistoriesHelper.createHistoryOnInterruptionDeletion(payload, userId);
+
+    sinon.assert.calledOnceWithExactly(
+      createHistory,
+      courseId,
+      userId,
+      COURSE_INTERRUPTION_DELETION,
+      {
+        update: {
+          interruptionDates: { from: { startDate: '2025-01-06T00:00:00.000Z', endDate: '2025-02-06T00:00:00.000Z' } },
         },
       }
     );

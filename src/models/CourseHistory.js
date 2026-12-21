@@ -15,6 +15,7 @@ const {
   COURSE_RESTART,
   COURSE_INTERRUPTION_ADDITION,
   COURSE_INTERRUPTION_EDITION,
+  COURSE_INTERRUPTION_DELETION,
   SLOT_RESTRICTION,
   STUDY_TRACK_EDITION,
   TRAINER_ROLES,
@@ -38,6 +39,7 @@ const ACTION_TYPES = [
   COURSE_RESTART,
   COURSE_INTERRUPTION_ADDITION,
   COURSE_INTERRUPTION_EDITION,
+  COURSE_INTERRUPTION_DELETION,
   SLOT_RESTRICTION,
   STUDY_TRACK_EDITION,
 ];
@@ -80,7 +82,10 @@ const CourseHistorySchema = mongoose.Schema({
         from: { startDate: { type: Date }, endDate: { type: Date } },
         to: { startDate: { type: Date }, endDate: { type: Date } },
       }, { _id: false }),
-      required() { return [COURSE_INTERRUPTION_ADDITION, COURSE_INTERRUPTION_EDITION].includes(this.action); },
+      required() {
+        return [COURSE_INTERRUPTION_ADDITION, COURSE_INTERRUPTION_EDITION, COURSE_INTERRUPTION_DELETION]
+          .includes(this.action);
+      },
     },
   },
   trainee: {

@@ -10247,6 +10247,57 @@ describe('updateInterruptionDates', () => {
   });
 });
 
+describe('deleteInterruption', () => {
+  let courseFindOneAndUpdate;
+  let createHistoryOnInterruptionDeletion;
+
+  beforeEach(() => {
+    courseFindOneAndUpdate = sinon.stub(Course, 'findOneAndUpdate');
+    createHistoryOnInterruptionDeletion = sinon.stub(CourseHistoriesHelper, 'createHistoryOnInterruptionDeletion');
+  });
+
+  afterEach(() => {
+    courseFindOneAndUpdate.restore();
+    createHistoryOnInterruptionDeletion.restore();
+  });
+
+  it('should remove interruption from course and create a course history', async () => {
+    const courseId = new ObjectId();
+    const interruptionId = new ObjectId();
+    const interruptionFromDb = {
+      _id: interruptionId,
+      startDate: '2026-01-01T00:00:00.000Z',
+      endDate: '2026-02-01T00:00:00.000Z',
+    };
+    const course = { _id: courseId, interruptions: [{ _id: new ObjectId() }, interruptionFromDb] };
+    const credentials = { _id: new ObjectId() };
+
+    courseFindOneAndUpdate.returns(SinonMongoose.stubChainedQueries(course, ['lean']));
+
+    await CourseHelper.deleteInterruption(courseId, interruptionId, credentials);
+
+    SinonMongoose.calledOnceWithExactly(
+      courseFindOneAndUpdate,
+      [
+        {
+          query: 'findOneAndUpdate',
+          args: [
+            { _id: courseId },
+            { $pull: { interruptions: { _id: interruptionId } } },
+            { projection: { interruptions: 1 } },
+          ],
+        },
+        { query: 'lean' },
+      ]
+    );
+    sinon.assert.calledOnceWithExactly(
+      createHistoryOnInterruptionDeletion,
+      { courseId, interruptionFromDb },
+      credentials._id
+    );
+  });
+});
+
 describe('addTutor', () => {
   let courseFindOneAndUpdate;
   let userFindOne;

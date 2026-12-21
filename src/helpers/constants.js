@@ -527,6 +527,7 @@ module.exports = {
   COURSE_RESTART: 'course_restart',
   COURSE_INTERRUPTION_ADDITION: 'course_interruption_addition',
   COURSE_INTERRUPTION_EDITION: 'course_interruption_edition',
+  COURSE_INTERRUPTION_DELETION: 'course_interruption_deletion',
   SLOT_RESTRICTION: 'slot_restriction',
   STUDY_TRACK_EDITION: 'study_track_edition',
   // MediaUpload
