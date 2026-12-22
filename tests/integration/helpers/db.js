@@ -1,6 +1,7 @@
 const Activity = require('../../../src/models/Activity');
 const ActivityHistory = require('../../../src/models/ActivityHistory');
 const AdministrativeDocument = require('../../../src/models/AdministrativeDocument');
+const AssistantQuery = require('../../../src/models/AssistantQuery');
 const Attendance = require('../../../src/models/Attendance');
 const AttendanceSheet = require('../../../src/models/AttendanceSheet');
 const Bill = require('../../../src/models/Bill');
@@ -96,6 +97,7 @@ const deleteNonAuthenticationSeeds = async () => {
     Activity.deleteMany(),
     ActivityHistory.deleteMany(),
     AdministrativeDocument.deleteMany(),
+    AssistantQuery.deleteMany(),
     Attendance.deleteMany(),
     AttendanceSheet.deleteMany(),
     Bill.deleteMany(),
