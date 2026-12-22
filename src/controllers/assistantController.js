@@ -4,15 +4,26 @@ const AssistantHelper = require('../helpers/assistant');
 
 const { language } = translate;
 
-const ask = async (req) => {
+const ask = async (req, h) => {
   try {
-    const data = await AssistantHelper.ask(req.payload.question);
+    const taskId = AssistantHelper.ask(req.payload.question, req.auth.credentials);
 
-    return { message: translate[language].assistantQueryReceived, data };
+    return h.response({ message: translate[language].assistantQueryStarted, data: { taskId } }).code(202);
   } catch (e) {
     req.log('error', e);
     return Boom.isBoom(e) ? e : Boom.badImplementation(e);
   }
 };
 
-module.exports = { ask };
+const getAnswer = async (req) => {
+  try {
+    const data = AssistantHelper.getAnswer(req.params.taskId, req.auth.credentials);
+
+    return { message: translate[language].assistantAnswerFound, data };
+  } catch (e) {
+    req.log('error', e);
+    return Boom.isBoom(e) ? e : Boom.badImplementation(e);
+  }
+};
+
+module.exports = { ask, getAnswer };
