@@ -40,7 +40,8 @@ const TOOLS = [
     name: 'test_pipeline',
     description: 'Teste un pipeline : renvoie le nombre de lignes après les étapes qui changent leur nombre ($match, '
       + '$unwind, $group...) et à la fin, et les noms des champs de sortie (jamais les valeurs). Sert à repérer l\'étape où '
-      + 'on tombe à 0.',
+      + 'on tombe à 0. Les comptages s\'arrêtent à 10 000 : ce plafond ne limite pas le résultat de submit_pipeline, '
+      + 'qui n\'est tronqué qu\'au-delà de 5 000 lignes.',
     input_schema: pipelineSchema,
   },
   {
