@@ -5,9 +5,9 @@ const Boom = require('@hapi/boom');
 const { expect } = require('expect');
 const app = require('../../server');
 const AssistantHelper = require('../../src/helpers/assistant');
+const AssistantQuery = require('../../src/models/AssistantQuery');
 const { populateDB, queryWithParams, queryWithoutParams } = require('./seed/assistantSeed');
 const { getToken } = require('./helpers/authentication');
-const AssistantQuery = require('../../src/models/AssistantQuery');
 
 describe('NODE ENV', () => {
   it('should be \'test\'', () => {
@@ -444,6 +444,43 @@ describe('ASSISTANT ROUTES - POST /assistant/queries/{_id}/run', () => {
       });
 
       expect(response.statusCode).toBe(role.expectedCode);
+    });
+  });
+});
+
+describe('ASSISTANT ROUTES - DELETE /assistant/queries/{_id}', () => {
+  beforeEach(populateDB);
+
+  const inject = async (token, id) => app.inject({
+    method: 'DELETE',
+    url: `/assistant/queries/${id}`,
+    headers: { Cookie: `${process.env.ALENVI_TOKEN}=${token}` },
+  });
+
+  describe('VENDOR_ADMIN', () => {
+    it('should delete the query', async () => {
+      const response = await inject(await getToken('vendor_admin'), queryWithParams._id);
+
+      expect(response.statusCode).toBe(200);
+      const remaining = await AssistantQuery.countDocuments({ _id: queryWithParams._id });
+      expect(remaining).toBe(0);
+    });
+
+    it('should return a 400 if the id is not valid', async () => {
+      const response = await inject(await getToken('vendor_admin'), 'abc');
+
+      expect(response.statusCode).toBe(400);
+    });
+  });
+
+  describe('Other roles', () => {
+    ['training_organisation_manager', 'helper', 'planning_referent', 'client_admin', 'coach', 'trainer'].forEach((role) => {
+      it(`should return 403 as user is ${role}`, async () => {
+        const response = await inject(await getToken(role), queryWithParams._id);
+
+        expect(response.statusCode).toBe(403);
+        expect(await AssistantQuery.countDocuments({ _id: queryWithParams._id })).toBe(1);
+      });
     });
   });
 });

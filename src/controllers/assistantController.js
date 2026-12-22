@@ -59,4 +59,15 @@ const runQuery = async (req) => {
   }
 };
 
-module.exports = { ask, getAnswer, saveQuery, listQueries, runQuery };
+const removeQuery = async (req) => {
+  try {
+    await AssistantHelper.removeQuery(req.params._id);
+
+    return { message: translate[language].assistantQueryRemoved };
+  } catch (e) {
+    req.log('error', e);
+    return Boom.isBoom(e) ? e : Boom.badImplementation(e);
+  }
+};
+
+module.exports = { ask, getAnswer, saveQuery, listQueries, runQuery, removeQuery };

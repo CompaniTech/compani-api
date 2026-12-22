@@ -7,6 +7,7 @@ const {
   saveQuery,
   listQueries,
   runQuery,
+  removeQuery,
 } = require('../controllers/assistantController');
 const { authorizeQuerySave, authorizeQueryRun } = require('./preHandlers/assistant');
 
@@ -89,6 +90,16 @@ exports.plugin = {
         pre: [{ method: authorizeQueryRun, assign: 'run' }],
       },
       handler: runQuery,
+    });
+
+    server.route({
+      method: 'DELETE',
+      path: '/queries/{_id}',
+      options: {
+        auth: { scope: ['assistant:edit'] },
+        validate: { params: Joi.object({ _id: Joi.objectId().required() }) },
+      },
+      handler: removeQuery,
     });
   },
 };

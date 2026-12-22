@@ -104,3 +104,5 @@ exports.runQuery = async ({ query, pipeline }) => {
     result: { documents: execution.documents, scope: scopeOf({ query, pipeline }) },
   };
 };
+
+exports.removeQuery = async queryId => AssistantQuery.deleteOne({ _id: queryId });
