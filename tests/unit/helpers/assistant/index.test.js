@@ -225,4 +225,16 @@ describe('run', () => {
       expect(Boom.isBoom(e)).toBe(false);
     }
   });
+
+  describe('remove', () => {
+    it('should delete the query', async () => {
+      const deleteOne = sinon.stub(AssistantQuery, 'deleteOne');
+      const queryId = new ObjectId();
+
+      await AssistantHelper.removeQuery(queryId);
+
+      sinon.assert.calledOnceWithExactly(deleteOne, { _id: queryId });
+      deleteOne.restore();
+    });
+  });
 });
